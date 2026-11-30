@@ -47,6 +47,7 @@ import {
 import { VerificationReport } from "@/components/blockchain/VerificationReport";
 import { ForensicLayer } from "@/components/blockchain/ForensicLayer";
 import { OnChainRegistryHub } from "@/components/chain/OnChainRegistryHub";
+import { OrgTrustPortal } from "@/components/chain/OrgTrustPortal";
 
 
 const SEPOLIA_EXPLORER = "https://sepolia.etherscan.io";
@@ -999,7 +1000,8 @@ export default function Blockchain() {
           ))}
         </div>
       </section>
-      <section className="section-container">
+      <section className="section-container space-y-8">
+        <OrgTrustPortal />
         <OnChainRegistryHub defaultTab="search" />
       </section>
     </Layout>
