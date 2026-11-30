@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { QRCodeSVG } from "qrcode.react";
 import { Layout } from "@/components/layout/Layout";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, XCircle, Hash, FileText, Network, ShieldCheck, ExternalLink, Loader2 } from "lucide-react";
+import { CheckCircle2, XCircle, Hash, FileText, Network, ShieldCheck, ExternalLink, Loader2, Building2, Clock, UserCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { DocumentProvenanceSection } from "@/components/provenance/DocumentProvenanceSection";
 
@@ -11,12 +12,36 @@ export default function VerifyDocument() {
   const { id } = useParams<{ id: string }>();
   const [loading, setLoading] = useState(true);
   const [doc, setDoc] = useState<any>(null);
+  const [org, setOrg] = useState<any>(null);
+  const [steps, setSteps] = useState<any[]>([]);
 
   useEffect(() => {
     (async () => {
       if (!id) return;
+      try {
+        const { data: apiRes, error: apiErr } = await supabase.functions.invoke("org-trust-api", {
+          body: { action: "verify_public", documentId: id },
+        });
+        if (!apiErr && apiRes?.document) {
+          setDoc(apiRes.document);
+          setOrg(apiRes.organization || null);
+          setSteps(apiRes.steps || []);
+          setLoading(false);
+          return;
+        }
+      } catch {
+        // fallback to direct table query
+      }
       const { data } = await supabase.from("verified_documents").select("*").eq("id", id).maybeSingle();
       setDoc(data);
+      if (data) {
+        const { data: stepRows } = await supabase
+          .from("trust_verification_steps")
+          .select("*")
+          .eq("document_id", id)
+          .order("step_order", { ascending: true });
+        if (stepRows) setSteps(stepRows);
+      }
       setLoading(false);
     })();
   }, [id]);
@@ -63,12 +88,77 @@ export default function VerifyDocument() {
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-card/50 border border-border">
-                  <div className="text-sm font-semibold mb-1">{doc.document_name}</div>
-                  <div className="text-xs text-muted-foreground">
-                    Issued {new Date(doc.created_at).toLocaleDateString()}
+                <div className="p-4 rounded-xl bg-card/50 border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <div className="text-base font-semibold">{doc.document_name}</div>
+                    <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-3">
+                      <span className="inline-flex items-center gap-1">
+                        <UserCheck className="w-3.5 h-3.5 text-primary" />
+                        Verified by: <strong className="text-foreground">{doc.verified_by || org?.org_name || "Growhaz Trust Ledger"}</strong>
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-primary" />
+                        Last updated: <strong className="text-foreground">{new Date(doc.last_updated || doc.anchored_at || doc.created_at).toLocaleString()}</strong>
+                      </span>
+                    </div>
+                  </div>
+                  <div className="p-2 bg-white rounded-lg shrink-0 self-start sm:self-center">
+                    <QRCodeSVG value={window.location.href} size={84} />
                   </div>
                 </div>
+
+                {org && (
+                  <div className="p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="text-sm font-semibold flex items-center gap-2">
+                        <Building2 className="w-4 h-4 text-emerald-400" />
+                        Issued &amp; Verified by {org.org_name}
+                        <Badge variant="secondary" className="capitalize text-[10px]">{org.org_type}</Badge>
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {org.domain ? `Domain: ${org.domain}` : ""}
+                        {org.registration_number ? ` • Reg ID: ${org.registration_number}` : ""}
+                      </div>
+                    </div>
+                    {org.onchain_explorer_url && (
+                      <a
+                        href={org.onchain_explorer_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs text-emerald-400 font-medium inline-flex items-center gap-1 hover:underline shrink-0"
+                      >
+                        Verify Org On-Chain <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                {steps.length > 0 && (
+                  <div className="p-4 rounded-xl bg-card/50 border border-border space-y-3">
+                    <div className="text-sm font-semibold flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-primary" /> Process &amp; Verification Steps
+                    </div>
+                    <div className="space-y-2.5">
+                      {steps.map((s) => (
+                        <div key={s.id} className="p-3 rounded-lg bg-background/60 border border-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                          <div className="space-y-0.5">
+                            <div className="font-semibold flex items-center gap-2">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                              <span>{s.step_order}. {s.step_name}</span>
+                              <Badge variant="outline" className="capitalize text-[10px]">{s.status}</Badge>
+                            </div>
+                            <div className="text-muted-foreground pl-5">
+                              Verified by <strong>{s.verified_by}</strong>{s.notes ? ` — ${s.notes}` : ""}
+                            </div>
+                          </div>
+                          <div className="text-muted-foreground pl-5 sm:pl-0 shrink-0">
+                            {new Date(s.updated_at || s.created_at).toLocaleString()}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="flex flex-col gap-1 p-4 rounded-xl bg-card/50 border border-border">
