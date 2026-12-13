@@ -23,3 +23,7 @@ __pycache__/
 *$py.class
 security_report.json
 security_report.md
+.env.*
+!.env.example
+*.swp
+*.swo

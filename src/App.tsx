@@ -29,6 +29,7 @@ const Terms = lazy(() => import("./pages/Terms"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const Wallet = lazy(() => import("./pages/Wallet"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const OrgDashboard = lazy(() => import("./pages/OrgDashboard"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const ForensicWhitepaper = lazy(() => import("./pages/ForensicWhitepaper"));
 const FounderOmUikey = lazy(() => import("./pages/FounderOmUikey"));
@@ -69,6 +70,7 @@ const App = () => (
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
               <Route path="/wallet" element={<Wallet />} />
               <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/org-dashboard" element={<OrgDashboard />} />
               <Route path="/forensic-whitepaper" element={<ForensicWhitepaper />} />
               <Route path="/founder/om-uikey" element={<FounderOmUikey />} />
               <Route path="*" element={<NotFound />} />

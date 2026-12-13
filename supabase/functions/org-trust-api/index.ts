@@ -10,10 +10,19 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-api-key",
 };
 
-const REGISTRY_ADDRESS = "0x358AA13c52544ECCEF6B0ADD0f801012ADAD5eE3";
-const USER_REGISTRY_ADDRESS = "0xd9145CCE52D386f254917e481eB44e9943F39138";
-const EXPLORER = "https://sepolia.etherscan.io";
-const NETWORK = "sepolia";
+const LEGACY_REGISTRY_ADDRESS = "0x358AA13c52544ECCEF6B0ADD0f801012ADAD5eE3";
+const LEGACY_USER_REGISTRY_ADDRESS = "0xd9145CCE52D386f254917e481eB44e9943F39138";
+const TRUST_REGISTRY_ADDRESS = Deno.env.get("TRUST_REGISTRY_ADDRESS") || "";
+const NETWORK = Deno.env.get("CHAIN_NETWORK") || "arbitrumOne";
+const EXPLORER =
+  Deno.env.get("CHAIN_EXPLORER_URL") ||
+  (NETWORK === "arbitrumOne" ? "https://arbiscan.io" : "https://sepolia.etherscan.io");
+
+const TRUST_ABI = [
+  "function registerOrganization(string _orgId, string _orgName, string _orgType, string _metadataHash) public",
+  "function anchorDocument(string _docId, string _orgId, string _merkleRoot, string _fileHash, string _contentHash, string _ipfsCid, uint256 _totalChunks, uint256 _totalTokens, string _docType) public",
+  "function revokeDocument(string _docId, string _reason) public",
+];
 
 const DOC_ABI = [
   "function registerDocument(string _docId, string _merkleRoot, string _fileHash, string _contentIpfsCid, string _metadataIpfsCid, uint256 _totalChunks, string _docType) public",
@@ -45,6 +54,42 @@ function generateApiKey(): string {
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
   return `gh_org_${hex}`;
+}
+
+async function isUserAdmin(admin: any, userId: string): Promise<boolean> {
+  if (!userId) return false;
+  try {
+    const { data, error } = await admin.rpc("has_role", {
+      _user_id: userId,
+      _role: "admin",
+    });
+    if (!error && data === true) return true;
+  } catch {
+    // fallback to direct table lookup
+  }
+  const { data: roleRow } = await admin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId)
+    .eq("role", "admin")
+    .maybeSingle();
+  return !!roleRow;
+}
+
+async function listAllAuthUsers(admin: any): Promise<any[]> {
+  const allUsers: any[] = [];
+  let page = 1;
+  while (page <= 10) {
+    const { data, error } = await admin.auth.admin.listUsers({
+      page,
+      perPage: 1000,
+    });
+    if (error || !data?.users?.length) break;
+    allUsers.push(...data.users);
+    if (data.users.length < 1000) break;
+    page++;
+  }
+  return allUsers;
 }
 
 Deno.serve(async (req) => {
@@ -109,6 +154,9 @@ Deno.serve(async (req) => {
         .eq("api_key_hash", keyHash)
         .maybeSingle();
       if (!orgByKey) return json({ error: "Invalid organization API key" }, 401);
+      if (orgByKey.status !== "verified") {
+        return json({ error: `Organization is ${orgByKey.status} and awaiting admin approval` }, 403);
+      }
       callerOrg = orgByKey;
       callerUserId = orgByKey.user_id;
     } else if (authHeader) {
@@ -119,10 +167,12 @@ Deno.serve(async (req) => {
       return json({ error: "Authentication or X-API-Key required" }, 401);
     }
 
-    const RPC_URL = Deno.env.get("BLOCKCHAIN_RPC_URL") || "";
+    const RPC_URL =
+      Deno.env.get("ARBITRUM_RPC_URL") || Deno.env.get("BLOCKCHAIN_RPC_URL") || "";
     const PRIVATE_KEY = Deno.env.get("BLOCKCHAIN_PRIVATE_KEY") || "";
+    const activeDocContract = TRUST_REGISTRY_ADDRESS || LEGACY_REGISTRY_ADDRESS;
 
-    // 2. Register an Organization / College / Company (gasless backend relayer)
+    // 2. Register an Organization / College / Company (pending admin KYC review)
     if (action === "register_org") {
       const orgName = String(body.orgName || "").trim();
       const orgType = String(body.orgType || "company").trim();
@@ -131,47 +181,39 @@ Deno.serve(async (req) => {
       const contactEmail = String(body.contactEmail || "").trim();
       if (!orgName) return json({ error: "orgName is required" }, 400);
 
+      const requestedTier = String(body.pricingTier || "").trim();
+      const pricingTier =
+        requestedTier === "partner_org" ||
+        requestedTier === "partner_company" ||
+        requestedTier === "standard"
+          ? requestedTier
+          : ["college", "institute", "coaching", "government"].includes(orgType.toLowerCase())
+          ? "partner_org"
+          : "partner_company";
+
+      const pricePerDocument =
+        pricingTier === "partner_org" ? 59 : pricingTier === "partner_company" ? 69 : 99;
+
+      const orgId = crypto.randomUUID();
       const rawApiKey = generateApiKey();
       const apiKeyHash = await sha256Hex(rawApiKey);
       const apiKeyPrefix = rawApiKey.slice(0, 14) + "...";
 
-      let txHash = "";
-      let blockNumber: number | null = null;
-      let explorerUrl = "";
-      let relayerAddr = "";
-
-      if (RPC_URL && PRIVATE_KEY) {
-        try {
-          const provider = new ethers.JsonRpcProvider(RPC_URL);
-          const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
-          relayerAddr = wallet.address;
-          const orgContract = new ethers.Contract(USER_REGISTRY_ADDRESS, ORG_ABI, wallet);
-          const tx = await orgContract.registerUser(orgName, contactEmail || domain || orgName, orgType);
-          const receipt = await tx.wait();
-          txHash = tx.hash;
-          blockNumber = receipt?.blockNumber ?? null;
-          explorerUrl = `${EXPLORER}/tx/${tx.hash}`;
-        } catch (chainErr) {
-          console.warn("Org on-chain relay warning:", chainErr);
-        }
-      }
-
       const { data: inserted, error: insErr } = await admin
         .from("trust_organizations")
         .insert({
+          id: orgId,
           user_id: callerUserId,
           org_name: orgName,
           org_type: orgType,
+          pricing_tier: pricingTier,
+          price_per_document: pricePerDocument,
           domain,
           registration_number: registrationNumber,
           contact_email: contactEmail,
           api_key_hash: apiKeyHash,
           api_key_prefix: apiKeyPrefix,
-          status: "verified",
-          onchain_profile_tx: txHash,
-          onchain_profile_block: blockNumber,
-          onchain_explorer_url: explorerUrl,
-          relayer_address: relayerAddr,
+          status: "pending_review",
         })
         .select()
         .single();
@@ -180,8 +222,468 @@ Deno.serve(async (req) => {
 
       return json({
         success: true,
+        pendingApproval: true,
         organization: inserted,
         apiKey: rawApiKey, // Returned once upon creation
+      });
+    }
+
+    // 2b. Admin KYC Approval / Suspension for Organizations (anchors on Arbitrum One once approved)
+    if (action === "approve_org") {
+      if (!(await isUserAdmin(admin, callerUserId))) {
+        return json({ error: "Admin role required" }, 403);
+      }
+
+      const orgId = String(body.orgId || "").trim();
+      const approve = body.approve !== false;
+      if (!orgId) return json({ error: "orgId is required" }, 400);
+
+      const { data: orgRow } = await admin
+        .from("trust_organizations")
+        .select("*")
+        .eq("id", orgId)
+        .maybeSingle();
+      if (!orgRow) return json({ error: "Organization not found" }, 404);
+
+      const nextTier = String(body.pricingTier || orgRow.pricing_tier || "partner_org");
+      const nextPrice =
+        typeof body.pricePerDocument === "number"
+          ? body.pricePerDocument
+          : orgRow.price_per_document ?? (nextTier === "partner_org" ? 59 : nextTier === "partner_company" ? 69 : 99);
+
+      if (!approve) {
+        const { data: suspended, error: suspErr } = await admin
+          .from("trust_organizations")
+          .update({ status: "suspended", updated_at: new Date().toISOString() })
+          .eq("id", orgId)
+          .select()
+          .single();
+        if (suspErr) return json({ error: suspErr.message }, 500);
+        return json({ success: true, organization: suspended });
+      }
+
+      let txHash = orgRow.onchain_profile_tx || "";
+      let blockNumber: number | null = orgRow.onchain_profile_block ?? null;
+      let explorerUrl = orgRow.onchain_explorer_url || "";
+      let relayerAddr = orgRow.relayer_address || "";
+
+      if (!txHash && RPC_URL && PRIVATE_KEY) {
+        const metadataHash = await sha256Hex(
+          JSON.stringify({
+            orgName: orgRow.org_name,
+            orgType: orgRow.org_type,
+            domain: orgRow.domain,
+            registrationNumber: orgRow.registration_number,
+            contactEmail: orgRow.contact_email,
+          })
+        );
+        const provider = new ethers.JsonRpcProvider(RPC_URL);
+        const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
+        relayerAddr = wallet.address;
+        const tx = TRUST_REGISTRY_ADDRESS
+          ? await new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_ABI, wallet).registerOrganization(
+              orgRow.id,
+              orgRow.org_name,
+              orgRow.org_type,
+              metadataHash
+            )
+          : await new ethers.Contract(LEGACY_USER_REGISTRY_ADDRESS, ORG_ABI, wallet).registerUser(
+              orgRow.org_name,
+              orgRow.contact_email || orgRow.domain || orgRow.org_name,
+              orgRow.org_type
+            );
+        const receipt = await tx.wait();
+        txHash = tx.hash;
+        blockNumber = receipt?.blockNumber ?? null;
+        explorerUrl = `${EXPLORER}/tx/${tx.hash}`;
+      }
+
+      const { data: updatedOrg, error: updErr } = await admin
+        .from("trust_organizations")
+        .update({
+          status: "verified",
+          pricing_tier: nextTier,
+          price_per_document: nextPrice,
+          onchain_profile_tx: txHash,
+          onchain_profile_block: blockNumber,
+          onchain_explorer_url: explorerUrl,
+          relayer_address: relayerAddr,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", orgId)
+        .select()
+        .single();
+      if (updErr) return json({ error: updErr.message }, 500);
+
+      return json({ success: true, organization: updatedOrg });
+    }
+
+    // 2c. Admin: Grant Organization Access directly by User Email (no user self-apply needed)
+    if (action === "admin_grant_org_by_email") {
+      if (!(await isUserAdmin(admin, callerUserId))) {
+        return json({ error: "Admin role required" }, 403);
+      }
+
+      const email = String(body.email || "").trim().toLowerCase();
+      const orgName = String(body.orgName || "").trim();
+      const orgType = String(body.orgType || "coaching").trim();
+      const domain = String(body.domain || "").trim();
+      const registrationNumber = String(body.registrationNumber || "").trim();
+      const regenerateKey = body.regenerateKey === true;
+
+      if (!email || !orgName) {
+        return json({ error: "email and orgName are required" }, 400);
+      }
+
+      const authUsers = await listAllAuthUsers(admin);
+      const targetUser = authUsers.find(
+        (u) => String(u.email || "").trim().toLowerCase() === email
+      );
+      if (!targetUser) {
+        return json(
+          { error: "No account found with this email. Ask the user to sign up first." },
+          404
+        );
+      }
+
+      const requestedTier = String(body.pricingTier || "").trim();
+      const pricingTier =
+        requestedTier === "partner_org" ||
+        requestedTier === "partner_company" ||
+        requestedTier === "standard"
+          ? requestedTier
+          : orgType.toLowerCase() === "company"
+          ? "partner_company"
+          : "partner_org";
+
+      const defaultPrice =
+        pricingTier === "partner_org" ? 59 : pricingTier === "partner_company" ? 69 : 99;
+      const customPrice =
+        body.pricePerDocument !== undefined &&
+        body.pricePerDocument !== null &&
+        body.pricePerDocument !== "" &&
+        !isNaN(Number(body.pricePerDocument))
+          ? Math.max(0, Math.round(Number(body.pricePerDocument)))
+          : defaultPrice;
+
+      const { data: existingOrg } = await admin
+        .from("trust_organizations")
+        .select("*")
+        .eq("user_id", targetUser.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const orgId = existingOrg?.id || crypto.randomUUID();
+      let rawApiKey = "";
+      let apiKeyHash = existingOrg?.api_key_hash || "";
+      let apiKeyPrefix = existingOrg?.api_key_prefix || "";
+
+      if (!existingOrg || regenerateKey || !apiKeyHash) {
+        rawApiKey = generateApiKey();
+        apiKeyHash = await sha256Hex(rawApiKey);
+        apiKeyPrefix = rawApiKey.slice(0, 14) + "...";
+      }
+
+      let txHash = existingOrg?.onchain_profile_tx || "";
+      let blockNumber: number | null = existingOrg?.onchain_profile_block ?? null;
+      let explorerUrl = existingOrg?.onchain_explorer_url || "";
+      let relayerAddr = existingOrg?.relayer_address || "";
+
+      if (!txHash && RPC_URL && PRIVATE_KEY) {
+        try {
+          const metadataHash = await sha256Hex(
+            JSON.stringify({
+              orgName,
+              orgType,
+              domain,
+              registrationNumber,
+              contactEmail: email,
+            })
+          );
+          const provider = new ethers.JsonRpcProvider(RPC_URL);
+          const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
+          relayerAddr = wallet.address;
+          const tx = TRUST_REGISTRY_ADDRESS
+            ? await new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_ABI, wallet).registerOrganization(
+                orgId,
+                orgName,
+                orgType,
+                metadataHash
+              )
+            : await new ethers.Contract(LEGACY_USER_REGISTRY_ADDRESS, ORG_ABI, wallet).registerUser(
+                orgName,
+                email,
+                orgType
+              );
+          const receipt = await tx.wait();
+          txHash = tx.hash;
+          blockNumber = receipt?.blockNumber ?? null;
+          explorerUrl = `${EXPLORER}/tx/${tx.hash}`;
+        } catch (chainErr) {
+          console.warn("Admin grant on-chain org warning:", chainErr);
+        }
+      }
+
+      const nowIso = new Date().toISOString();
+      let savedOrg: any = null;
+      if (existingOrg) {
+        const { data: updated, error: updErr } = await admin
+          .from("trust_organizations")
+          .update({
+            org_name: orgName,
+            org_type: orgType,
+            pricing_tier: pricingTier,
+            price_per_document: customPrice,
+            domain: domain || existingOrg.domain || "",
+            registration_number: registrationNumber || existingOrg.registration_number || "",
+            contact_email: email,
+            api_key_hash: apiKeyHash,
+            api_key_prefix: apiKeyPrefix,
+            status: "verified",
+            onchain_profile_tx: txHash,
+            onchain_profile_block: blockNumber,
+            onchain_explorer_url: explorerUrl,
+            relayer_address: relayerAddr,
+            updated_at: nowIso,
+          })
+          .eq("id", existingOrg.id)
+          .select()
+          .single();
+        if (updErr) return json({ error: updErr.message }, 500);
+        savedOrg = updated;
+      } else {
+        const { data: inserted, error: insErr } = await admin
+          .from("trust_organizations")
+          .insert({
+            id: orgId,
+            user_id: targetUser.id,
+            org_name: orgName,
+            org_type: orgType,
+            pricing_tier: pricingTier,
+            price_per_document: customPrice,
+            domain,
+            registration_number: registrationNumber,
+            contact_email: email,
+            api_key_hash: apiKeyHash,
+            api_key_prefix: apiKeyPrefix,
+            status: "verified",
+            onchain_profile_tx: txHash,
+            onchain_profile_block: blockNumber,
+            onchain_explorer_url: explorerUrl,
+            relayer_address: relayerAddr,
+          })
+          .select()
+          .single();
+        if (insErr) return json({ error: insErr.message }, 500);
+        savedOrg = inserted;
+      }
+
+      return json({
+        success: true,
+        organization: savedOrg,
+        apiKey: rawApiKey || null,
+        userEmail: targetUser.email,
+      });
+    }
+
+    // 2d. Admin: List all organizations with owner email, name & document count
+    if (action === "admin_list_orgs") {
+      if (!(await isUserAdmin(admin, callerUserId))) {
+        return json({ error: "Admin role required" }, 403);
+      }
+
+      const { data: orgRows, error: orgListErr } = await admin
+        .from("trust_organizations")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (orgListErr) return json({ error: orgListErr.message }, 500);
+
+      const authUsers = await listAllAuthUsers(admin);
+      const emailByUserId = new Map<string, string>();
+      for (const u of authUsers) {
+        if (u.id && u.email) emailByUserId.set(u.id, u.email);
+      }
+
+      const userIds = [...new Set((orgRows || []).map((o: any) => o.user_id).filter(Boolean))];
+      const nameByUserId = new Map<string, string>();
+      if (userIds.length > 0) {
+        const { data: profiles } = await admin
+          .from("profiles")
+          .select("user_id, full_name")
+          .in("user_id", userIds);
+        for (const p of profiles || []) {
+          nameByUserId.set(p.user_id, p.full_name);
+        }
+      }
+
+      const orgIds = (orgRows || []).map((o: any) => o.id);
+      const docCountByOrg = new Map<string, number>();
+      if (orgIds.length > 0) {
+        const { data: docRefs } = await admin
+          .from("verified_documents")
+          .select("org_id")
+          .in("org_id", orgIds);
+        for (const d of docRefs || []) {
+          if (d.org_id) docCountByOrg.set(d.org_id, (docCountByOrg.get(d.org_id) || 0) + 1);
+        }
+      }
+
+      const enriched = (orgRows || []).map((o: any) => ({
+        ...o,
+        owner_email: emailByUserId.get(o.user_id) || o.contact_email || "",
+        owner_name: nameByUserId.get(o.user_id) || "",
+        documents_count: docCountByOrg.get(o.id) || 0,
+      }));
+
+      return json({ success: true, organizations: enriched });
+    }
+
+    // 2e. Rotate Organization API Key (verified owner)
+    if (action === "rotate_api_key") {
+      const orgId = String(body.orgId || "").trim();
+      if (!orgId) return json({ error: "orgId is required" }, 400);
+
+      const { data: orgRow } = await admin
+        .from("trust_organizations")
+        .select("*")
+        .eq("id", orgId)
+        .maybeSingle();
+      if (!orgRow) return json({ error: "Organization not found" }, 404);
+      if (orgRow.user_id !== callerUserId && !(await isUserAdmin(admin, callerUserId))) {
+        return json({ error: "Unauthorized" }, 403);
+      }
+      if (orgRow.status !== "verified") {
+        return json({ error: "Organization must be approved before rotating API keys" }, 403);
+      }
+
+      const rawApiKey = generateApiKey();
+      const apiKeyHash = await sha256Hex(rawApiKey);
+      const apiKeyPrefix = rawApiKey.slice(0, 14) + "...";
+
+      const { error: rotErr } = await admin
+        .from("trust_organizations")
+        .update({
+          api_key_hash: apiKeyHash,
+          api_key_prefix: apiKeyPrefix,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", orgId);
+      if (rotErr) return json({ error: rotErr.message }, 500);
+
+      return json({ success: true, apiKey: rawApiKey, apiKeyPrefix });
+    }
+
+    // 2f. Organization Dashboard Stats (coins, registered docs, verification logs, API jobs)
+    if (action === "org_dashboard_stats") {
+      const requestedOrgId = String(body.orgId || "").trim();
+      const callerIsAdmin = await isUserAdmin(admin, callerUserId);
+
+      let org: any = null;
+      if (requestedOrgId) {
+        const { data: found } = await admin
+          .from("trust_organizations")
+          .select("*")
+          .eq("id", requestedOrgId)
+          .maybeSingle();
+        if (found && (found.user_id === callerUserId || callerIsAdmin)) {
+          org = found;
+        }
+      } else {
+        const { data: ownOrg } = await admin
+          .from("trust_organizations")
+          .select("*")
+          .eq("user_id", callerUserId)
+          .eq("status", "verified")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        org = ownOrg;
+      }
+
+      if (!org) {
+        return json({ error: "No approved organization found for this account" }, 403);
+      }
+      if (org.status !== "verified" && !callerIsAdmin) {
+        return json({ error: "Organization access is pending admin approval" }, 403);
+      }
+
+      const [{ data: balRow }, { data: docs }, { data: jobs }] = await Promise.all([
+        admin
+          .from("coin_balances")
+          .select("balance")
+          .eq("user_id", org.user_id)
+          .maybeSingle(),
+        admin
+          .from("verified_documents")
+          .select("*")
+          .eq("org_id", org.id)
+          .order("created_at", { ascending: false })
+          .limit(200),
+        admin
+          .from("document_jobs")
+          .select("*")
+          .eq("org_id", org.id)
+          .order("created_at", { ascending: false })
+          .limit(100),
+      ]);
+
+      const docList = docs || [];
+      const docIds = docList.map((d: any) => d.id);
+      let verificationLogs: any[] = [];
+      if (docIds.length > 0) {
+        const { data: logs } = await admin
+          .from("verification_logs")
+          .select("*")
+          .in("matched_document_id", docIds)
+          .order("created_at", { ascending: false })
+          .limit(200);
+        verificationLogs = logs || [];
+      }
+
+      const jobList = jobs || [];
+      const totalRegistered = docList.length;
+      const totalRevoked = docList.filter((d: any) => d.status === "revoked" || !!d.revoked_at).length;
+      const totalActive = totalRegistered - totalRevoked;
+      const totalVerified = verificationLogs.length;
+      const totalApiJobs = jobList.length;
+      const totalCoinsSpent = docList.reduce(
+        (sum: number, d: any) => sum + Number(d.anchor_cost_coins || 0),
+        0
+      );
+
+      return json({
+        success: true,
+        organization: {
+          id: org.id,
+          user_id: org.user_id,
+          org_name: org.org_name,
+          org_type: org.org_type,
+          pricing_tier: org.pricing_tier,
+          price_per_document: org.price_per_document,
+          domain: org.domain,
+          registration_number: org.registration_number,
+          contact_email: org.contact_email,
+          api_key_prefix: org.api_key_prefix,
+          status: org.status,
+          onchain_profile_tx: org.onchain_profile_tx,
+          onchain_profile_block: org.onchain_profile_block,
+          onchain_explorer_url: org.onchain_explorer_url,
+          relayer_address: org.relayer_address,
+          created_at: org.created_at,
+        },
+        coinBalance: Number(balRow?.balance || 0),
+        documents: docList,
+        verificationLogs,
+        jobs: jobList,
+        stats: {
+          totalRegistered,
+          totalActive,
+          totalRevoked,
+          totalVerified,
+          totalApiJobs,
+          totalCoinsSpent,
+        },
       });
     }
 
@@ -189,7 +691,7 @@ Deno.serve(async (req) => {
     if (action === "list_orgs") {
       const { data: orgs, error: listErr } = await admin
         .from("trust_organizations")
-        .select("id, org_name, org_type, domain, registration_number, contact_email, api_key_prefix, status, onchain_profile_tx, onchain_profile_block, onchain_explorer_url, relayer_address, created_at")
+        .select("id, org_name, org_type, pricing_tier, price_per_document, domain, registration_number, contact_email, api_key_prefix, status, onchain_profile_tx, onchain_profile_block, onchain_explorer_url, relayer_address, created_at")
         .eq("user_id", callerUserId)
         .order("created_at", { ascending: false });
       if (listErr) return json({ error: listErr.message }, 500);
@@ -218,6 +720,45 @@ Deno.serve(async (req) => {
         orgRecord = foundOrg;
       }
 
+      if (orgRecord && orgRecord.status !== "verified") {
+        return json({ error: "Organization is pending admin approval" }, 403);
+      }
+
+      const { data: rpcPrice, error: priceErr } = await admin.rpc("get_document_price_coins", {
+        p_user_id: callerUserId,
+        p_org_id: orgRecord?.id ?? null,
+      });
+      const priceCoins =
+        !priceErr && typeof rpcPrice === "number" && rpcPrice >= 0 ? rpcPrice : 99;
+
+      let charged = false;
+      if (priceCoins > 0) {
+        const { error: payErr } = await admin.rpc("spend_user_coins", {
+          p_user_id: callerUserId,
+          p_amount: priceCoins,
+          p_description: `Certificate issuance: ${documentName}`,
+        });
+        if (payErr) return json({ error: payErr.message || "Insufficient coins" }, 402);
+        charged = true;
+      }
+
+      const refundIfCharged = async (reason: string) => {
+        if (!charged || priceCoins <= 0) return;
+        try {
+          await admin.rpc("update_coin_balance", {
+            p_user_id: callerUserId,
+            p_amount: priceCoins,
+            p_type: "refund",
+            p_description: reason,
+            p_reference_id: null,
+            p_razorpay_payment_id: null,
+            p_razorpay_order_id: null,
+          });
+        } catch (refErr) {
+          console.error("Certificate coin refund error:", refErr);
+        }
+      };
+
       const verifierLabel = verifiedByInput || orgRecord?.org_name || "Growhaz Trust Authority";
       const canonicalPayload = JSON.stringify({
         documentName,
@@ -242,9 +783,12 @@ Deno.serve(async (req) => {
           file_hash: fileHash,
           content_hash: contentHash,
           merkle_root: contentHash,
+          normalized_text: `${documentName} ${documentType} ${recipientName} ${certificateCode} ${verifierLabel}`.toLowerCase(),
+          storage_path: `certificates/${callerUserId}/${trackingId}.json`,
           tracking_id: trackingId,
           verified_by: verifierLabel,
           last_updated: new Date().toISOString(),
+          anchor_cost_coins: priceCoins,
           extracted_data: {
             recipient_name: recipientName,
             certificate_id: trackingId,
@@ -256,7 +800,10 @@ Deno.serve(async (req) => {
         .select()
         .single();
 
-      if (docInsErr || !docRow) return json({ error: docInsErr?.message || "Insert failed" }, 500);
+      if (docInsErr || !docRow) {
+        await refundIfCharged(`Refund: certificate insert failed (${documentName})`);
+        return json({ error: docInsErr?.message || "Insert failed" }, 500);
+      }
 
       let txHash = "";
       let blockHash = "";
@@ -267,16 +814,27 @@ Deno.serve(async (req) => {
         try {
           const provider = new ethers.JsonRpcProvider(RPC_URL);
           const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
-          const contract = new ethers.Contract(REGISTRY_ADDRESS, DOC_ABI, wallet);
-          const tx = await contract.registerDocument(
-            trackingId,
-            contentHash,
-            fileHash,
-            "",
-            "",
-            1,
-            documentType
-          );
+          const tx = TRUST_REGISTRY_ADDRESS
+            ? await new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_ABI, wallet).anchorDocument(
+                trackingId,
+                orgRecord?.id || "platform",
+                contentHash,
+                fileHash,
+                contentHash,
+                "",
+                1,
+                0,
+                documentType
+              )
+            : await new ethers.Contract(LEGACY_REGISTRY_ADDRESS, DOC_ABI, wallet).registerDocument(
+                trackingId,
+                contentHash,
+                fileHash,
+                "",
+                "",
+                1,
+                documentType
+              );
           const receipt = await tx.wait();
           txHash = tx.hash;
           blockHash = receipt?.blockHash ?? "";
@@ -292,7 +850,7 @@ Deno.serve(async (req) => {
               chain_block_number: blockNumber,
               chain_explorer_url: explorerUrl,
               chain_network: NETWORK,
-              chain_contract_address: REGISTRY_ADDRESS,
+              chain_contract_address: activeDocContract,
               anchored_at: new Date().toISOString(),
               last_updated: new Date().toISOString(),
             })
@@ -302,6 +860,7 @@ Deno.serve(async (req) => {
         }
       }
 
+      const networkLabel = NETWORK === "arbitrumOne" ? "Arbitrum One" : NETWORK;
       // Record auditable step-by-step verification timeline
       const nowIso = new Date().toISOString();
       await admin.from("trust_verification_steps").insert([
@@ -330,7 +889,7 @@ Deno.serve(async (req) => {
           document_id: docRow.id,
           org_id: orgRecord?.id || null,
           step_order: 3,
-          step_name: txHash ? "Anchored on Public Blockchain (Sepolia)" : "Recorded on Verification Ledger",
+          step_name: txHash ? `Anchored on Public Blockchain (${networkLabel})` : "Recorded on Verification Ledger",
           status: "completed",
           verified_by: "Growhaz Gasless Relayer",
           notes: txHash ? `Block #${blockNumber ?? "confirmed"}` : "Ledger proof stored; awaiting on-chain signer",
@@ -349,12 +908,96 @@ Deno.serve(async (req) => {
         txHash,
         blockNumber,
         explorerUrl,
-        contractAddress: REGISTRY_ADDRESS,
+        contractAddress: activeDocContract,
         network: NETWORK,
+        chargedCoins: priceCoins,
       });
     }
 
-    // 5. Append a custom process/verification step ("Verified By", "Last Updated")
+    // 5. Revoke an issued document/certificate (on-chain + database + audit step)
+    if (action === "revoke_document") {
+      const documentId = String(body.documentId || "").trim();
+      const reason = String(body.reason || "Revoked by issuer").trim();
+      if (!documentId) return json({ error: "documentId is required" }, 400);
+
+      const { data: doc } = await admin
+        .from("verified_documents")
+        .select("*")
+        .eq("id", documentId)
+        .maybeSingle();
+      if (!doc) return json({ error: "Document not found" }, 404);
+
+      const { data: roleRow } = await admin
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", callerUserId)
+        .eq("role", "admin")
+        .maybeSingle();
+
+      const authorized =
+        doc.user_id === callerUserId ||
+        (callerOrg && doc.org_id === callerOrg.id) ||
+        !!roleRow;
+      if (!authorized) return json({ error: "Unauthorized to revoke this document" }, 403);
+
+      let revokeTxHash = "";
+      if (TRUST_REGISTRY_ADDRESS && RPC_URL && PRIVATE_KEY && doc.tracking_id) {
+        try {
+          const provider = new ethers.JsonRpcProvider(RPC_URL);
+          const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
+          const tx = await new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_ABI, wallet).revokeDocument(
+            doc.tracking_id,
+            reason
+          );
+          await tx.wait();
+          revokeTxHash = tx.hash;
+        } catch (chainErr) {
+          console.warn("On-chain revoke warning:", chainErr);
+        }
+      }
+
+      const nowIso = new Date().toISOString();
+      await admin
+        .from("verified_documents")
+        .update({
+          status: "revoked",
+          revoked_at: nowIso,
+          revoke_reason: reason,
+          last_updated: nowIso,
+        })
+        .eq("id", documentId);
+
+      const { data: existingSteps } = await admin
+        .from("trust_verification_steps")
+        .select("step_order")
+        .eq("document_id", documentId)
+        .order("step_order", { ascending: false })
+        .limit(1);
+      const nextOrder = (existingSteps?.[0]?.step_order || 0) + 1;
+
+      await admin.from("trust_verification_steps").insert({
+        document_id: documentId,
+        org_id: callerOrg?.id || doc.org_id || null,
+        step_order: nextOrder,
+        step_name: "Document Revoked",
+        status: "revoked",
+        verified_by: callerOrg?.org_name || "Issuer / Admin",
+        notes: reason,
+        tx_hash: revokeTxHash,
+        updated_at: nowIso,
+      });
+
+      return json({
+        success: true,
+        documentId,
+        status: "revoked",
+        reason,
+        revokeTxHash,
+        revokedAt: nowIso,
+      });
+    }
+
+    // 6. Append a custom process/verification step ("Verified By", "Last Updated")
     if (action === "add_verification_step") {
       const documentId = String(body.documentId || "").trim();
       const stepName = String(body.stepName || "").trim();

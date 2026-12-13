@@ -10,10 +10,18 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const REGISTRY_ADDRESS = "0x358AA13c52544ECCEF6B0ADD0f801012ADAD5eE3"; // DocumentRegistry V2 (Sepolia)
-const NETWORK = "sepolia";
-const EXPLORER = "https://sepolia.etherscan.io";
-export const ANCHOR_PRICE_COINS = 99;
+const LEGACY_REGISTRY_ADDRESS = "0x358AA13c52544ECCEF6B0ADD0f801012ADAD5eE3";
+const TRUST_REGISTRY_ADDRESS = Deno.env.get("TRUST_REGISTRY_ADDRESS") || "";
+const REGISTRY_ADDRESS = TRUST_REGISTRY_ADDRESS || LEGACY_REGISTRY_ADDRESS;
+const NETWORK = Deno.env.get("CHAIN_NETWORK") || "arbitrumOne";
+const EXPLORER =
+  Deno.env.get("CHAIN_EXPLORER_URL") ||
+  (NETWORK === "arbitrumOne" ? "https://arbiscan.io" : "https://sepolia.etherscan.io");
+export const ANCHOR_PRICE_COINS = Number(Deno.env.get("ANCHOR_PRICE_COINS") || "99");
+
+const TRUST_ABI = [
+  "function anchorDocument(string _docId, string _orgId, string _merkleRoot, string _fileHash, string _contentHash, string _ipfsCid, uint256 _totalChunks, uint256 _totalTokens, string _docType) public",
+];
 
 const ABI = [
   "function registerDocument(string _docId, string _merkleRoot, string _fileHash, string _contentIpfsCid, string _metadataIpfsCid, uint256 _totalChunks, string _docType) public",
@@ -37,6 +45,7 @@ Deno.serve(async (req) => {
   let documentId: string | undefined;
   let userId: string | undefined;
   let charged = false;
+  let priceCoins = ANCHOR_PRICE_COINS;
 
   try {
     // ── Auth: manually parse the Bearer token ───────────────────────────
@@ -63,10 +72,18 @@ Deno.serve(async (req) => {
     if (docErr || !doc) return json({ error: "Document not found" }, 404);
     if (doc.user_id !== userId) return json({ error: "Not your document" }, 403);
 
+    const { data: rpcPrice, error: priceErr } = await admin.rpc("get_document_price_coins", {
+      p_user_id: userId,
+      p_org_id: doc.org_id ?? null,
+    });
+    if (!priceErr && typeof rpcPrice === "number" && rpcPrice >= 0) {
+      priceCoins = rpcPrice;
+    }
+
     // ── Quote only ──────────────────────────────────────────────────────
     if (action === "quote") {
       return json({
-        priceCoins: ANCHOR_PRICE_COINS,
+        priceCoins,
         network: NETWORK,
         contractAddress: REGISTRY_ADDRESS,
         alreadyAnchored: doc.anchor_status === "anchored",
@@ -85,22 +102,25 @@ Deno.serve(async (req) => {
       });
     }
 
-    const RPC_URL = Deno.env.get("BLOCKCHAIN_RPC_URL");
+    const RPC_URL =
+      Deno.env.get("ARBITRUM_RPC_URL") || Deno.env.get("BLOCKCHAIN_RPC_URL");
     const PRIVATE_KEY = Deno.env.get("BLOCKCHAIN_PRIVATE_KEY");
     if (!RPC_URL || !PRIVATE_KEY) {
       return json({ error: "Blockchain signer is not configured" }, 500);
     }
 
     // ── Charge the user in coins (server side, before sending the tx) ───
-    const { error: payErr } = await admin.rpc("spend_user_coins", {
-      p_user_id: userId,
-      p_amount: ANCHOR_PRICE_COINS,
-      p_description: `Blockchain anchoring: ${doc.document_name}`,
-    });
-    if (payErr) {
-      return json({ error: payErr.message || "Payment failed" }, 402);
+    if (priceCoins > 0) {
+      const { error: payErr } = await admin.rpc("spend_user_coins", {
+        p_user_id: userId,
+        p_amount: priceCoins,
+        p_description: `Blockchain anchoring: ${doc.document_name}`,
+      });
+      if (payErr) {
+        return json({ error: payErr.message || "Payment failed" }, 402);
+      }
+      charged = true;
     }
-    charged = true;
 
     await admin
       .from("verified_documents")
@@ -110,23 +130,37 @@ Deno.serve(async (req) => {
     // ── Send the transaction from the platform wallet (gasless for user) ─
     const provider = new ethers.JsonRpcProvider(RPC_URL);
     const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
-    const contract = new ethers.Contract(REGISTRY_ADDRESS, ABI, wallet);
 
     const docKey = doc.tracking_id || doc.id;
     const merkleRoot = doc.merkle_root || doc.content_hash;
     const totalChunks = Number(
       (doc.extracted_data as Record<string, unknown> | null)?.["totalChunks"] ?? 0
     );
-
-    const tx = await contract.registerDocument(
-      docKey,
-      merkleRoot,
-      doc.file_hash,
-      doc.ipfs_cid || "",
-      doc.content_hash,
-      isNaN(totalChunks) ? 0 : totalChunks,
-      doc.document_type || "document"
+    const totalTokens = Number(
+      (doc.extracted_data as Record<string, unknown> | null)?.["totalTokens"] ?? 0
     );
+
+    const tx = TRUST_REGISTRY_ADDRESS
+      ? await new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_ABI, wallet).anchorDocument(
+          docKey,
+          doc.org_id || "platform",
+          merkleRoot,
+          doc.file_hash,
+          doc.content_hash,
+          doc.ipfs_cid || "",
+          isNaN(totalChunks) ? 0 : totalChunks,
+          isNaN(totalTokens) ? 0 : totalTokens,
+          doc.document_type || "document"
+        )
+      : await new ethers.Contract(LEGACY_REGISTRY_ADDRESS, ABI, wallet).registerDocument(
+          docKey,
+          merkleRoot,
+          doc.file_hash,
+          doc.ipfs_cid || "",
+          doc.content_hash,
+          isNaN(totalChunks) ? 0 : totalChunks,
+          doc.document_type || "document"
+        );
     const receipt = await tx.wait();
 
     const blockHash = receipt?.blockHash ?? null;
@@ -146,7 +180,7 @@ Deno.serve(async (req) => {
         chain_issuer_address: wallet.address,
         chain_network: NETWORK,
         chain_explorer_url: explorerUrl,
-        anchor_cost_coins: ANCHOR_PRICE_COINS,
+        anchor_cost_coins: priceCoins,
         anchored_at: new Date().toISOString(),
         anchor_error: null,
       })
@@ -161,18 +195,18 @@ Deno.serve(async (req) => {
       network: NETWORK,
       issuer: wallet.address,
       contractAddress: REGISTRY_ADDRESS,
-      chargedCoins: ANCHOR_PRICE_COINS,
+      chargedCoins: priceCoins,
     });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Unknown error";
     console.error("anchor-document error:", msg);
 
     // Refund coins if we charged but the chain write failed.
-    if (charged && userId) {
+    if (charged && userId && priceCoins > 0) {
       try {
         await admin.rpc("update_coin_balance", {
           p_user_id: userId,
-          p_amount: ANCHOR_PRICE_COINS,
+          p_amount: priceCoins,
           p_type: "refund",
           p_description: "Refund: blockchain anchoring failed",
           p_reference_id: documentId ?? null,

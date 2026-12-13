@@ -1,0 +1,60 @@
+name: Document Verification Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: 'Supabase document_jobs UUID'
+        required: true
+        type: string
+      mode:
+        description: 'Operation mode'
+        required: true
+        default: 'verify'
+        type: choice
+        options:
+          - issue
+          - verify
+
+concurrency:
+  group: growhaz-arbitrum-relayer
+  cancel-in-progress: false
+
+jobs:
+  process-document:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install OCR & PDF system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-hin poppler-utils
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: 'backend/doc_engine/requirements.txt'
+
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r backend/doc_engine/requirements.txt
+
+      - name: Run server-side document worker
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BLOCKCHAIN_RPC_URL: ${{ secrets.ARBITRUM_RPC_URL || secrets.BLOCKCHAIN_RPC_URL }}
+          BLOCKCHAIN_PRIVATE_KEY: ${{ secrets.BLOCKCHAIN_PRIVATE_KEY }}
+          TRUST_REGISTRY_ADDRESS: ${{ secrets.TRUST_REGISTRY_ADDRESS }}
+          CHAIN_NETWORK: ${{ vars.CHAIN_NETWORK || 'arbitrumOne' }}
+          CHAIN_EXPLORER_URL: ${{ vars.CHAIN_EXPLORER_URL || 'https://arbiscan.io' }}
+          PINATA_JWT: ${{ secrets.PINATA_JWT }}
+          REQUIRE_ONCHAIN: ${{ vars.REQUIRE_ONCHAIN || 'true' }}
+        run: |
+          python -m backend.doc_engine.worker --job-id "${{ github.event.inputs.job_id }}"

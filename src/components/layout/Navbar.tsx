@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, User, Coins, ShieldCheck } from "lucide-react";
+import { Menu, X, User, Coins, ShieldCheck, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,6 +20,7 @@ export function Navbar() {
   const [user, setUser] = useState<SupabaseUser | null>(null);
   const [coinBalance, setCoinBalance] = useState<number>(0);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [hasOrgAccess, setHasOrgAccess] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -31,6 +32,7 @@ export function Navbar() {
       accountLookupTimer = setTimeout(() => {
         fetchCoinBalance(userId);
         checkAdminStatus(userId);
+        checkOrgAccessStatus(userId);
       }, 1500);
     };
 
@@ -44,6 +46,7 @@ export function Navbar() {
           if (accountLookupTimer) clearTimeout(accountLookupTimer);
           setCoinBalance(0);
           setIsAdmin(false);
+          setHasOrgAccess(false);
         }
       }
     );
@@ -78,6 +81,17 @@ export function Navbar() {
       _role: 'admin'
     });
     setIsAdmin(data === true);
+  };
+
+  const checkOrgAccessStatus = async (userId: string) => {
+    const { data } = await supabase
+      .from('trust_organizations' as any)
+      .select('id')
+      .eq('user_id', userId)
+      .eq('status', 'verified')
+      .limit(1)
+      .maybeSingle();
+    setHasOrgAccess(!!data);
   };
 
   // Subscribe to balance changes
@@ -148,6 +162,14 @@ export function Navbar() {
                     <span className="font-semibold">{coinBalance}</span>
                   </Button>
                 </Link>
+                {hasOrgAccess && (
+                  <Link to="/org-dashboard">
+                    <Button variant="outline" size="default" className="gap-1.5 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10">
+                      <Building2 className="w-4 h-4" />
+                      Org Dashboard
+                    </Button>
+                  </Link>
+                )}
                 {isAdmin && (
                   <Link to="/admin">
                     <Button variant="ghost" size="icon" title="Admin Dashboard">
@@ -219,6 +241,14 @@ export function Navbar() {
                       <span className="font-semibold">{coinBalance} Coins</span>
                     </Button>
                   </Link>
+                  {hasOrgAccess && (
+                    <Link to="/org-dashboard" onClick={() => setIsOpen(false)}>
+                      <Button variant="outline" size="lg" className="w-full gap-2 border-emerald-500/40 text-emerald-400">
+                        <Building2 className="w-4 h-4" />
+                        Organization Dashboard
+                      </Button>
+                    </Link>
+                  )}
                   {isAdmin && (
                     <Link to="/admin" onClick={() => setIsOpen(false)}>
                       <Button variant="outline" size="lg" className="w-full gap-2">

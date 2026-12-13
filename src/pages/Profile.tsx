@@ -11,7 +11,7 @@ import {
   User, Shield, Package, LogOut, AlertTriangle, ArrowLeft,
   CheckCircle2, Clock, ExternalLink, FileText, Trash2,
   Phone, Mail, Edit3, Save, X, GraduationCap, Zap,
-  Wallet, Link2, Loader2, Copy
+  Wallet, Link2, Loader2, Copy, Building2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
@@ -25,6 +25,7 @@ import { MyApkBuilds } from "@/components/profile/MyApkBuilds";
 import { MyForensicReports } from "@/components/profile/MyForensicReports";
 import { Smartphone, FileSearch } from "lucide-react";
 import { useWeb3Wallet } from "@/hooks/useWeb3Wallet";
+import { useOrgAccess } from "@/hooks/useOrgAccess";
 import { BlockchainRegistration } from "@/components/blockchain/BlockchainRegistration";
 import { BecomePartner } from "@/components/partner_feature/BecomePartner";
 
@@ -106,6 +107,7 @@ export default function Profile() {
 
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { verifiedOrg } = useOrgAccess();
 
   // Web3 wallet hook
   const {
@@ -363,6 +365,13 @@ export default function Profile() {
                 <h1 className="text-2xl md:text-3xl font-bold">
                   {profile?.full_name || "User"}
                 </h1>
+                {verifiedOrg && (
+                  <div className="mt-1">
+                    <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/40">
+                      Approved Organization • {verifiedOrg.org_name}
+                    </Badge>
+                  </div>
+                )}
                 {profile?.phone && (
                   <p className="text-muted-foreground">{profile.phone}</p>
                 )}
@@ -388,6 +397,12 @@ export default function Profile() {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
+              {verifiedOrg && (
+                <Button variant="hero" size="sm" onClick={() => navigate("/org-dashboard")} className="gap-1.5">
+                  <Building2 className="w-4 h-4" />
+                  Organization Dashboard
+                </Button>
+              )}
               {walletAddress && (
                 <Button variant="outline" size="sm" onClick={disconnect} className="text-xs">
                   <Link2 className="w-3 h-3 mr-1" /> Disconnect

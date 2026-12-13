@@ -30,7 +30,8 @@ import {
   FileText,
   Send,
   Link as LinkIcon,
-  Dna
+  Dna,
+  Building2
 } from "lucide-react";
 import { format } from "date-fns";
 import {
@@ -47,6 +48,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ReportViewer } from "@/components/reports/ReportViewer";
 import { DnaGraphitiLab } from "@/components/admin/DnaGraphitiLab";
 import { BulkMessageModal } from "@/components/admin/BulkMessageModal";
+import { AdminOrganizationsTab } from "@/components/admin/AdminOrganizationsTab";
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -436,6 +438,10 @@ export default function AdminDashboard() {
               <TabsTrigger value="dna-lab" className="col-span-2 sm:col-span-1 text-xs sm:text-sm py-2 px-2.5 sm:px-3 flex items-center justify-center gap-1.5 text-primary">
                 <Dna className="w-3.5 h-3.5 text-primary shrink-0" />
                 <span>DNA &amp; Graphiti Lab</span>
+              </TabsTrigger>
+              <TabsTrigger value="organizations" className="col-span-2 sm:col-span-1 text-xs sm:text-sm py-2 px-2.5 sm:px-3 flex items-center justify-center gap-1.5">
+                <Building2 className="w-3.5 h-3.5 text-primary shrink-0" />
+                <span>Organizations</span>
               </TabsTrigger>
             </TabsList>
 
@@ -1236,6 +1242,10 @@ export default function AdminDashboard() {
 
             <TabsContent value="dna-lab">
               <DnaGraphitiLab />
+            </TabsContent>
+
+            <TabsContent value="organizations">
+              <AdminOrganizationsTab />
             </TabsContent>
           </Tabs>
         </div>

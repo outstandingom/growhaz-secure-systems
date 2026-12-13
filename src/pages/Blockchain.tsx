@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { Seo } from "@/components/Seo";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
@@ -19,61 +20,25 @@ import {
   Sparkles,
   Link2,
   Wallet,
+  Building2,
+  Coins,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { extractAndHash } from "@/lib/documentExtractor";
-import { ethers } from "ethers";
 import {
   DOCUMENT_REGISTRY_ADDRESS,
   USER_REGISTRY_ADDRESS,
-  MERKLE_DOCUMENT_REGISTRY_ADDRESS,
 } from "@/lib/contractConfig";
-import { useWeb3Wallet } from "@/hooks/useWeb3Wallet";
 import { useBlockchainLookup } from "@/hooks/useBlockchainLookup";
-import {
-  processDocumentForMerkle,
-  lookupByMerkleRoot,
-  lookupByFileHash,
-  registerDocumentOnChain,
-  type OnChainMerkleDocument,
-  type MerkleResult,
-} from "@/lib/merkleVerifier";
-import {
-  indexDocumentRegistration,
-  extractReceiptFields,
-  indexMerkleDocument,
-} from "@/lib/blockchainIndexer";
+import type { VerifyResult } from "@/types/blockchain";
 import { VerificationReport } from "@/components/blockchain/VerificationReport";
 import { ForensicLayer } from "@/components/blockchain/ForensicLayer";
 import { OnChainRegistryHub } from "@/components/chain/OnChainRegistryHub";
-import { OrgTrustPortal } from "@/components/chain/OrgTrustPortal";
 
 
-const SEPOLIA_EXPLORER = "https://sepolia.etherscan.io";
+const ARBITRUM_EXPLORER = "https://arbiscan.io";
 
 type Mode = "issue" | "verify" | "bulk" | "lookup";
-
-interface VerifyResult {
-  document_type: string;
-  extracted_data: Record<string, string>;
-  knowledge_graph: {
-    nodes?: string[];
-    edges?: { from: string; to: string; relation: string }[];
-  };
-  validation: { status: string; issues?: string[]; explanation: string };
-  content_hash: string;
-  file_hash?: string;
-  tracking_id?: string;
-  matched?: any;
-  fileHashMatch?: boolean;
-  contentHashMatch?: boolean;
-  uploadedPreview?: string;
-  originalPreview?: string;
-  merkle?: MerkleResult;
-  merkleRootMatch?: boolean;
-  onChainDoc?: OnChainMerkleDocument | null;
-}
 
 const features = [
   { icon: ShieldCheck, label: "Blockchain Trust" },
@@ -118,17 +83,23 @@ export default function Blockchain() {
   const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number; current: string }>({ done: 0, total: 0, current: "" });
   const [bulkResults, setBulkResults] = useState<{ name: string; status: "ok" | "error"; message?: string; id?: string }[]>([]);
   const [loading, setLoading] = useState(false);
+  const [jobStage, setJobStage] = useState<string>("");
+  const [trackingIdInput, setTrackingIdInput] = useState<string>("");
   const [result, setResult] = useState<VerifyResult | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bulkInputRef = useRef<HTMLInputElement>(null);
-  const { walletAddress, onChainUser, registeredUsersCount, connectMetaMask, isConnecting } = useWeb3Wallet();
+  const unmountedRef = useRef(false);
   const [genesisHash, setGenesisHash] = useState<string | null>(null);
   const [lookupQuery, setLookupQuery] = useState("");
   const { lookup, loading: lookupLoading, result: lookupResult, clear: clearLookup } = useBlockchainLookup();
 
   useEffect(() => {
+    unmountedRef.current = false;
     supabase.auth.getSession().then(({ data }) => setUserId(data.session?.user?.id ?? null));
+    return () => {
+      unmountedRef.current = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -136,303 +107,83 @@ export default function Blockchain() {
       .then(({ data }) => { if (data?.hash) setGenesisHash(data.hash); });
   }, []);
 
+  const pollDocumentJob = async (jobId: string): Promise<VerifyResult> => {
+    const maxAttempts = 60; // 60 * 3s = 3 minutes
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      if (unmountedRef.current) throw new Error("Cancelled");
+      await new Promise((res) => setTimeout(res, 3000));
+      const { data: jobRow, error: jobErr } = await supabase
+        .from("document_jobs" as any)
+        .select("*")
+        .eq("id", jobId)
+        .maybeSingle();
+
+      if (jobErr) throw new Error(jobErr.message);
+      if (!jobRow) continue;
+
+      const status = (jobRow as any).status;
+      if (status === "queued") {
+        setJobStage("Queued on GitHub Actions worker...");
+      } else if (status === "processing") {
+        setJobStage("Extracting text, scoring & checking Arbitrum One...");
+      } else if (status === "complete") {
+        return (jobRow as any).result as VerifyResult;
+      } else if (status === "failed") {
+        throw new Error((jobRow as any).error_message || "Server-side document processing failed");
+      }
+    }
+    throw new Error("Server job timed out after 3 minutes. Check your profile or try again.");
+  };
+
   const handleProcess = async () => {
     if (!file) return toast.error("Please select a document");
     if (!userId) return toast.error("Please sign in first");
 
     setLoading(true);
     setResult(null);
+    setJobStage("Uploading document to server...");
     try {
-      toast.message("Extracting text locally...");
-      const [fileHash, base64, extracted] = await Promise.all([
-        fileSha256(file),
-        fileToBase64(file),
-        extractAndHash(file),
-      ]);
-
-      const { data, error } = await supabase.functions.invoke("verify-document", {
-        body: { text: extracted.cleanedText, mimeType: file.type },
-      });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-
-      data.content_hash = extracted.contentHash;
-
-      const aiResult: VerifyResult = { ...data, file_hash: fileHash };
-
-      // Merkle root is already computed by extractAndHash() using the unified
-      // normalizeForMerkle pipeline — no need to call processDocumentForMerkle() again.
-      const merkle: MerkleResult = {
-        cleanedText: extracted.cleanedText,
-        tokens: [],   // not needed for registration; kept for type compat
-        chunks: [],
-        chunkHashes: extracted.leafHashes.map((lh) => ({ index: lh.index, hash: lh.hash })),
-        merkleRoot: extracted.merkleRoot,
-        totalTokens: extracted.totalTokens,
-        totalChunks: extracted.totalChunks,
-        tree: [],     // not needed for registration
-      };
-      aiResult.merkle = merkle;
-      console.log("[Blockchain] Merkle root:", merkle.merkleRoot, "| Tokens:", merkle.totalTokens, "| Chunks:", merkle.totalChunks);
-
-      if (mode === "verify") {
-        let onChainDoc: OnChainMerkleDocument | null = null;
-        if (merkle) {
-          toast.message("Searching on-chain by Merkle root...");
-          onChainDoc = await lookupByMerkleRoot(merkle.merkleRoot);
-          if (!onChainDoc) {
-            onChainDoc = await lookupByFileHash(fileHash);
-          }
-          aiResult.onChainDoc = onChainDoc;
-          aiResult.merkleRootMatch = !!onChainDoc?.exists;
-        }
-
-        let { data: matches } = await supabase
-          .from("verified_documents")
-          .select("*")
-          .or(`file_hash.eq.${fileHash},content_hash.eq.${data.content_hash}`)
-          .limit(1);
-
-        if ((!matches || matches.length === 0) && merkle) {
-          const { data: merkleMatches } = await supabase
-            .from("blockchain_merkle_documents")
-            .select("*")
-            .eq("merkle_root", merkle.merkleRoot)
-            .limit(1);
-          if (merkleMatches && merkleMatches.length > 0) {
-            const mi = merkleMatches[0];
-            matches = [{
-              id: mi.id,
-              file_hash: mi.file_hash,
-              content_hash: mi.content_hash,
-              document_name: mi.document_name,
-              document_type: mi.document_type,
-              ipfs_cid: mi.ipfs_cid,
-              chain_tx_hash: mi.transaction_hash,
-              chain_block_number: mi.block_number,
-              chain_issuer_address: mi.wallet_address,
-              chain_contract_address: mi.contract_address,
-              merkle_root: mi.merkle_root,
-              tracking_id: undefined,
-            }] as any;
-          }
-        }
-
-        if (!matches || matches.length === 0) {
-          const ed = data.extracted_data || {};
-          const certId = ed.certificate_id || ed.id;
-          const name = ed.student_name || ed.name;
-          const issueDate = ed.issue_date || ed.date;
-          if (certId) {
-            const { data: byId } = await supabase
-              .from("verified_documents")
-              .select("*")
-              .filter("extracted_data->>certificate_id", "eq", certId)
-              .limit(1);
-            matches = byId || [];
-          }
-          if ((!matches || matches.length === 0) && name && issueDate) {
-            const { data: byName } = await supabase
-              .from("verified_documents")
-              .select("*")
-              .filter("extracted_data->>student_name", "eq", name)
-              .filter("extracted_data->>issue_date", "eq", issueDate)
-              .limit(1);
-            matches = byName || [];
-          }
-        }
-
-        aiResult.uploadedPreview = URL.createObjectURL(file);
-
-        if (matches && matches.length > 0) {
-          const m = matches[0];
-          aiResult.matched = m;
-          aiResult.tracking_id = m.tracking_id;
-          aiResult.fileHashMatch = m.file_hash === fileHash;
-          aiResult.contentHashMatch = m.content_hash === data.content_hash;
-
-          if (aiResult.merkleRootMatch && onChainDoc) {
-            aiResult.validation.status = "authentic";
-            aiResult.validation.explanation =
-              `Merkle root matches on-chain record! Document content is identical. ` +
-              `Issuer: ${onChainDoc.issuer} | Registered: ${new Date(onChainDoc.timestamp * 1000).toLocaleDateString()}`;
-          } else if (aiResult.contentHashMatch && aiResult.fileHashMatch) {
-            aiResult.validation.status = "authentic";
-            aiResult.validation.explanation = "Content hash matches 100% and file hash matches — this document is byte-for-byte identical to the original on the ledger.";
-          } else if (aiResult.contentHashMatch) {
-            aiResult.validation.status = "valid";
-            aiResult.validation.explanation = "Content hash matches 100% — the information is authentic. The file hash differs, so the file was likely compressed, resized, or converted.";
-          } else {
-            aiResult.validation.status = "tampered";
-            aiResult.validation.explanation = "Content hash does not match exactly. This document cannot be marked valid or authentic, even if some extracted fields look similar.";
-          }
-
-          const { data: signed } = await supabase.storage
-            .from("verified-documents")
-            .createSignedUrl(m.storage_path, 300);
-          aiResult.originalPreview = signed?.signedUrl;
-        } else {
-          aiResult.fileHashMatch = false;
-          aiResult.contentHashMatch = false;
-          aiResult.merkleRootMatch = false;
-          aiResult.validation.status = "tampered";
-          aiResult.validation.explanation = "No matching record found on-chain or in the verification ledger.";
-        }
-
-        await supabase.from("verification_logs").insert({
-          user_id: userId,
-          document_name: file.name,
-          file_hash: fileHash,
-          content_hash: data.content_hash,
-          file_hash_match: aiResult.fileHashMatch,
-          content_hash_match: aiResult.contentHashMatch,
-          status: aiResult.validation.status,
-          matched_document_id: aiResult.matched?.id ?? null,
-          extracted_data: data.extracted_data || {},
-        });
-      } else {
-        // ══════════════════════════════════════════════════════════════════
-        // ISSUE MODE: Storage + IPFS + MerkleDocumentRegistry + Index
-        // ══════════════════════════════════════════════════════════════════
-        const path = `${userId}/${Date.now()}-${file.name}`;
-
-        toast.message("Pinning to IPFS & Saving...");
-
-        const [uploadResult, pinResult] = await Promise.all([
-          supabase.storage.from("verified-documents").upload(path, file, { upsert: false }),
-          supabase.functions.invoke("pinata-upload", {
-            body: { fileBase64: base64, fileName: file.name, mimeType: file.type },
-          })
-        ]);
-
-        if (uploadResult.error) throw uploadResult.error;
-        if (pinResult.error) throw pinResult.error;
-        if (pinResult.data?.error) throw new Error(pinResult.data.error);
-        const pin = pinResult.data;
-
-        if (!(window as any).ethereum) {
-          throw new Error("MetaMask is not installed! Please install it to issue on the blockchain.");
-        }
-
-        toast.message("Registering Merkle root on-chain (1/1)...");
-        let merkleReceipt: any = null;
-        if (!merkle) throw new Error("Failed to build Merkle tree for document.");
-
-        try {
-          merkleReceipt = await registerDocumentOnChain({
-            merkleRoot: merkle.merkleRoot,
-            fileHash,
-            contentHash: data.content_hash,
-            ipfsCid: pin.cid,
-            metadataCid: "",
-            totalChunks: merkle.totalChunks,
-            totalTokens: merkle.totalTokens,
-            docType: data.document_type || "document",
-            documentName: file.name,
-          });
-        } catch (merkleErr: any) {
-          throw new Error("Blockchain registration failed or rejected: " + merkleErr.message);
-        }
-
-        const provider = new ethers.BrowserProvider((window as any).ethereum);
-        const signer = await provider.getSigner();
-
-        const chain = {
-          txHash: merkleReceipt.hash,
-          blockNumber: merkleReceipt.blockNumber,
-          issuer: await signer.getAddress(),
-          contractAddress: MERKLE_DOCUMENT_REGISTRY_ADDRESS,
-        };
-
-        const trackingId = "DOC-" + Math.random().toString(36).substring(2, 10).toUpperCase();
-
-        const { error: insErr } = await supabase.from("verified_documents").insert({
-          user_id: userId,
-          document_name: file.name,
-          document_type: data.document_type,
-          file_hash: fileHash,
-          content_hash: data.content_hash,
-          storage_path: path,
-          extracted_data: data.extracted_data,
-          knowledge_graph: data.knowledge_graph,
-          ai_validation: data.validation,
-          status: data.validation?.status || "authentic",
-          ipfs_cid: pin.cid,
-          ipfs_url: pin.url,
-          blockchain_tx: chain.txHash,
-          chain_tx_hash: chain.txHash,
-          chain_block_number: chain.blockNumber,
-          chain_issuer_address: chain.issuer,
-          chain_contract_address: chain.contractAddress,
-          tracking_id: trackingId,
-        });
-        if (insErr) throw insErr;
-
-        // Populate the AI Result so we can show the report immediately after issue
-        data.content_hash = data.content_hash;
-        const aiResult: VerifyResult = { ...data, file_hash: fileHash, tracking_id: trackingId };
-        if (merkle) {
-          aiResult.merkle = {
-            cleanedText: extracted.cleanedText,
-            tokens: [],
-            chunks: [],
-            chunkHashes: extracted.leafHashes.map(lh => ({ index: lh.index, hash: lh.hash })),
-            merkleRoot: merkle.merkleRoot,
-            totalTokens: merkle.totalTokens,
-            totalChunks: merkle.totalChunks,
-            tree: [],
-          };
-        }
-        setResult(aiResult);
-
-        if (merkle && merkleReceipt) {
-          const rf = extractReceiptFields(merkleReceipt);
-          indexDocumentRegistration({
-            ...rf,
-            contract_address: MERKLE_DOCUMENT_REGISTRY_ADDRESS,
-            wallet_address: chain.issuer,
-            merkle_root: merkle.merkleRoot,
-            file_hash: fileHash,
-            content_hash: data.content_hash,
-            ipfs_cid: pin.cid,
-            ipfs_url: pin.url,
-            document_name: file.name,
-            document_type: data.document_type,
-            contract_version: 'v2',
-            event_type: 'DocumentRegistered',
-          }).catch(e => console.warn("[Blockchain] Index failed:", e));
-          indexMerkleDocument({
-            ...rf,
-            contract_address: MERKLE_DOCUMENT_REGISTRY_ADDRESS,
-            wallet_address: chain.issuer,
-            merkle_root: merkle.merkleRoot,
-            file_hash: fileHash,
-            content_hash: data.content_hash,
-            total_chunks: merkle.totalChunks,
-            total_tokens: merkle.totalTokens,
-            ipfs_cid: pin.cid,
-            ipfs_url: pin.url,
-            document_name: file.name,
-            document_type: data.document_type,
-            event_type: 'DocumentRegistered',
-          }).catch(e => console.warn("[Blockchain] Merkle index failed:", e));
-        }
-
-        aiResult.validation = {
-          status: "authentic",
-          explanation: "Document successfully registered on the blockchain.",
-        };
-        data.validation = aiResult.validation;
-
-        toast.success("Issued: Merkle root + IPFS + on-chain ✓");
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("mode", mode === "verify" ? "verify" : "issue");
+      if (mode === "verify" && trackingIdInput.trim()) {
+        fd.append("trackingId", trackingIdInput.trim());
       }
 
-      setResult(aiResult);
+      const { data: submitData, error: submitErr } = await supabase.functions.invoke("submit-document-job", {
+        body: fd,
+      });
+      if (submitErr) throw new Error(submitErr.message);
+      if (submitData?.error) throw new Error(submitData.error);
+      if (!submitData?.job_id) throw new Error("Server did not return a job ID");
+
+      setJobStage("Dispatched to GitHub Actions server pipeline...");
+      const serverResult = await pollDocumentJob(submitData.job_id);
+
+      if (mode === "verify" && file.type.startsWith("image/")) {
+        serverResult.uploadedPreview = URL.createObjectURL(file);
+      }
+      if (mode === "verify" && serverResult.matched?.storage_path) {
+        const { data: signed } = await supabase.storage
+          .from("verified-documents")
+          .createSignedUrl(serverResult.matched.storage_path, 300);
+        if (signed?.signedUrl) serverResult.originalPreview = signed.signedUrl;
+      }
+
+      setResult(serverResult);
+      if (mode === "issue") {
+        toast.success("Document issued & anchored on Arbitrum One via server relayer ✓");
+      } else {
+        toast.success(`Verification complete (Score: ${serverResult.verification_score ?? 0}%)`);
+      }
     } catch (e: any) {
       console.error(e);
-      toast.error(e.message || "Processing failed");
+      if (e.message !== "Cancelled") {
+        toast.error(e.message || "Server processing failed");
+      }
     } finally {
       setLoading(false);
+      setJobStage("");
     }
   };
 
@@ -449,135 +200,20 @@ export default function Blockchain() {
       const f = bulkFiles[i];
       setBulkProgress({ done: i, total: bulkFiles.length, current: f.name });
       try {
-        const [fileHash, base64, extracted] = await Promise.all([
-          fileSha256(f),
-          fileToBase64(f),
-          extractAndHash(f),
-        ]);
-        const { data, error } = await supabase.functions.invoke("verify-document", {
-          body: { text: extracted.cleanedText, mimeType: f.type },
+        const fd = new FormData();
+        fd.append("file", f);
+        fd.append("mode", "issue");
+        const { data: submitData, error: submitErr } = await supabase.functions.invoke("submit-document-job", {
+          body: fd,
         });
-        if (error) throw error;
-        if (data?.error) throw new Error(data.error);
-        data.content_hash = extracted.contentHash;
-
-        const merkle = await processDocumentForMerkle(extracted.cleanedText);
-        if (!merkle) throw new Error("Failed to build Merkle tree for document.");
-
-        const onChainDoc = await lookupByMerkleRoot(merkle.merkleRoot);
-        if (onChainDoc?.exists) {
-          results.push({ name: f.name, status: "ok", message: "Already uploaded on blockchain" });
-          setBulkResults([...results]);
-          continue;
-        }
-
-        const path = `${userId}/${Date.now()}-${i}-${f.name}`;
-        const [uploadResult, pinResult] = await Promise.all([
-          supabase.storage.from("verified-documents").upload(path, f, { upsert: false }),
-          supabase.functions.invoke("pinata-upload", {
-            body: { fileBase64: base64, fileName: f.name, mimeType: f.type },
-          })
-        ]);
-        if (uploadResult.error) throw uploadResult.error;
-        if (pinResult.error) throw pinResult.error;
-        if (pinResult.data?.error) throw new Error(pinResult.data.error);
-        const pin = pinResult.data;
-
-        if (!(window as any).ethereum) {
-          throw new Error("MetaMask is not installed!");
-        }
-
-        let merkleReceipt: any = null;
-        try {
-          merkleReceipt = await registerDocumentOnChain({
-            merkleRoot: merkle.merkleRoot,
-            fileHash,
-            contentHash: data.content_hash,
-            ipfsCid: pin.cid,
-            metadataCid: "",
-            totalChunks: merkle.totalChunks,
-            totalTokens: merkle.totalTokens,
-            docType: data.document_type || "document",
-            documentName: f.name,
-          });
-        } catch (merkleErr: any) {
-          throw new Error("Blockchain registration failed or rejected: " + merkleErr.message);
-        }
-
-        const provider = new ethers.BrowserProvider((window as any).ethereum);
-        const signer = await provider.getSigner();
-
-        const chain = {
-          txHash: merkleReceipt.hash,
-          blockNumber: merkleReceipt.blockNumber,
-          issuer: await signer.getAddress(),
-          contractAddress: MERKLE_DOCUMENT_REGISTRY_ADDRESS,
-        };
-
-        const aiValidation = {
-          status: "authentic",
-          explanation: "Document successfully registered on the blockchain.",
-        };
-
-        const { data: inserted, error: insErr } = await supabase
-          .from("verified_documents")
-          .insert({
-            user_id: userId,
-            document_name: f.name,
-            document_type: data.document_type,
-            file_hash: fileHash,
-            content_hash: data.content_hash,
-            storage_path: path,
-            extracted_data: data.extracted_data,
-            knowledge_graph: data.knowledge_graph,
-            ai_validation: aiValidation,
-            status: "authentic",
-            ipfs_cid: pin.cid,
-            ipfs_url: pin.url,
-            blockchain_tx: chain.txHash,
-            chain_tx_hash: chain.txHash,
-            chain_block_number: chain.blockNumber,
-            chain_issuer_address: chain.issuer,
-            chain_contract_address: chain.contractAddress,
-          })
-          .select("id")
-          .single();
-        if (insErr) throw insErr;
-
-        if (merkle && merkleReceipt) {
-          const rf = extractReceiptFields(merkleReceipt);
-          indexDocumentRegistration({
-            ...rf,
-            contract_address: MERKLE_DOCUMENT_REGISTRY_ADDRESS,
-            wallet_address: chain.issuer,
-            merkle_root: merkle.merkleRoot,
-            file_hash: fileHash,
-            content_hash: data.content_hash,
-            ipfs_cid: pin.cid,
-            ipfs_url: pin.url,
-            document_name: f.name,
-            document_type: data.document_type,
-            contract_version: 'v2',
-            event_type: 'DocumentRegistered',
-          }).catch(e => console.warn("[Blockchain] Index failed:", e));
-
-          indexMerkleDocument({
-            ...rf,
-            contract_address: MERKLE_DOCUMENT_REGISTRY_ADDRESS,
-            wallet_address: chain.issuer,
-            merkle_root: merkle.merkleRoot,
-            file_hash: fileHash,
-            content_hash: data.content_hash,
-            total_chunks: merkle.totalChunks,
-            total_tokens: merkle.totalTokens,
-            ipfs_cid: pin.cid,
-            ipfs_url: pin.url,
-            document_name: f.name,
-            document_type: data.document_type,
-            event_type: 'DocumentRegistered',
-          }).catch(e => console.warn("[Blockchain] Merkle index failed:", e));
-        }
-        results.push({ name: f.name, status: "ok", id: inserted?.id });
+        if (submitErr) throw new Error(submitErr.message);
+        if (submitData?.error) throw new Error(submitData.error);
+        const serverResult = await pollDocumentJob(submitData.job_id);
+        results.push({
+          name: f.name,
+          status: "ok",
+          id: serverResult.document_id || serverResult.tracking_id || undefined,
+        });
       } catch (e: any) {
         console.error(e);
         results.push({ name: f.name, status: "error", message: e.message || "Failed" });
@@ -636,15 +272,15 @@ export default function Blockchain() {
             <div className="grid gap-3 md:grid-cols-4">
               <div className="p-3 rounded-xl bg-card/60 border border-border">
                 <span className="text-[10px] uppercase tracking-wider text-primary font-semibold">Network</span>
-                <p className="font-medium text-sm">Ethereum Sepolia</p>
+                <p className="font-medium text-sm">Arbitrum One (Gasless Relayer)</p>
               </div>
               <div className="p-3 rounded-xl bg-card/60 border border-border">
-                <span className="text-[10px] uppercase tracking-wider text-primary font-semibold">Registered Users</span>
-                <p className="font-medium text-sm">{registeredUsersCount || "—"}</p>
+                <span className="text-[10px] uppercase tracking-wider text-primary font-semibold">Wallet Required</span>
+                <p className="font-medium text-sm">None (Coin Billing)</p>
               </div>
               <div className="p-3 rounded-xl bg-card/60 border border-border col-span-2">
-                <span className="text-[10px] uppercase tracking-wider text-primary font-semibold">UserRegistry Contract</span>
-                <a href={`${SEPOLIA_EXPLORER}/address/${USER_REGISTRY_ADDRESS}`} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-primary hover:underline break-all block">{USER_REGISTRY_ADDRESS}</a>
+                <span className="text-[10px] uppercase tracking-wider text-primary font-semibold">Organization &amp; Trust Relayer</span>
+                <a href={`${ARBITRUM_EXPLORER}/address/${USER_REGISTRY_ADDRESS}`} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-primary hover:underline break-all block">{USER_REGISTRY_ADDRESS}</a>
               </div>
             </div>
             {genesisHash && (
@@ -655,17 +291,14 @@ export default function Blockchain() {
             )}
             <div className="mt-3 p-3 rounded-xl bg-card/60 border border-border">
               <span className="text-[10px] uppercase tracking-wider text-primary font-semibold">Document Registry Contract</span>
-              <a href={`${SEPOLIA_EXPLORER}/address/${DOCUMENT_REGISTRY_ADDRESS}`} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-primary hover:underline break-all block">{DOCUMENT_REGISTRY_ADDRESS}</a>
+              <a href={`${ARBITRUM_EXPLORER}/address/${DOCUMENT_REGISTRY_ADDRESS}`} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-primary hover:underline break-all block">{DOCUMENT_REGISTRY_ADDRESS}</a>
             </div>
-            {!walletAddress && (
-              <div className="mt-4 text-center">
-                <p className="text-xs text-muted-foreground mb-2">Connect wallet to see live on-chain stats</p>
-                <Button variant="outline" size="sm" onClick={() => connectMetaMask()} disabled={isConnecting}>
-                  {isConnecting ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : null}
-                  Connect MetaMask
-                </Button>
-              </div>
-            )}
+            <div className="mt-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              <span>
+                Gasless Server-Side Anchoring on Arbitrum One — Pay with Platform Coins, No Wallet or Gas Needed.
+              </span>
+            </div>
           </div>
         </div>
       </section>
@@ -828,7 +461,7 @@ export default function Blockchain() {
                       {lookupResult.userRegistrations.map((r: any, i: number) => (
                         <div key={i} className="text-xs space-y-1 p-2 rounded-lg bg-background/50 border border-border">
                           <div><span className="text-muted-foreground">Wallet:</span> <code className="break-all">{r.wallet_address}</code></div>
-                          <div><span className="text-muted-foreground">Tx:</span> <a href={`${SEPOLIA_EXPLORER}/tx/${r.transaction_hash}`} target="_blank" className="text-primary hover:underline">{r.transaction_hash?.slice(0, 10)}...</a></div>
+                          <div><span className="text-muted-foreground">Tx:</span> <a href={`${ARBITRUM_EXPLORER}/tx/${r.transaction_hash}`} target="_blank" className="text-primary hover:underline">{r.transaction_hash?.slice(0, 10)}...</a></div>
                         </div>
                       ))}
                     </div>
@@ -841,7 +474,7 @@ export default function Blockchain() {
                         <div key={i} className="text-xs space-y-1 p-2 rounded-lg bg-background/50 border border-border">
                           <div><span className="text-muted-foreground">Name:</span> {d.document_name}</div>
                           <div><span className="text-muted-foreground">Type:</span> {d.document_type}</div>
-                          <div><span className="text-muted-foreground">Tx:</span> <a href={`${SEPOLIA_EXPLORER}/tx/${d.transaction_hash}`} target="_blank" className="text-primary hover:underline">{d.transaction_hash?.slice(0, 10)}...</a></div>
+                          <div><span className="text-muted-foreground">Tx:</span> <a href={`${ARBITRUM_EXPLORER}/tx/${d.transaction_hash}`} target="_blank" className="text-primary hover:underline">{d.transaction_hash?.slice(0, 10)}...</a></div>
                         </div>
                       ))}
                     </div>
@@ -867,24 +500,46 @@ export default function Blockchain() {
                       : "Click to upload document"}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {mode === "bulk" ? "PDF, DOCX, images" : "PDF, DOCX, or image"}
+                  {mode === "bulk" ? "PDF, DOCX, CSV, TXT, PNG, JPG" : "PDF, DOCX, CSV, TXT, PNG, JPG"}
                 </p>
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".pdf,.docx,.png,.jpg,.jpeg"
+                  accept=".pdf,.docx,.csv,.txt,.md,.json,.png,.jpg,.jpeg,.webp,.tiff"
                   className="hidden"
                   onChange={(e) => setFile(e.target.files?.[0] || null)}
                 />
                 <input
                   ref={bulkInputRef}
                   type="file"
-                  accept=".pdf,.docx,.png,.jpg,.jpeg"
+                  accept=".pdf,.docx,.csv,.txt,.md,.json,.png,.jpg,.jpeg,.webp,.tiff"
                   multiple
                   className="hidden"
                   onChange={(e) => setBulkFiles(Array.from(e.target.files || []))}
                 />
               </div>
+
+              {mode === "verify" && (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground" htmlFor="verify-tracking-id">
+                    Tracking / Certificate ID (optional — improves matching across re-formatted scans)
+                  </label>
+                  <Input
+                    id="verify-tracking-id"
+                    value={trackingIdInput}
+                    onChange={(e) => setTrackingIdInput(e.target.value)}
+                    placeholder="e.g. DOC-A1B2C3D4"
+                    className="font-mono text-xs"
+                  />
+                </div>
+              )}
+
+              {loading && jobStage && (
+                <div className="p-3 rounded-xl bg-primary/10 border border-primary/30 text-xs flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" />
+                  <span>{jobStage}</span>
+                </div>
+              )}
 
               {mode === "bulk" && bulkFiles.length > 0 && (
                 <div className="space-y-2">
@@ -922,6 +577,18 @@ export default function Blockchain() {
                 </div>
               )}
 
+              {((mode === "issue" && file) || (mode === "bulk" && bulkFiles.length > 0)) && (
+                <div className="p-3 rounded-xl bg-primary/10 border border-primary/30 text-xs flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 font-medium">
+                    <Coins className="w-4 h-4 text-primary shrink-0" />
+                    Standard Verification Fee: <strong>₹99 (99 Coins) per document</strong>
+                  </span>
+                  <Link to="/wallet" className="text-primary hover:underline shrink-0">
+                    Add Coins
+                  </Link>
+                </div>
+              )}
+
               <Button
                 onClick={mode === "bulk" ? handleBulkProcess : handleProcess}
                 disabled={loading || (mode === "bulk" ? bulkFiles.length === 0 : !file)}
@@ -929,7 +596,15 @@ export default function Blockchain() {
                 className="w-full"
               >
                 {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                {mode === "bulk" ? "Bulk Issue Documents" : mode === "verify" ? "Verify Document" : "Issue Document"}
+                {mode === "bulk"
+                  ? bulkFiles.length > 0
+                    ? `Bulk Issue Documents — ₹${bulkFiles.length * 99}`
+                    : "Bulk Issue Documents"
+                  : mode === "verify"
+                  ? "Verify Document"
+                  : file
+                  ? "Issue Document — ₹99"
+                  : "Issue Document"}
               </Button>
             </div>
           )}
@@ -1001,7 +676,20 @@ export default function Blockchain() {
         </div>
       </section>
       <section className="section-container space-y-8">
-        <OrgTrustPortal />
+        <Card className="p-6 border-primary/30 bg-card/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold flex items-center gap-2">
+              <Building2 className="w-5 h-5 text-primary" />
+              Coaching Institute, College, or Company?
+            </h2>
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              Contact us to enable your dedicated Organization Dashboard, bulk issuance, and API access for your institution.
+            </p>
+          </div>
+          <Button asChild variant="hero" className="shrink-0">
+            <Link to="/contact">Contact Us</Link>
+          </Button>
+        </Card>
         <OnChainRegistryHub defaultTab="search" />
       </section>
     </Layout>

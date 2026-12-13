@@ -4,7 +4,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { Layout } from "@/components/layout/Layout";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, XCircle, Hash, FileText, Network, ShieldCheck, ExternalLink, Loader2, Building2, Clock, UserCheck } from "lucide-react";
+import { CheckCircle2, XCircle, Hash, FileText, Network, ShieldCheck, ExternalLink, Loader2, Building2, Clock, UserCheck, Copy } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { DocumentProvenanceSection } from "@/components/provenance/DocumentProvenanceSection";
 
@@ -75,18 +76,33 @@ export default function VerifyDocument() {
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/10 border border-primary/40">
-                  <CheckCircle2 className="w-6 h-6 text-primary" />
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold">Authentic</span>
-                      {doc.document_type && <Badge variant="outline">{doc.document_type}</Badge>}
+                {doc.status === "revoked" || doc.revoked_at ? (
+                  <div className="flex items-center gap-3 p-4 rounded-xl bg-destructive/10 border border-destructive/40">
+                    <XCircle className="w-6 h-6 text-destructive shrink-0" />
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-semibold text-destructive">Revoked</span>
+                        {doc.document_type && <Badge variant="outline">{doc.document_type}</Badge>}
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        {doc.revoke_reason || "This document has been revoked by its issuer and is no longer valid."}
+                      </p>
                     </div>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      This document is recorded on the verification ledger.
-                    </p>
                   </div>
-                </div>
+                ) : (
+                  <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/10 border border-primary/40">
+                    <CheckCircle2 className="w-6 h-6 text-primary" />
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-semibold">Authentic</span>
+                        {doc.document_type && <Badge variant="outline">{doc.document_type}</Badge>}
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        This document is recorded on the verification ledger.
+                      </p>
+                    </div>
+                  </div>
+                )}
 
                 <div className="p-4 rounded-xl bg-card/50 border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1.5">
@@ -217,16 +233,93 @@ export default function VerifyDocument() {
                       )}
                     </div>
                     {doc.chain_explorer_url && (
-                      <a
-                        href={doc.chain_explorer_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-xs text-primary inline-flex items-center gap-1"
-                      >
-                        Check this record on the public block explorer
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
+                      <div className="flex flex-wrap gap-4 pt-1">
+                        <a
+                          href={doc.chain_explorer_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-xs text-primary inline-flex items-center gap-1 hover:underline"
+                        >
+                          View Transaction on Arbiscan
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                        {doc.chain_contract_address && (
+                          <a
+                            href={`${doc.chain_explorer_url.split("/tx/")[0]}/address/${doc.chain_contract_address}#readContract`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-xs text-emerald-400 inline-flex items-center gap-1 hover:underline"
+                          >
+                            Query Smart Contract Directly (Read Contract)
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
                     )}
+
+                    {/* Independent Blockchain Verification Panel */}
+                    <div className="mt-2 p-3 rounded-lg bg-background/60 border border-border/70 space-y-2 text-xs">
+                      <div className="font-semibold text-foreground">
+                        Independently Verify on Arbitrum / Arbiscan
+                      </div>
+                      <p className="text-muted-foreground">
+                        Employers and auditors can verify this certificate directly on the blockchain smart contract without trusting GrowHaz servers: call{" "}
+                        <code>getDocument</code>, <code>lookupByFileHash</code>, or <code>lookupByMerkleRoot</code> on Read Contract using the values below.
+                      </p>
+                      <div className="space-y-1.5">
+                        {doc.tracking_id && (
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-muted-foreground shrink-0">Tracking ID:</span>
+                            <code className="truncate font-mono">{doc.tracking_id}</code>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(doc.tracking_id);
+                                toast.success("Tracking ID copied!");
+                              }}
+                              className="shrink-0 p-1 hover:bg-primary/10 rounded"
+                              title="Copy Tracking ID"
+                            >
+                              <Copy className="w-3 h-3 text-muted-foreground hover:text-primary" />
+                            </button>
+                          </div>
+                        )}
+                        {doc.file_hash && (
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-muted-foreground shrink-0">File Hash:</span>
+                            <code className="truncate font-mono">{doc.file_hash}</code>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(doc.file_hash);
+                                toast.success("File hash copied!");
+                              }}
+                              className="shrink-0 p-1 hover:bg-primary/10 rounded"
+                              title="Copy File Hash"
+                            >
+                              <Copy className="w-3 h-3 text-muted-foreground hover:text-primary" />
+                            </button>
+                          </div>
+                        )}
+                        {doc.merkle_root && (
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-muted-foreground shrink-0">Merkle Root:</span>
+                            <code className="truncate font-mono">{doc.merkle_root}</code>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(doc.merkle_root);
+                                toast.success("Merkle root copied!");
+                              }}
+                              className="shrink-0 p-1 hover:bg-primary/10 rounded"
+                              title="Copy Merkle Root"
+                            >
+                              <Copy className="w-3 h-3 text-muted-foreground hover:text-primary" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 )}
 

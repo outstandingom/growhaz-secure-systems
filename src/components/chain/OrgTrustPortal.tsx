@@ -25,6 +25,8 @@ interface TrustOrg {
   id: string;
   org_name: string;
   org_type: string;
+  pricing_tier?: string;
+  price_per_document?: number;
   domain: string;
   registration_number: string;
   contact_email: string;
@@ -57,6 +59,7 @@ export function OrgTrustPortal() {
   // Registration form
   const [orgName, setOrgName] = useState("");
   const [orgType, setOrgType] = useState("college");
+  const [pricingTier, setPricingTier] = useState<"partner_org" | "partner_company">("partner_org");
   const [domain, setDomain] = useState("");
   const [regNumber, setRegNumber] = useState("");
   const [contactEmail, setContactEmail] = useState("");
@@ -117,6 +120,7 @@ export function OrgTrustPortal() {
           action: "register_org",
           orgName: orgName.trim(),
           orgType,
+          pricingTier,
           domain: domain.trim(),
           registrationNumber: regNumber.trim(),
           contactEmail: contactEmail.trim(),
@@ -126,7 +130,11 @@ export function OrgTrustPortal() {
         throw new Error(data?.error || error?.message || "Registration failed");
       }
       setNewApiKey(data.apiKey || "");
-      toast.success("Organization registered & anchored on blockchain (gasless)!");
+      toast.success(
+        data.pendingApproval
+          ? "Organization submitted for admin KYC approval!"
+          : "Organization registered & anchored on blockchain (gasless)!"
+      );
       setOrgName("");
       setDomain("");
       setRegNumber("");
@@ -231,13 +239,27 @@ export function OrgTrustPortal() {
               />
               <select
                 value={orgType}
-                onChange={(e) => setOrgType(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setOrgType(val);
+                  setPricingTier(val === "company" ? "partner_company" : "partner_org");
+                }}
                 className="h-10 rounded-md border border-input bg-background px-3 text-sm"
               >
                 <option value="college">College / University</option>
                 <option value="company">Company / Enterprise</option>
-                <option value="institute">Training Institute</option>
+                <option value="institute">Coaching / Training Institute</option>
                 <option value="government">Government / Public Body</option>
+              </select>
+            </div>
+            <div>
+              <select
+                value={pricingTier}
+                onChange={(e) => setPricingTier(e.target.value as "partner_org" | "partner_company")}
+                className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="partner_org">Collaborating Institute / Org Tier — ₹59 / document</option>
+                <option value="partner_company">Collaborating Company / Reseller Tier — ₹69 / document</option>
               </select>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -293,9 +315,27 @@ export function OrgTrustPortal() {
                 {orgs.map((o) => (
                   <div key={o.id} className="p-3 rounded-lg border border-border bg-card/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                     <div>
-                      <div className="font-semibold flex items-center gap-2">
+                      <div className="font-semibold flex items-center gap-2 flex-wrap">
                         {o.org_name}
                         <Badge variant="secondary" className="capitalize text-[10px]">{o.org_type}</Badge>
+                        {o.price_per_document != null && (
+                          <Badge variant="outline" className="text-[10px]">₹{o.price_per_document}/doc</Badge>
+                        )}
+                        <Badge
+                          className={`text-[10px] ${
+                            o.status === "verified"
+                              ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40"
+                              : o.status === "suspended"
+                              ? "bg-destructive/20 text-destructive border-destructive/40"
+                              : "bg-amber-500/20 text-amber-400 border-amber-500/40"
+                          }`}
+                        >
+                          {o.status === "verified"
+                            ? "Verified"
+                            : o.status === "suspended"
+                            ? "Suspended"
+                            : "Pending Approval"}
+                        </Badge>
                       </div>
                       <div className="text-muted-foreground mt-0.5">
                         API Key: <code>{o.api_key_prefix}</code>

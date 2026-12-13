@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
 import {
   CheckCircle2,
   AlertTriangle,
@@ -18,7 +19,7 @@ import {
 import { type VerifyResult } from "@/types/blockchain";
 import { MERKLE_DOCUMENT_REGISTRY_ADDRESS } from "@/lib/contractConfig";
 
-const SEPOLIA_EXPLORER = "https://sepolia.etherscan.io";
+const DEFAULT_EXPLORER = "https://arbiscan.io";
 
 interface VerificationReportProps {
   result: VerifyResult | null;
@@ -26,6 +27,12 @@ interface VerificationReportProps {
 
 export function VerificationReport({ result }: VerificationReportProps) {
   if (!result) return null;
+
+  const explorerBase = (() => {
+    const url = result.chain_explorer_url || result.matched?.chain_explorer_url || "";
+    if (url.includes("/tx/")) return url.split("/tx/")[0];
+    return DEFAULT_EXPLORER;
+  })();
 
   const StatusIcon =
     result.validation.status === "authentic"
@@ -43,7 +50,7 @@ export function VerificationReport({ result }: VerificationReportProps) {
       {/* Status banner */}
       <div
         className={`flex items-center gap-3 p-4 rounded-xl border ${
-          result.validation.status === "tampered"
+          result.validation.status === "tampered" || result.validation.status === "revoked"
             ? "bg-destructive/10 border-destructive/40"
             : result.validation.status === "suspicious"
             ? "bg-yellow-500/10 border-yellow-500/40"
@@ -52,15 +59,113 @@ export function VerificationReport({ result }: VerificationReportProps) {
       >
         <StatusIcon className="w-6 h-6 text-primary" />
         <div className="flex-1">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="font-semibold capitalize">{result.validation.status}</span>
             <Badge variant="outline">{result.document_type}</Badge>
+            {result.verification_score !== undefined && (
+              <Badge
+                className={
+                  result.verification_score >= 88
+                    ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40"
+                    : result.verification_score >= 65
+                    ? "bg-amber-500/20 text-amber-400 border-amber-500/40"
+                    : "bg-destructive/20 text-destructive border-destructive/40"
+                }
+              >
+                Score: {result.verification_score}%
+              </Badge>
+            )}
           </div>
           <p className="text-sm text-muted-foreground mt-1">
             {result.validation.explanation}
           </p>
         </div>
       </div>
+
+      {/* Verification Score Breakdown Card */}
+      {result.verification_score !== undefined && result.score_breakdown && (
+        <div className="p-4 rounded-xl bg-card/60 border border-border space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-primary" />
+              Server Verification Score Breakdown
+            </span>
+            {result.match_tier && (
+              <Badge variant="outline" className="text-[10px] font-mono">
+                {result.match_tier}
+              </Badge>
+            )}
+          </div>
+
+          <div className="w-full h-2.5 rounded-full bg-secondary overflow-hidden">
+            <div
+              className={`h-full transition-all ${
+                result.verification_score >= 88
+                  ? "bg-emerald-500"
+                  : result.verification_score >= 65
+                  ? "bg-amber-500"
+                  : "bg-destructive"
+              }`}
+              style={{ width: `${Math.max(0, Math.min(100, result.verification_score))}%` }}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+            <div className="p-2.5 rounded-lg bg-background/60 border border-border">
+              <span className="text-[10px] uppercase text-muted-foreground block">Text / OCR Match</span>
+              <strong className="text-sm">
+                {result.score_breakdown.text_score !== undefined ? `${result.score_breakdown.text_score}%` : "100%"}
+              </strong>
+            </div>
+            <div className="p-2.5 rounded-lg bg-background/60 border border-border">
+              <span className="text-[10px] uppercase text-muted-foreground block">Shingle / Chunk</span>
+              <strong className="text-sm">
+                {result.score_breakdown.chunk_score !== undefined ? `${result.score_breakdown.chunk_score}%` : "100%"}
+              </strong>
+            </div>
+            <div className="p-2.5 rounded-lg bg-background/60 border border-border">
+              <span className="text-[10px] uppercase text-muted-foreground block">Merkle / Content</span>
+              <strong className="text-sm">
+                {result.score_breakdown.merkle_root_match || result.score_breakdown.content_hash_match
+                  ? "Exact Match"
+                  : "OCR Variance"}
+              </strong>
+            </div>
+            <div className="p-2.5 rounded-lg bg-background/60 border border-border">
+              <span className="text-[10px] uppercase text-muted-foreground block">Critical Fields</span>
+              <strong className={`text-sm ${result.score_breakdown.critical_fields_match ? "text-emerald-400" : "text-destructive"}`}>
+                {result.score_breakdown.critical_fields_match ? "Intact" : "Tampered"}
+              </strong>
+            </div>
+          </div>
+
+          {result.score_breakdown.mismatched_fields && result.score_breakdown.mismatched_fields.length > 0 && (
+            <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-xs space-y-1">
+              <div className="font-semibold text-destructive">Critical Field Mismatches:</div>
+              {result.score_breakdown.mismatched_fields.map((m, idx) => (
+                <div key={idx} className="font-mono text-[11px]">{m}</div>
+              ))}
+            </div>
+          )}
+
+          {result.word_diffs && result.word_diffs.length > 0 && (
+            <details className="text-xs">
+              <summary className="cursor-pointer text-muted-foreground hover:text-primary">
+                Show {result.word_diffs.length} text difference(s)
+              </summary>
+              <div className="mt-2 space-y-1 p-2 rounded-lg bg-background/60 border border-border">
+                {result.word_diffs.map((d, i) => (
+                  <div key={i} className="text-[11px] font-mono">
+                    <span className="uppercase text-primary mr-1">[{d.type}]</span>
+                    {d.expected && <span className="line-through text-destructive mr-2">{d.expected}</span>}
+                    {d.actual && <span className="text-emerald-400">{d.actual}</span>}
+                  </div>
+                ))}
+              </div>
+            </details>
+          )}
+        </div>
+      )}
 
       {/* Tracking ID */}
       {result.tracking_id && (
@@ -287,7 +392,7 @@ export function VerificationReport({ result }: VerificationReportProps) {
             <div>
               <span className="text-muted-foreground">Issuer Wallet</span>
               <a
-                href={`${SEPOLIA_EXPLORER}/address/${result.onChainDoc.issuer}`}
+                href={`${explorerBase}/address/${result.onChainDoc.issuer}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-mono text-[10px] text-primary hover:underline break-all block"
@@ -329,7 +434,7 @@ export function VerificationReport({ result }: VerificationReportProps) {
             <div className="col-span-2">
               <span className="text-muted-foreground">Contract Address</span>
               <a
-                href={`${SEPOLIA_EXPLORER}/address/${MERKLE_DOCUMENT_REGISTRY_ADDRESS}`}
+                href={`${explorerBase}/address/${MERKLE_DOCUMENT_REGISTRY_ADDRESS}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-mono text-[10px] text-primary hover:underline break-all block"
@@ -349,6 +454,35 @@ export function VerificationReport({ result }: VerificationReportProps) {
         </div>
       )}
 
+      {/* Newly Issued / Top-Level Arbitrum Anchor Record */}
+      {!result.matched?.chain_tx_hash && result.chain_tx_hash && (
+        <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 space-y-2">
+          <div className="text-sm font-semibold flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            Anchored on {result.chain_network || "Arbitrum One"}
+          </div>
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="col-span-2">
+              <span className="text-muted-foreground">Transaction Hash</span>
+              <a
+                href={result.chain_explorer_url || `${explorerBase}/tx/${result.chain_tx_hash}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono text-[10px] text-primary hover:underline break-all flex items-center gap-1"
+              >
+                {result.chain_tx_hash} <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+              </a>
+            </div>
+            {result.chain_block_number && (
+              <div>
+                <span className="text-muted-foreground">Block</span>
+                <p className="font-medium">{result.chain_block_number}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Blockchain Index Record (Supabase) */}
       {result.matched?.chain_tx_hash && (
         <div className="p-4 rounded-xl border border-border bg-card/50 space-y-2">
@@ -359,7 +493,7 @@ export function VerificationReport({ result }: VerificationReportProps) {
             <div className="col-span-2">
               <span className="text-muted-foreground">Transaction Hash</span>
               <a
-                href={`${SEPOLIA_EXPLORER}/tx/${result.matched.chain_tx_hash}`}
+                href={result.matched.chain_explorer_url || `${explorerBase}/tx/${result.matched.chain_tx_hash}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-mono text-[10px] text-primary hover:underline break-all flex items-center gap-1"
