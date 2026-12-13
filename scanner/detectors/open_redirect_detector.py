@@ -81,8 +81,10 @@ class OpenRedirectDetector(BaseDetector):
 
                     if req_result.status_code in [301, 302, 303, 307, 308]:
                         location = (req_result.headers.get("Location") or "").strip()
+                        location_host = (urlparse(location).hostname or "").rstrip(".").lower()
+                        target_host = (parsed.hostname or "").rstrip(".").lower()
                         # Verify if redirected externally to evil.com
-                        if "evil.com" in location and not location.startswith((f"https://{parsed.netloc}", f"http://{parsed.netloc}", f"//{parsed.netloc}")):
+                        if location_host == "evil.com" and location_host != target_host:
                             confidence = ConfidenceResult(ConfidenceLevel.CONFIRMED, f"Redirected to external domain: Location: {location}")
                             cvss = CVSSInfo(score=6.1, vector="CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N", severity="MEDIUM")
                             finding = StandardFinding(
