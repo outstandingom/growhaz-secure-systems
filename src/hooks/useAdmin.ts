@@ -38,12 +38,25 @@ interface Transaction {
   created_at: string;
 }
 
+interface PartnerAdminProfile {
+  user_id: string;
+  partner_code: string;
+  status: 'pending' | 'approved' | 'rejected';
+  wallet_balance: number;
+  created_at: string;
+  profiles?: {
+    full_name: string;
+    email: string;
+  };
+}
+
 export function useAdmin() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState<User[]>([]);
   const [withdrawalRequests, setWithdrawalRequests] = useState<WithdrawalRequest[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [partners, setPartners] = useState<PartnerAdminProfile[]>([]);
   const { toast } = useToast();
 
   const checkAdminStatus = async () => {
@@ -165,7 +178,76 @@ export function useAdmin() {
     return true;
   };
 
+  const adjustCoins = async (userId: string, amount: number, type: 'earn' | 'spend', description?: string) => {
+    const { data, error } = await supabase.functions.invoke('admin-operations', {
+      body: { action: 'adjust_coins', data: { userId, amount, type, description } }
+    });
+    if (error || (data as any)?.error) {
+      toast({ title: 'Error', description: (data as any)?.error || 'Failed to adjust coins', variant: 'destructive' });
+      return false;
+    }
+    toast({ title: 'Success', description: (data as any).message });
+    await fetchUsers();
+    return true;
+  };
+
+  const fetchPartners = async () => {
+    // Fetch partner profiles
+    const { data: partnersData, error: partnersError } = await supabase
+      .from('partner_profiles')
+      .select('user_id, partner_code, status, wallet_balance, created_at')
+      .order('created_at', { ascending: false });
+    
+    if (partnersError) {
+      console.error('Error fetching partners:', partnersError);
+      return;
+    }
+
+    if (!partnersData || partnersData.length === 0) {
+      setPartners([]);
+      return;
+    }
+
+    // Fetch user profiles for the names
+    const userIds = partnersData.map(p => p.user_id);
+    const { data: profilesData, error: profilesError } = await supabase
+      .from('profiles')
+      .select('id, full_name')
+      .in('id', userIds);
+
+    if (profilesError) {
+      console.error('Error fetching profiles for partners:', profilesError);
+    }
+
+    // Merge the data
+    const mergedData = partnersData.map(p => {
+      const profile = profilesData?.find(prof => prof.id === p.user_id);
+      return {
+        ...p,
+        profiles: { full_name: profile?.full_name || 'Unknown User' }
+      };
+    });
+
+    setPartners(mergedData as any);
+  };
+
+  const updatePartnerStatus = async (userId: string, status: 'approved' | 'rejected') => {
+    const { error } = await supabase
+      .from('partner_profiles')
+      .update({ status, is_partner: status === 'approved' })
+      .eq('user_id', userId);
+    
+    if (error) {
+      toast({ title: "Error", description: "Failed to update partner status", variant: "destructive" });
+      return false;
+    }
+    toast({ title: "Success", description: `Partner application ${status}` });
+    await fetchPartners();
+    return true;
+  };
+
   useEffect(() => {
+
     checkAdminStatus();
   }, []);
 
@@ -175,10 +257,14 @@ export function useAdmin() {
     users,
     withdrawalRequests,
     transactions,
+    partners,
     fetchUsers,
     fetchWithdrawalRequests,
     fetchTransactions,
+    fetchPartners,
     processWithdrawal,
-    updateUserRole
+    updateUserRole,
+    adjustCoins,
+    updatePartnerStatus
   };
 }

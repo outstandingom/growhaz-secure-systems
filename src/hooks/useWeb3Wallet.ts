@@ -300,6 +300,12 @@ export function useWeb3Wallet(): Web3WalletState {
       if (!window.ethereum) throw new Error("MetaMask not found");
       const provider = new ethers.BrowserProvider(window.ethereum);
       const signer = await provider.getSigner();
+      const signerAddress = await signer.getAddress();
+      
+      if (walletAddress && signerAddress.toLowerCase() !== walletAddress.toLowerCase()) {
+        throw new Error(`Wallet mismatch! Your active MetaMask account (${signerAddress.slice(0, 6)}...) doesn't match the connected app account (${walletAddress.slice(0, 6)}...). Please switch accounts in MetaMask.`);
+      }
+
       const contract = new ethers.Contract(USER_REGISTRY_ADDRESS, USER_REGISTRY_ABI, signer);
       const tx = await contract.registerUser(ipfsCid, name, profession, phoneHash, age, emailHash);
       const receipt = await tx.wait();
@@ -308,7 +314,6 @@ export function useWeb3Wallet(): Web3WalletState {
         ipfsCid, name, profession, phoneHash, age, emailHash,
         registeredAt: Math.floor(Date.now() / 1000), exists: true,
       });
-      const signerAddress = await signer.getAddress();
       indexUserRegistration({
         ...extractReceiptFields(receipt),
         contract_address: USER_REGISTRY_ADDRESS,
@@ -337,11 +342,16 @@ export function useWeb3Wallet(): Web3WalletState {
       if (!window.ethereum) throw new Error("MetaMask not found");
       const provider = new ethers.BrowserProvider(window.ethereum);
       const signer = await provider.getSigner();
+      const signerAddress = await signer.getAddress();
+
+      if (walletAddress && signerAddress.toLowerCase() !== walletAddress.toLowerCase()) {
+        throw new Error(`Wallet mismatch! Your active MetaMask account (${signerAddress.slice(0, 6)}...) doesn't match the connected app account (${walletAddress.slice(0, 6)}...). Please switch accounts in MetaMask.`);
+      }
+
       const contract = new ethers.Contract(USER_REGISTRY_ADDRESS, USER_REGISTRY_ABI, signer);
       const tx = await contract.updateProfile(ipfsCid, name, profession, phoneHash, age, emailHash);
       const receipt = await tx.wait();
       setOnChainUser((prev) => prev ? { ...prev, ipfsCid, name, profession, phoneHash, age, emailHash } : null);
-      const signerAddress = await signer.getAddress();
       indexUserRegistration({
         ...extractReceiptFields(receipt),
         contract_address: USER_REGISTRY_ADDRESS,

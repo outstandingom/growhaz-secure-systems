@@ -12,13 +12,14 @@ on:
       scanner_version:
         description: 'Scanner version to use'
         required: true
-        default: 'alpha-g2'
+        default: 'alpha-g3'
         type: choice
         options:
           - alpha-g1
           - alpha-g2
+          - alpha-g3
       enable_js:
-        description: 'Enable JavaScript crawling (Alpha G2 only)'
+        description: 'Enable JavaScript crawling (Alpha G2 & G3)'
         required: false
         default: 'false'
         type: choice
@@ -60,6 +61,10 @@ jobs:
           fi
           if [ ! -f "scanner/secure2.py" ]; then
             echo "❌ secure2.py (Alpha G2) not found in scanner directory"
+            exit 1
+          fi
+          if [ ! -f "scanner/__main__.py" ]; then
+            echo "❌ scanner/__main__.py (Alpha G3/v5) not found"
             exit 1
           fi
           echo "✅ Scanner files verified"
@@ -119,6 +124,32 @@ jobs:
           echo "Executing: $CMD"
           eval $CMD
 
+      - name: Run Alpha G3 Scanner (v5)
+        if: ${{ github.event.inputs.scanner_version == 'alpha-g3' }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          REPORT_ID: ${{ github.event.inputs.reportId }}
+          TEST_EMAIL: ${{ github.event.inputs.test_email }}
+        run: |
+          echo "🚀 Running Alpha G3 (v5) Evidence-Driven DAST Engine..."
+          CMD="python3 -m scanner \"${{ github.event.inputs.url }}\" --report-id \"${{ github.event.inputs.reportId }}\""
+          
+          if [ ! -z "${{ github.event.inputs.test_email }}" ]; then
+            CMD="$CMD \"${{ github.event.inputs.test_email }}\""
+          fi
+          
+          if [ ! -z "${{ github.event.inputs.openapi_spec }}" ]; then
+            CMD="$CMD \"${{ github.event.inputs.openapi_spec }}\""
+          fi
+          
+          if [[ "${{ github.event.inputs.enable_js }}" == "true" ]]; then
+            CMD="$CMD --js"
+          fi
+          
+          echo "Executing: $CMD"
+          eval $CMD
+
       - name: Upload scan artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -130,10 +161,10 @@ jobs:
 
       - name: Display scan summary
         run: |
-          echo "## 📊 Scan Complete - Alpha ${{ github.event.inputs.scanner_version == 'alpha-g1' && 'G1' || 'G2' }}" >> $GITHUB_STEP_SUMMARY
+          echo "## 📊 Scan Complete - Alpha ${{ github.event.inputs.scanner_version }}" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "- **Target URL:** ${{ github.event.inputs.url }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **Scanner:** Alpha ${{ github.event.inputs.scanner_version == 'alpha-g1' && 'G1' || 'G2' }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Scanner:** Alpha ${{ github.event.inputs.scanner_version }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Report ID:** ${{ github.event.inputs.reportId }}" >> $GITHUB_STEP_SUMMARY
           echo "- **JavaScript:** ${{ github.event.inputs.enable_js }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Test Email:** ${{ github.event.inputs.test_email || 'Not provided' }}" >> $GITHUB_STEP_SUMMARY

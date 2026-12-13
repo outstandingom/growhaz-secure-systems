@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, User, Coins, ShieldCheck } from "lucide-react";
+import { Menu, X, User, Coins, ShieldCheck, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,21 +20,33 @@ export function Navbar() {
   const [user, setUser] = useState<SupabaseUser | null>(null);
   const [coinBalance, setCoinBalance] = useState<number>(0);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [hasOrgAccess, setHasOrgAccess] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
+    let accountLookupTimer: ReturnType<typeof setTimeout> | undefined;
+    const scheduleAccountLookups = (userId: string) => {
+      if (accountLookupTimer) clearTimeout(accountLookupTimer);
+      // Let the public page render before sending authenticated dashboard requests.
+      accountLookupTimer = setTimeout(() => {
+        fetchCoinBalance(userId);
+        checkAdminStatus(userId);
+        checkOrgAccessStatus(userId);
+      }, 1500);
+    };
+
     // Set up auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         setUser(session?.user ?? null);
         if (session?.user) {
-          // Fetch coin balance
-          setTimeout(() => fetchCoinBalance(session.user.id), 0);
-          setTimeout(() => checkAdminStatus(session.user.id), 0);
+          scheduleAccountLookups(session.user.id);
         } else {
+          if (accountLookupTimer) clearTimeout(accountLookupTimer);
           setCoinBalance(0);
           setIsAdmin(false);
+          setHasOrgAccess(false);
         }
       }
     );
@@ -43,12 +55,14 @@ export function Navbar() {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       if (session?.user) {
-        fetchCoinBalance(session.user.id);
-        checkAdminStatus(session.user.id);
+        scheduleAccountLookups(session.user.id);
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      if (accountLookupTimer) clearTimeout(accountLookupTimer);
+      subscription.unsubscribe();
+    };
   }, []);
 
   const fetchCoinBalance = async (userId: string) => {
@@ -67,6 +81,17 @@ export function Navbar() {
       _role: 'admin'
     });
     setIsAdmin(data === true);
+  };
+
+  const checkOrgAccessStatus = async (userId: string) => {
+    const { data } = await supabase
+      .from('trust_organizations' as any)
+      .select('id')
+      .eq('user_id', userId)
+      .eq('status', 'verified')
+      .limit(1)
+      .maybeSingle();
+    setHasOrgAccess(!!data);
   };
 
   // Subscribe to balance changes
@@ -137,6 +162,14 @@ export function Navbar() {
                     <span className="font-semibold">{coinBalance}</span>
                   </Button>
                 </Link>
+                {hasOrgAccess && (
+                  <Link to="/org-dashboard">
+                    <Button variant="outline" size="default" className="gap-1.5 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10">
+                      <Building2 className="w-4 h-4" />
+                      Org Dashboard
+                    </Button>
+                  </Link>
+                )}
                 {isAdmin && (
                   <Link to="/admin">
                     <Button variant="ghost" size="icon" title="Admin Dashboard">
@@ -171,6 +204,9 @@ export function Navbar() {
           <button
             onClick={() => setIsOpen(!isOpen)}
             className="lg:hidden p-2 rounded-lg hover:bg-secondary"
+              aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={isOpen}
+              aria-controls="mobile-navigation"
           >
             {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
@@ -179,7 +215,7 @@ export function Navbar() {
 
       {/* Mobile Navigation */}
       {isOpen && (
-        <div className="lg:hidden bg-background border-b border-border">
+        <div id="mobile-navigation" className="lg:hidden bg-background border-b border-border">
           <div className="container mx-auto px-4 py-4 space-y-2">
             {navItems.map((item) => (
               <Link
@@ -205,6 +241,14 @@ export function Navbar() {
                       <span className="font-semibold">{coinBalance} Coins</span>
                     </Button>
                   </Link>
+                  {hasOrgAccess && (
+                    <Link to="/org-dashboard" onClick={() => setIsOpen(false)}>
+                      <Button variant="outline" size="lg" className="w-full gap-2 border-emerald-500/40 text-emerald-400">
+                        <Building2 className="w-4 h-4" />
+                        Organization Dashboard
+                      </Button>
+                    </Link>
+                  )}
                   {isAdmin && (
                     <Link to="/admin" onClick={() => setIsOpen(false)}>
                       <Button variant="outline" size="lg" className="w-full gap-2">

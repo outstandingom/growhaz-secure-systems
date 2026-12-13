@@ -14,6 +14,776 @@ export type Database = {
   }
   public: {
     Tables: {
+      alert_rules: {
+        Row: {
+          channels: Json | null
+          condition: string
+          cooldown_minutes: number | null
+          created_at: string | null
+          description: string | null
+          id: string
+          is_enabled: boolean | null
+          last_triggered: string | null
+          metric_name: string
+          name: string
+          organization_id: string
+          severity: string | null
+          site_id: string
+          threshold: number
+          updated_at: string | null
+          window_minutes: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          channels?: Json | null
+          condition: string
+          cooldown_minutes?: number | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_enabled?: boolean | null
+          last_triggered?: string | null
+          metric_name: string
+          name: string
+          organization_id: string
+          severity?: string | null
+          site_id: string
+          threshold: number
+          updated_at?: string | null
+          window_minutes?: number | null
+        }
+        Update: {
+          channels?: Json | null
+          condition?: string
+          cooldown_minutes?: number | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_enabled?: boolean | null
+          last_triggered?: string | null
+          metric_name?: string
+          name?: string
+          organization_id?: string
+          severity?: string | null
+          site_id?: string
+          threshold?: number
+          updated_at?: string | null
+          window_minutes?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alert_rules_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "alert_rules_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      alerts: {
+        Row: {
+          acknowledged_by: string | null
+          alert_rule_id: string | null
+          channels_notified: Json | null
+          created_at: string | null
+          id: string
+          is_acknowledged: boolean | null
+          message: string | null
+          metric_name: string | null
+          metric_value: number | null
+          organization_id: string
+          resolved_at: string | null
+          severity: string
+          site_id: string
+          threshold: number | null
+          title: string
+          triggered_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          acknowledged_by?: string | null
+          alert_rule_id?: string | null
+          channels_notified?: Json | null
+          created_at?: string | null
+          id?: string
+          is_acknowledged?: boolean | null
+          message?: string | null
+          metric_name?: string | null
+          metric_value?: number | null
+          organization_id: string
+          resolved_at?: string | null
+          severity: string
+          site_id: string
+          threshold?: number | null
+          title: string
+          triggered_at?: string
+        }
+        Update: {
+          acknowledged_by?: string | null
+          alert_rule_id?: string | null
+          channels_notified?: Json | null
+          created_at?: string | null
+          id?: string
+          is_acknowledged?: boolean | null
+          message?: string | null
+          metric_name?: string | null
+          metric_value?: number | null
+          organization_id?: string
+          resolved_at?: string | null
+          severity?: string
+          site_id?: string
+          threshold?: number | null
+          title?: string
+          triggered_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alerts_alert_rule_id_fkey"
+            columns: ["alert_rule_id"]
+            isOneToOne: false
+            referencedRelation: "alert_rules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      anomalies: {
+        Row: {
+          actual_value: number | null
+          anomaly_score: number
+          created_at: string | null
+          details: Json | null
+          detected_at: string
+          dimensions: Json | null
+          expected_value: number | null
+          explanation: string | null
+          id: string
+          is_acknowledged: boolean | null
+          metric_name: string
+          resolved_at: string | null
+          severity: string
+          site_id: string
+          z_score: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          actual_value?: number | null
+          anomaly_score: number
+          created_at?: string | null
+          details?: Json | null
+          detected_at?: string
+          dimensions?: Json | null
+          expected_value?: number | null
+          explanation?: string | null
+          id?: string
+          is_acknowledged?: boolean | null
+          metric_name: string
+          resolved_at?: string | null
+          severity: string
+          site_id: string
+          z_score?: number | null
+        }
+        Update: {
+          actual_value?: number | null
+          anomaly_score?: number
+          created_at?: string | null
+          details?: Json | null
+          detected_at?: string
+          dimensions?: Json | null
+          expected_value?: number | null
+          explanation?: string | null
+          id?: string
+          is_acknowledged?: boolean | null
+          metric_name?: string
+          resolved_at?: string | null
+          severity?: string
+          site_id?: string
+          z_score?: number | null
+        }
+        Relationships: []
+      }
+      api_endpoints: {
+        Row: {
+          avg_duration_ms: number | null
+          created_at: string | null
+          error_rate: number | null
+          first_seen_at: string
+          id: string
+          last_seen_at: string
+          method: string
+          normalized_path: string
+          p50_duration_ms: number | null
+          p95_duration_ms: number | null
+          p99_duration_ms: number | null
+          request_count: number | null
+          site_id: string
+          status_codes: Json | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          avg_duration_ms?: number | null
+          created_at?: string | null
+          error_rate?: number | null
+          first_seen_at?: string
+          id?: string
+          last_seen_at?: string
+          method: string
+          normalized_path: string
+          p50_duration_ms?: number | null
+          p95_duration_ms?: number | null
+          p99_duration_ms?: number | null
+          request_count?: number | null
+          site_id: string
+          status_codes?: Json | null
+          updated_at?: string | null
+        }
+        Update: {
+          avg_duration_ms?: number | null
+          created_at?: string | null
+          error_rate?: number | null
+          first_seen_at?: string
+          id?: string
+          last_seen_at?: string
+          method?: string
+          normalized_path?: string
+          p50_duration_ms?: number | null
+          p95_duration_ms?: number | null
+          p99_duration_ms?: number | null
+          request_count?: number | null
+          site_id?: string
+          status_codes?: Json | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      api_keys: {
+        Row: {
+          created_at: string | null
+          expires_at: string | null
+          id: string
+          key_hash: string
+          key_prefix: string
+          key_preview: string
+          key_type: string
+          label: string | null
+          last_used_at: string | null
+          organization_id: string
+          permissions: Json | null
+          revoked_at: string | null
+          site_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string
+          key_hash: string
+          key_prefix: string
+          key_preview: string
+          key_type: string
+          label?: string | null
+          last_used_at?: string | null
+          organization_id: string
+          permissions?: Json | null
+          revoked_at?: string | null
+          site_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string
+          key_hash?: string
+          key_prefix?: string
+          key_preview?: string
+          key_type?: string
+          label?: string | null
+          last_used_at?: string | null
+          organization_id?: string
+          permissions?: Json | null
+          revoked_at?: string | null
+          site_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_keys_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "api_keys_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      apk_builds: {
+        Row: {
+          admob_banner_id: string | null
+          admob_interstitial_id: string | null
+          app_name: string
+          artifact_path: string | null
+          artifact_url: string | null
+          build_aab: boolean | null
+          created_at: string
+          download_url: string | null
+          enable_admob: boolean | null
+          enable_analytics: boolean | null
+          enable_cookies: boolean | null
+          enable_offline: boolean | null
+          enable_push: boolean | null
+          error_message: string | null
+          file_name: string | null
+          firebase_server_key: string | null
+          github_run_id: string | null
+          icon_url: string | null
+          id: string
+          offline_message: string | null
+          package_name: string | null
+          platform: string
+          proxy_enabled: boolean
+          proxy_host: string | null
+          proxy_password: string | null
+          proxy_port: number | null
+          proxy_type: string | null
+          proxy_username: string | null
+          splash_color: string | null
+          status: Database["public"]["Enums"]["build_status"]
+          status_bar_color: string | null
+          storage_path: string | null
+          tier: string | null
+          updated_at: string
+          user_id: string | null
+          website_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          admob_banner_id?: string | null
+          admob_interstitial_id?: string | null
+          app_name: string
+          artifact_path?: string | null
+          artifact_url?: string | null
+          build_aab?: boolean | null
+          created_at?: string
+          download_url?: string | null
+          enable_admob?: boolean | null
+          enable_analytics?: boolean | null
+          enable_cookies?: boolean | null
+          enable_offline?: boolean | null
+          enable_push?: boolean | null
+          error_message?: string | null
+          file_name?: string | null
+          firebase_server_key?: string | null
+          github_run_id?: string | null
+          icon_url?: string | null
+          id?: string
+          offline_message?: string | null
+          package_name?: string | null
+          platform?: string
+          proxy_enabled?: boolean
+          proxy_host?: string | null
+          proxy_password?: string | null
+          proxy_port?: number | null
+          proxy_type?: string | null
+          proxy_username?: string | null
+          splash_color?: string | null
+          status?: Database["public"]["Enums"]["build_status"]
+          status_bar_color?: string | null
+          storage_path?: string | null
+          tier?: string | null
+          updated_at?: string
+          user_id?: string | null
+          website_url: string
+        }
+        Update: {
+          admob_banner_id?: string | null
+          admob_interstitial_id?: string | null
+          app_name?: string
+          artifact_path?: string | null
+          artifact_url?: string | null
+          build_aab?: boolean | null
+          created_at?: string
+          download_url?: string | null
+          enable_admob?: boolean | null
+          enable_analytics?: boolean | null
+          enable_cookies?: boolean | null
+          enable_offline?: boolean | null
+          enable_push?: boolean | null
+          error_message?: string | null
+          file_name?: string | null
+          firebase_server_key?: string | null
+          github_run_id?: string | null
+          icon_url?: string | null
+          id?: string
+          offline_message?: string | null
+          package_name?: string | null
+          platform?: string
+          proxy_enabled?: boolean
+          proxy_host?: string | null
+          proxy_password?: string | null
+          proxy_port?: number | null
+          proxy_type?: string | null
+          proxy_username?: string | null
+          splash_color?: string | null
+          status?: Database["public"]["Enums"]["build_status"]
+          status_bar_color?: string | null
+          storage_path?: string | null
+          tier?: string | null
+          updated_at?: string
+          user_id?: string | null
+          website_url?: string
+        }
+        Relationships: []
+      }
+      baselines: {
+        Row: {
+          bucket_value: number
+          created_at: string | null
+          dimensions: Json | null
+          ewma_value: number | null
+          id: string
+          last_updated: string | null
+          max_value: number | null
+          mean: number
+          metric_name: string
+          min_value: number | null
+          sample_count: number | null
+          site_id: string
+          stddev: number
+          time_bucket: string
+        }
+        ComputedFields: never
+        Insert: {
+          bucket_value: number
+          created_at?: string | null
+          dimensions?: Json | null
+          ewma_value?: number | null
+          id?: string
+          last_updated?: string | null
+          max_value?: number | null
+          mean: number
+          metric_name: string
+          min_value?: number | null
+          sample_count?: number | null
+          site_id: string
+          stddev: number
+          time_bucket: string
+        }
+        Update: {
+          bucket_value?: number
+          created_at?: string | null
+          dimensions?: Json | null
+          ewma_value?: number | null
+          id?: string
+          last_updated?: string | null
+          max_value?: number | null
+          mean?: number
+          metric_name?: string
+          min_value?: number | null
+          sample_count?: number | null
+          site_id?: string
+          stddev?: number
+          time_bucket?: string
+        }
+        Relationships: []
+      }
+      blockchain_access_grants: {
+        Row: {
+          block_hash: string
+          block_number: number
+          contract_address: string
+          created_at: string
+          document_id: string
+          event_type: string
+          expires_at: number | null
+          id: string
+          indexed_at: string
+          is_active: boolean
+          on_chain_timestamp: number | null
+          owner_wallet: string
+          transaction_hash: string
+          viewer_wallet: string
+        }
+        ComputedFields: never
+        Insert: {
+          block_hash: string
+          block_number: number
+          contract_address: string
+          created_at?: string
+          document_id: string
+          event_type?: string
+          expires_at?: number | null
+          id?: string
+          indexed_at?: string
+          is_active?: boolean
+          on_chain_timestamp?: number | null
+          owner_wallet: string
+          transaction_hash: string
+          viewer_wallet: string
+        }
+        Update: {
+          block_hash?: string
+          block_number?: number
+          contract_address?: string
+          created_at?: string
+          document_id?: string
+          event_type?: string
+          expires_at?: number | null
+          id?: string
+          indexed_at?: string
+          is_active?: boolean
+          on_chain_timestamp?: number | null
+          owner_wallet?: string
+          transaction_hash?: string
+          viewer_wallet?: string
+        }
+        Relationships: []
+      }
+      blockchain_blocks: {
+        Row: {
+          block_index: number
+          created_at: string
+          data: NonNullable<Json>
+          hash: string
+          nonce: number
+          previous_hash: string
+          timestamp: string
+        }
+        ComputedFields: never
+        Insert: {
+          block_index: number
+          created_at?: string
+          data: NonNullable<Json>
+          hash: string
+          nonce: number
+          previous_hash: string
+          timestamp?: string
+        }
+        Update: {
+          block_index?: number
+          created_at?: string
+          data?: NonNullable<Json>
+          hash?: string
+          nonce?: number
+          previous_hash?: string
+          timestamp?: string
+        }
+        Relationships: []
+      }
+      blockchain_document_registry: {
+        Row: {
+          block_hash: string
+          block_number: number
+          content_hash: string | null
+          contract_address: string
+          contract_version: string
+          created_at: string
+          document_id: string | null
+          document_name: string | null
+          document_type: string | null
+          event_type: string
+          file_hash: string | null
+          id: string
+          indexed_at: string
+          ipfs_cid: string | null
+          ipfs_metadata_cid: string | null
+          ipfs_url: string | null
+          issuer_name: string | null
+          merkle_root: string | null
+          on_chain_timestamp: number | null
+          transaction_hash: string
+          verified_document_id: string | null
+          wallet_address: string
+        }
+        ComputedFields: never
+        Insert: {
+          block_hash: string
+          block_number: number
+          content_hash?: string | null
+          contract_address: string
+          contract_version?: string
+          created_at?: string
+          document_id?: string | null
+          document_name?: string | null
+          document_type?: string | null
+          event_type?: string
+          file_hash?: string | null
+          id?: string
+          indexed_at?: string
+          ipfs_cid?: string | null
+          ipfs_metadata_cid?: string | null
+          ipfs_url?: string | null
+          issuer_name?: string | null
+          merkle_root?: string | null
+          on_chain_timestamp?: number | null
+          transaction_hash: string
+          verified_document_id?: string | null
+          wallet_address: string
+        }
+        Update: {
+          block_hash?: string
+          block_number?: number
+          content_hash?: string | null
+          contract_address?: string
+          contract_version?: string
+          created_at?: string
+          document_id?: string | null
+          document_name?: string | null
+          document_type?: string | null
+          event_type?: string
+          file_hash?: string | null
+          id?: string
+          indexed_at?: string
+          ipfs_cid?: string | null
+          ipfs_metadata_cid?: string | null
+          ipfs_url?: string | null
+          issuer_name?: string | null
+          merkle_root?: string | null
+          on_chain_timestamp?: number | null
+          transaction_hash?: string
+          verified_document_id?: string | null
+          wallet_address?: string
+        }
+        Relationships: []
+      }
+      blockchain_merkle_documents: {
+        Row: {
+          block_hash: string
+          block_number: number
+          content_hash: string | null
+          contract_address: string
+          created_at: string
+          document_name: string | null
+          document_type: string | null
+          event_type: string
+          file_hash: string | null
+          id: string
+          indexed_at: string
+          ipfs_cid: string | null
+          ipfs_metadata_cid: string | null
+          ipfs_url: string | null
+          issuer_name: string | null
+          merkle_root: string
+          on_chain_timestamp: number | null
+          total_chunks: number | null
+          total_tokens: number | null
+          transaction_hash: string
+          verified_document_id: string | null
+          wallet_address: string
+        }
+        ComputedFields: never
+        Insert: {
+          block_hash: string
+          block_number: number
+          content_hash?: string | null
+          contract_address: string
+          created_at?: string
+          document_name?: string | null
+          document_type?: string | null
+          event_type?: string
+          file_hash?: string | null
+          id?: string
+          indexed_at?: string
+          ipfs_cid?: string | null
+          ipfs_metadata_cid?: string | null
+          ipfs_url?: string | null
+          issuer_name?: string | null
+          merkle_root: string
+          on_chain_timestamp?: number | null
+          total_chunks?: number | null
+          total_tokens?: number | null
+          transaction_hash: string
+          verified_document_id?: string | null
+          wallet_address: string
+        }
+        Update: {
+          block_hash?: string
+          block_number?: number
+          content_hash?: string | null
+          contract_address?: string
+          created_at?: string
+          document_name?: string | null
+          document_type?: string | null
+          event_type?: string
+          file_hash?: string | null
+          id?: string
+          indexed_at?: string
+          ipfs_cid?: string | null
+          ipfs_metadata_cid?: string | null
+          ipfs_url?: string | null
+          issuer_name?: string | null
+          merkle_root?: string
+          on_chain_timestamp?: number | null
+          total_chunks?: number | null
+          total_tokens?: number | null
+          transaction_hash?: string
+          verified_document_id?: string | null
+          wallet_address?: string
+        }
+        Relationships: []
+      }
+      blockchain_user_registrations: {
+        Row: {
+          block_hash: string
+          block_number: number
+          contract_address: string
+          created_at: string
+          event_type: string
+          id: string
+          indexed_at: string
+          ipfs_cid: string | null
+          on_chain_timestamp: number | null
+          phone_hash: string | null
+          profession: string | null
+          transaction_hash: string
+          user_name: string | null
+          wallet_address: string
+        }
+        ComputedFields: never
+        Insert: {
+          block_hash: string
+          block_number: number
+          contract_address: string
+          created_at?: string
+          event_type?: string
+          id?: string
+          indexed_at?: string
+          ipfs_cid?: string | null
+          on_chain_timestamp?: number | null
+          phone_hash?: string | null
+          profession?: string | null
+          transaction_hash: string
+          user_name?: string | null
+          wallet_address: string
+        }
+        Update: {
+          block_hash?: string
+          block_number?: number
+          contract_address?: string
+          created_at?: string
+          event_type?: string
+          id?: string
+          indexed_at?: string
+          ipfs_cid?: string | null
+          on_chain_timestamp?: number | null
+          phone_hash?: string | null
+          profession?: string | null
+          transaction_hash?: string
+          user_name?: string | null
+          wallet_address?: string
+        }
+        Relationships: []
+      }
       blog_posts: {
         Row: {
           author_name: string
@@ -31,6 +801,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author_name?: string
           category?: string
@@ -73,6 +844,7 @@ export type Database = {
           message: string
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           booking_id: string
           created_at?: string
@@ -97,6 +869,40 @@ export type Database = {
           },
         ]
       }
+      build_queue: {
+        Row: {
+          build_id: string
+          completed_at: string | null
+          created_at: string
+          id: string
+          position: number | null
+          started_at: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          build_id: string
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          position?: number | null
+          started_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          build_id?: string
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          position?: number | null
+          started_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       coin_balances: {
         Row: {
           balance: number
@@ -107,6 +913,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           created_at?: string
@@ -140,6 +947,7 @@ export type Database = {
           type: Database["public"]["Enums"]["transaction_type"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -166,6 +974,449 @@ export type Database = {
         }
         Relationships: []
       }
+      daily_metrics: {
+        Row: {
+          avg_value: number | null
+          count: number | null
+          created_at: string | null
+          day: string
+          dimensions: Json | null
+          id: string
+          max_value: number | null
+          metric_name: string
+          min_value: number | null
+          p50_value: number | null
+          p95_value: number | null
+          p99_value: number | null
+          site_id: string
+          sum_value: number | null
+          unique_sessions: number | null
+          unique_visitors: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          avg_value?: number | null
+          count?: number | null
+          created_at?: string | null
+          day: string
+          dimensions?: Json | null
+          id?: string
+          max_value?: number | null
+          metric_name: string
+          min_value?: number | null
+          p50_value?: number | null
+          p95_value?: number | null
+          p99_value?: number | null
+          site_id: string
+          sum_value?: number | null
+          unique_sessions?: number | null
+          unique_visitors?: number | null
+        }
+        Update: {
+          avg_value?: number | null
+          count?: number | null
+          created_at?: string | null
+          day?: string
+          dimensions?: Json | null
+          id?: string
+          max_value?: number | null
+          metric_name?: string
+          min_value?: number | null
+          p50_value?: number | null
+          p95_value?: number | null
+          p99_value?: number | null
+          site_id?: string
+          sum_value?: number | null
+          unique_sessions?: number | null
+          unique_visitors?: number | null
+        }
+        Relationships: []
+      }
+      demo_chain_wallets: {
+        Row: {
+          created_at: string
+          display_balance: string | null
+          id: string
+          label: string | null
+          network: string
+          owner_id: string
+          wallet_address: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_balance?: string | null
+          id?: string
+          label?: string | null
+          network?: string
+          owner_id: string
+          wallet_address: string
+        }
+        Update: {
+          created_at?: string
+          display_balance?: string | null
+          id?: string
+          label?: string | null
+          network?: string
+          owner_id?: string
+          wallet_address?: string
+        }
+        Relationships: []
+      }
+      demo_process_steps: {
+        Row: {
+          assignee_name: string | null
+          completed_at: string | null
+          completed_by: string | null
+          created_at: string
+          data: Json | null
+          description: string | null
+          id: string
+          process_id: string
+          status: string
+          step_index: number
+          title: string
+          updated_at: string
+          verification_notes: string | null
+          verified_at: string | null
+          verified_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          assignee_name?: string | null
+          completed_at?: string | null
+          completed_by?: string | null
+          created_at?: string
+          data?: Json | null
+          description?: string | null
+          id?: string
+          process_id: string
+          status?: string
+          step_index: number
+          title: string
+          updated_at?: string
+          verification_notes?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          assignee_name?: string | null
+          completed_at?: string | null
+          completed_by?: string | null
+          created_at?: string
+          data?: Json | null
+          description?: string | null
+          id?: string
+          process_id?: string
+          status?: string
+          step_index?: number
+          title?: string
+          updated_at?: string
+          verification_notes?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "demo_process_steps_process_id_fkey"
+            columns: ["process_id"]
+            isOneToOne: false
+            referencedRelation: "demo_processes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      demo_processes: {
+        Row: {
+          created_at: string
+          description: string | null
+          entity_ref: string | null
+          entity_type: string
+          id: string
+          name: string
+          owner_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          entity_ref?: string | null
+          entity_type?: string
+          id?: string
+          name: string
+          owner_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          entity_ref?: string | null
+          entity_type?: string
+          id?: string
+          name?: string
+          owner_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      demo_user_registry: {
+        Row: {
+          id: string
+          ipfs_cid: string | null
+          name: string
+          owner_id: string
+          phone_hash: string | null
+          profession: string | null
+          registered_at: string
+          wallet_address: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          ipfs_cid?: string | null
+          name: string
+          owner_id: string
+          phone_hash?: string | null
+          profession?: string | null
+          registered_at?: string
+          wallet_address: string
+        }
+        Update: {
+          id?: string
+          ipfs_cid?: string | null
+          name?: string
+          owner_id?: string
+          phone_hash?: string | null
+          profession?: string | null
+          registered_at?: string
+          wallet_address?: string
+        }
+        Relationships: []
+      }
+      errors: {
+        Row: {
+          browser: string | null
+          colno: number | null
+          created_at: string | null
+          error_type: string | null
+          filename: string | null
+          fingerprint: string
+          id: string
+          is_unhandled: boolean | null
+          lineno: number | null
+          message: string | null
+          os: string | null
+          release_version: string | null
+          route: string | null
+          session_id: string | null
+          site_id: string
+          stack_trace: string | null
+          timestamp: string
+          url: string | null
+          visitor_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          browser?: string | null
+          colno?: number | null
+          created_at?: string | null
+          error_type?: string | null
+          filename?: string | null
+          fingerprint: string
+          id?: string
+          is_unhandled?: boolean | null
+          lineno?: number | null
+          message?: string | null
+          os?: string | null
+          release_version?: string | null
+          route?: string | null
+          session_id?: string | null
+          site_id: string
+          stack_trace?: string | null
+          timestamp?: string
+          url?: string | null
+          visitor_id?: string | null
+        }
+        Update: {
+          browser?: string | null
+          colno?: number | null
+          created_at?: string | null
+          error_type?: string | null
+          filename?: string | null
+          fingerprint?: string
+          id?: string
+          is_unhandled?: boolean | null
+          lineno?: number | null
+          message?: string | null
+          os?: string | null
+          release_version?: string | null
+          route?: string | null
+          session_id?: string | null
+          site_id?: string
+          stack_trace?: string | null
+          timestamp?: string
+          url?: string | null
+          visitor_id?: string | null
+        }
+        Relationships: []
+      }
+      events: {
+        Row: {
+          created_at: string | null
+          event_type: string
+          id: string
+          metadata: Json | null
+          route: string | null
+          session_id: string | null
+          site_id: string
+          timestamp: string
+          visitor_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          event_type: string
+          id?: string
+          metadata?: Json | null
+          route?: string | null
+          session_id?: string | null
+          site_id: string
+          timestamp?: string
+          visitor_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          event_type?: string
+          id?: string
+          metadata?: Json | null
+          route?: string | null
+          session_id?: string | null
+          site_id?: string
+          timestamp?: string
+          visitor_id?: string | null
+        }
+        Relationships: []
+      }
+      forensic_reports: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          error_message: string | null
+          explanation_summary: string | null
+          file_name: string | null
+          file_path: string | null
+          file_size: number | null
+          file_type: string | null
+          flags: Json | null
+          full_report: Json | null
+          id: string
+          mode: string | null
+          risk_level: string | null
+          risk_score: number | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          error_message?: string | null
+          explanation_summary?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          file_size?: number | null
+          file_type?: string | null
+          flags?: Json | null
+          full_report?: Json | null
+          id?: string
+          mode?: string | null
+          risk_level?: string | null
+          risk_score?: number | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          error_message?: string | null
+          explanation_summary?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          file_size?: number | null
+          file_type?: string | null
+          flags?: Json | null
+          full_report?: Json | null
+          id?: string
+          mode?: string | null
+          risk_level?: string | null
+          risk_score?: number | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      hourly_metrics: {
+        Row: {
+          avg_value: number | null
+          count: number | null
+          created_at: string | null
+          dimensions: Json | null
+          hour: string
+          id: string
+          max_value: number | null
+          metric_name: string
+          min_value: number | null
+          p50_value: number | null
+          p95_value: number | null
+          p99_value: number | null
+          site_id: string
+          sum_value: number | null
+          unique_sessions: number | null
+          unique_visitors: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          avg_value?: number | null
+          count?: number | null
+          created_at?: string | null
+          dimensions?: Json | null
+          hour: string
+          id?: string
+          max_value?: number | null
+          metric_name: string
+          min_value?: number | null
+          p50_value?: number | null
+          p95_value?: number | null
+          p99_value?: number | null
+          site_id: string
+          sum_value?: number | null
+          unique_sessions?: number | null
+          unique_visitors?: number | null
+        }
+        Update: {
+          avg_value?: number | null
+          count?: number | null
+          created_at?: string | null
+          dimensions?: Json | null
+          hour?: string
+          id?: string
+          max_value?: number | null
+          metric_name?: string
+          min_value?: number | null
+          p50_value?: number | null
+          p95_value?: number | null
+          p99_value?: number | null
+          site_id?: string
+          sum_value?: number | null
+          unique_sessions?: number | null
+          unique_visitors?: number | null
+        }
+        Relationships: []
+      }
       learning_request_responses: {
         Row: {
           created_at: string
@@ -178,6 +1429,7 @@ export type Database = {
           responder_skills: string[]
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -226,6 +1478,7 @@ export type Database = {
           urgency: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           budget_max?: number | null
           budget_min?: number | null
@@ -258,6 +1511,76 @@ export type Database = {
         }
         Relationships: []
       }
+      meeting_documents: {
+        Row: {
+          created_at: string
+          embedding: string | null
+          extracted_text: string
+          file_name: string | null
+          file_type: string | null
+          id: string
+          meeting_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          embedding?: string | null
+          extracted_text: string
+          file_name?: string | null
+          file_type?: string | null
+          id?: string
+          meeting_id: string
+        }
+        Update: {
+          created_at?: string
+          embedding?: string | null
+          extracted_text?: string
+          file_name?: string | null
+          file_type?: string | null
+          id?: string
+          meeting_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meeting_documents_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "meetings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meetings: {
+        Row: {
+          action_items: string | null
+          created_at: string
+          decisions: string | null
+          id: string
+          summary: string | null
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_items?: string | null
+          created_at?: string
+          decisions?: string | null
+          id?: string
+          summary?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          action_items?: string | null
+          created_at?: string
+          decisions?: string | null
+          id?: string
+          summary?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       mentors: {
         Row: {
           avatar_url: string | null
@@ -275,6 +1598,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio: string
@@ -325,6 +1649,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_minutes?: number
@@ -382,6 +1707,7 @@ export type Database = {
           name: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -402,6 +1728,327 @@ export type Database = {
         }
         Relationships: []
       }
+      network_requests: {
+        Row: {
+          created_at: string | null
+          duration_ms: number | null
+          error_type: string | null
+          id: string
+          initiator_type: string | null
+          is_success: boolean | null
+          method: string
+          normalized_path: string | null
+          request_size: number | null
+          response_size: number | null
+          session_id: string | null
+          site_id: string
+          status_code: number | null
+          timestamp: string
+          url: string | null
+          visitor_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          duration_ms?: number | null
+          error_type?: string | null
+          id?: string
+          initiator_type?: string | null
+          is_success?: boolean | null
+          method: string
+          normalized_path?: string | null
+          request_size?: number | null
+          response_size?: number | null
+          session_id?: string | null
+          site_id: string
+          status_code?: number | null
+          timestamp?: string
+          url?: string | null
+          visitor_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          duration_ms?: number | null
+          error_type?: string | null
+          id?: string
+          initiator_type?: string | null
+          is_success?: boolean | null
+          method?: string
+          normalized_path?: string | null
+          request_size?: number | null
+          response_size?: number | null
+          session_id?: string | null
+          site_id?: string
+          status_code?: number | null
+          timestamp?: string
+          url?: string | null
+          visitor_id?: string | null
+        }
+        Relationships: []
+      }
+      organization_members: {
+        Row: {
+          created_at: string | null
+          id: string
+          organization_id: string
+          role: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          id?: string
+          organization_id: string
+          role?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          organization_id?: string
+          role?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_members_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizations: {
+        Row: {
+          created_at: string | null
+          id: string
+          name: string
+          plan: string | null
+          slug: string
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          id?: string
+          name: string
+          plan?: string | null
+          slug: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          name?: string
+          plan?: string | null
+          slug?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      page_views: {
+        Row: {
+          created_at: string | null
+          duration_ms: number | null
+          id: string
+          is_spa_nav: boolean | null
+          load_time_ms: number | null
+          referrer: string | null
+          route: string | null
+          session_id: string | null
+          site_id: string
+          timestamp: string
+          title: string | null
+          url: string | null
+          visitor_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          duration_ms?: number | null
+          id?: string
+          is_spa_nav?: boolean | null
+          load_time_ms?: number | null
+          referrer?: string | null
+          route?: string | null
+          session_id?: string | null
+          site_id: string
+          timestamp?: string
+          title?: string | null
+          url?: string | null
+          visitor_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          duration_ms?: number | null
+          id?: string
+          is_spa_nav?: boolean | null
+          load_time_ms?: number | null
+          referrer?: string | null
+          route?: string | null
+          session_id?: string | null
+          site_id?: string
+          timestamp?: string
+          title?: string | null
+          url?: string | null
+          visitor_id?: string | null
+        }
+        Relationships: []
+      }
+      partner_profiles: {
+        Row: {
+          created_at: string | null
+          is_partner: boolean | null
+          partner_code: string | null
+          status: string | null
+          updated_at: string | null
+          user_id: string
+          wallet_balance: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          is_partner?: boolean | null
+          partner_code?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id: string
+          wallet_balance?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          is_partner?: boolean | null
+          partner_code?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string
+          wallet_balance?: number | null
+        }
+        Relationships: []
+      }
+      partner_purchases: {
+        Row: {
+          applied_partner_code: string | null
+          buyer_id: string | null
+          created_at: string | null
+          discount_applied: number | null
+          final_price: number
+          id: string
+          original_price: number
+          partner_reward_coins: number | null
+          product_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          applied_partner_code?: string | null
+          buyer_id?: string | null
+          created_at?: string | null
+          discount_applied?: number | null
+          final_price: number
+          id?: string
+          original_price: number
+          partner_reward_coins?: number | null
+          product_name: string
+        }
+        Update: {
+          applied_partner_code?: string | null
+          buyer_id?: string | null
+          created_at?: string | null
+          discount_applied?: number | null
+          final_price?: number
+          id?: string
+          original_price?: number
+          partner_reward_coins?: number | null
+          product_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_purchases_applied_partner_code_fkey"
+            columns: ["applied_partner_code"]
+            isOneToOne: false
+            referencedRelation: "partner_profiles"
+            referencedColumns: ["partner_code"]
+          },
+        ]
+      }
+      performance_metrics: {
+        Row: {
+          cls: number | null
+          connection_ms: number | null
+          created_at: string | null
+          dns_ms: number | null
+          dom_load_ms: number | null
+          fcp_ms: number | null
+          id: string
+          inp_ms: number | null
+          lcp_ms: number | null
+          page_load_ms: number | null
+          resource_count: number | null
+          route: string | null
+          session_id: string | null
+          site_id: string
+          timestamp: string
+          tls_ms: number | null
+          transfer_size: number | null
+          ttfb_ms: number | null
+          url: string | null
+          visitor_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cls?: number | null
+          connection_ms?: number | null
+          created_at?: string | null
+          dns_ms?: number | null
+          dom_load_ms?: number | null
+          fcp_ms?: number | null
+          id?: string
+          inp_ms?: number | null
+          lcp_ms?: number | null
+          page_load_ms?: number | null
+          resource_count?: number | null
+          route?: string | null
+          session_id?: string | null
+          site_id: string
+          timestamp?: string
+          tls_ms?: number | null
+          transfer_size?: number | null
+          ttfb_ms?: number | null
+          url?: string | null
+          visitor_id?: string | null
+        }
+        Update: {
+          cls?: number | null
+          connection_ms?: number | null
+          created_at?: string | null
+          dns_ms?: number | null
+          dom_load_ms?: number | null
+          fcp_ms?: number | null
+          id?: string
+          inp_ms?: number | null
+          lcp_ms?: number | null
+          page_load_ms?: number | null
+          resource_count?: number | null
+          route?: string | null
+          session_id?: string | null
+          site_id?: string
+          timestamp?: string
+          tls_ms?: number | null
+          transfer_size?: number | null
+          ttfb_ms?: number | null
+          url?: string | null
+          visitor_id?: string | null
+        }
+        Relationships: []
+      }
       private_secrets: {
         Row: {
           created_at: string | null
@@ -409,6 +2056,7 @@ export type Database = {
           key: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -427,6 +2075,9 @@ export type Database = {
         Row: {
           bio: string | null
           certificates: Json | null
+          chain_contract_address: string | null
+          chain_tx_hash: string | null
+          chain_wallet_address: string | null
           created_at: string
           experience_years: number | null
           full_name: string
@@ -442,9 +2093,13 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bio?: string | null
           certificates?: Json | null
+          chain_contract_address?: string | null
+          chain_tx_hash?: string | null
+          chain_wallet_address?: string | null
           created_at?: string
           experience_years?: number | null
           full_name: string
@@ -463,6 +2118,9 @@ export type Database = {
         Update: {
           bio?: string | null
           certificates?: Json | null
+          chain_contract_address?: string | null
+          chain_tx_hash?: string | null
+          chain_wallet_address?: string | null
           created_at?: string
           experience_years?: number | null
           full_name?: string
@@ -480,6 +2138,277 @@ export type Database = {
         }
         Relationships: []
       }
+      projects: {
+        Row: {
+          created_at: string | null
+          id: string
+          name: string
+          organization_id: string
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          id?: string
+          name: string
+          organization_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "projects_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      provenance_attestations: {
+        Row: {
+          actor_wallet: string | null
+          block_number: number | null
+          created_at: string
+          explorer_url: string | null
+          id: string
+          proof_hash: string | null
+          record_id: string
+          role: string
+          statement: string | null
+          tx_hash: string | null
+          user_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          actor_wallet?: string | null
+          block_number?: number | null
+          created_at?: string
+          explorer_url?: string | null
+          id?: string
+          proof_hash?: string | null
+          record_id: string
+          role?: string
+          statement?: string | null
+          tx_hash?: string | null
+          user_id: string
+          version: number
+        }
+        Update: {
+          actor_wallet?: string | null
+          block_number?: number | null
+          created_at?: string
+          explorer_url?: string | null
+          id?: string
+          proof_hash?: string | null
+          record_id?: string
+          role?: string
+          statement?: string | null
+          tx_hash?: string | null
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provenance_attestations_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "provenance_records"
+            referencedColumns: ["record_id"]
+          },
+        ]
+      }
+      provenance_events: {
+        Row: {
+          actor_wallet: string | null
+          block_hash: string | null
+          block_number: number | null
+          created_at: string
+          details: Json | null
+          event_type: string
+          explorer_url: string | null
+          id: string
+          record_id: string
+          tx_hash: string | null
+          user_id: string | null
+          version: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor_wallet?: string | null
+          block_hash?: string | null
+          block_number?: number | null
+          created_at?: string
+          details?: Json | null
+          event_type: string
+          explorer_url?: string | null
+          id?: string
+          record_id: string
+          tx_hash?: string | null
+          user_id?: string | null
+          version?: number | null
+        }
+        Update: {
+          actor_wallet?: string | null
+          block_hash?: string | null
+          block_number?: number | null
+          created_at?: string
+          details?: Json | null
+          event_type?: string
+          explorer_url?: string | null
+          id?: string
+          record_id?: string
+          tx_hash?: string | null
+          user_id?: string | null
+          version?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provenance_events_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "provenance_records"
+            referencedColumns: ["record_id"]
+          },
+        ]
+      }
+      provenance_records: {
+        Row: {
+          chain_network: string
+          contract_address: string | null
+          created_at: string
+          current_version: number
+          document_id: string | null
+          id: string
+          issuer_wallet: string | null
+          record_id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chain_network?: string
+          contract_address?: string | null
+          created_at?: string
+          current_version?: number
+          document_id?: string | null
+          id?: string
+          issuer_wallet?: string | null
+          record_id: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          chain_network?: string
+          contract_address?: string | null
+          created_at?: string
+          current_version?: number
+          document_id?: string | null
+          id?: string
+          issuer_wallet?: string | null
+          record_id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      provenance_versions: {
+        Row: {
+          actor_wallet: string | null
+          block_hash: string | null
+          block_number: number | null
+          chain_network: string
+          chain_timestamp: string | null
+          content_hash: string | null
+          contract_address: string | null
+          created_at: string
+          event_type: string
+          explorer_url: string | null
+          file_hash: string | null
+          id: string
+          issuer_wallet: string | null
+          merkle_root: string | null
+          metadata_uri: string | null
+          previous_version: number | null
+          record_id: string
+          semantic_hash: string | null
+          state: string
+          tx_hash: string | null
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          actor_wallet?: string | null
+          block_hash?: string | null
+          block_number?: number | null
+          chain_network?: string
+          chain_timestamp?: string | null
+          content_hash?: string | null
+          contract_address?: string | null
+          created_at?: string
+          event_type?: string
+          explorer_url?: string | null
+          file_hash?: string | null
+          id?: string
+          issuer_wallet?: string | null
+          merkle_root?: string | null
+          metadata_uri?: string | null
+          previous_version?: number | null
+          record_id: string
+          semantic_hash?: string | null
+          state?: string
+          tx_hash?: string | null
+          updated_at?: string
+          user_id: string
+          version: number
+        }
+        Update: {
+          actor_wallet?: string | null
+          block_hash?: string | null
+          block_number?: number | null
+          chain_network?: string
+          chain_timestamp?: string | null
+          content_hash?: string | null
+          contract_address?: string | null
+          created_at?: string
+          event_type?: string
+          explorer_url?: string | null
+          file_hash?: string | null
+          id?: string
+          issuer_wallet?: string | null
+          merkle_root?: string | null
+          metadata_uri?: string | null
+          previous_version?: number | null
+          record_id?: string
+          semantic_hash?: string | null
+          state?: string
+          tx_hash?: string | null
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provenance_versions_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "provenance_records"
+            referencedColumns: ["record_id"]
+          },
+        ]
+      }
       purchases: {
         Row: {
           created_at: string
@@ -492,6 +2421,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string | null
@@ -532,6 +2462,7 @@ export type Database = {
           vulnerabilities_found: number
           website_url: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -575,6 +2506,7 @@ export type Database = {
           reviewer_id: string
           session_completed: boolean
         }
+        ComputedFields: never
         Insert: {
           booking_id: string
           created_at?: string
@@ -597,11 +2529,209 @@ export type Database = {
         }
         Relationships: []
       }
+      sessions: {
+        Row: {
+          browser: string | null
+          browser_version: string | null
+          country_code: string | null
+          created_at: string | null
+          device_type: string | null
+          duration_ms: number | null
+          ended_at: string | null
+          entry_page: string | null
+          event_count: number | null
+          exit_page: string | null
+          id: string
+          is_bounce: boolean | null
+          language: string | null
+          last_activity: string
+          os: string | null
+          os_version: string | null
+          page_count: number | null
+          referrer: string | null
+          referrer_domain: string | null
+          screen_height: number | null
+          screen_width: number | null
+          site_id: string
+          started_at: string
+          timezone: string | null
+          utm_campaign: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          visitor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          browser?: string | null
+          browser_version?: string | null
+          country_code?: string | null
+          created_at?: string | null
+          device_type?: string | null
+          duration_ms?: number | null
+          ended_at?: string | null
+          entry_page?: string | null
+          event_count?: number | null
+          exit_page?: string | null
+          id?: string
+          is_bounce?: boolean | null
+          language?: string | null
+          last_activity?: string
+          os?: string | null
+          os_version?: string | null
+          page_count?: number | null
+          referrer?: string | null
+          referrer_domain?: string | null
+          screen_height?: number | null
+          screen_width?: number | null
+          site_id: string
+          started_at?: string
+          timezone?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          visitor_id: string
+        }
+        Update: {
+          browser?: string | null
+          browser_version?: string | null
+          country_code?: string | null
+          created_at?: string | null
+          device_type?: string | null
+          duration_ms?: number | null
+          ended_at?: string | null
+          entry_page?: string | null
+          event_count?: number | null
+          exit_page?: string | null
+          id?: string
+          is_bounce?: boolean | null
+          language?: string | null
+          last_activity?: string
+          os?: string | null
+          os_version?: string | null
+          page_count?: number | null
+          referrer?: string | null
+          referrer_domain?: string | null
+          screen_height?: number | null
+          screen_width?: number | null
+          site_id?: string
+          started_at?: string
+          timezone?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          visitor_id?: string
+        }
+        Relationships: []
+      }
+      sites: {
+        Row: {
+          created_at: string | null
+          domain: string
+          id: string
+          last_event_at: string | null
+          last_heartbeat: string | null
+          name: string
+          organization_id: string
+          project_id: string
+          retention_days: number | null
+          sdk_detected: boolean | null
+          settings: Json | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          domain: string
+          id?: string
+          last_event_at?: string | null
+          last_heartbeat?: string | null
+          name: string
+          organization_id: string
+          project_id: string
+          retention_days?: number | null
+          sdk_detected?: boolean | null
+          settings?: Json | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          domain?: string
+          id?: string
+          last_event_at?: string | null
+          last_heartbeat?: string | null
+          name?: string
+          organization_id?: string
+          project_id?: string
+          retention_days?: number | null
+          sdk_detected?: boolean | null
+          settings?: Json | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sites_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sites_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      transcripts: {
+        Row: {
+          created_at: string
+          embedding: string | null
+          end_time: string | null
+          id: string
+          meeting_id: string
+          speaker: string | null
+          start_time: string | null
+          text_content: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          embedding?: string | null
+          end_time?: string | null
+          id?: string
+          meeting_id: string
+          speaker?: string | null
+          start_time?: string | null
+          text_content: string
+        }
+        Update: {
+          created_at?: string
+          embedding?: string | null
+          end_time?: string | null
+          id?: string
+          meeting_id?: string
+          speaker?: string | null
+          start_time?: string | null
+          text_content?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transcripts_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "meetings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trigger_error_log: {
         Row: {
           created_at: string | null
           error_message: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           error_message?: string | null
@@ -619,6 +2749,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -630,6 +2761,71 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      user_titles: {
+        Row: {
+          claimed_at: string
+          cost: number
+          id: string
+          multiplier: number
+          title_emoji: string
+          title_key: string
+          title_name: string
+          user_display_name: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string
+          cost: number
+          id?: string
+          multiplier?: number
+          title_emoji: string
+          title_key: string
+          title_name: string
+          user_display_name?: string | null
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string
+          cost?: number
+          id?: string
+          multiplier?: number
+          title_emoji?: string
+          title_key?: string
+          title_name?: string
+          user_display_name?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      users: {
+        Row: {
+          created_at: string | null
+          email: string
+          id: string
+          name: string
+          password_hash: string
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          email: string
+          id?: string
+          name: string
+          password_hash: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string
+          id?: string
+          name?: string
+          password_hash?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -647,6 +2843,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content_hash: string
           content_hash_match?: boolean
@@ -678,10 +2875,17 @@ export type Database = {
       verified_documents: {
         Row: {
           ai_validation: Json | null
+          anchor_cost_coins: number | null
+          anchor_error: string | null
+          anchor_status: string
+          anchored_at: string | null
           blockchain_tx: string | null
+          chain_block_hash: string | null
           chain_block_number: number | null
           chain_contract_address: string | null
+          chain_explorer_url: string | null
           chain_issuer_address: string | null
+          chain_network: string | null
           chain_tx_hash: string | null
           content_hash: string
           created_at: string
@@ -692,19 +2896,30 @@ export type Database = {
           id: string
           ipfs_cid: string | null
           ipfs_url: string | null
+          is_public: boolean
           issuer_name: string | null
           knowledge_graph: Json | null
+          merkle_root: string | null
           status: string
           storage_path: string
+          tracking_id: string | null
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ai_validation?: Json | null
+          anchor_cost_coins?: number | null
+          anchor_error?: string | null
+          anchor_status?: string
+          anchored_at?: string | null
           blockchain_tx?: string | null
+          chain_block_hash?: string | null
           chain_block_number?: number | null
           chain_contract_address?: string | null
+          chain_explorer_url?: string | null
           chain_issuer_address?: string | null
+          chain_network?: string | null
           chain_tx_hash?: string | null
           content_hash: string
           created_at?: string
@@ -715,19 +2930,29 @@ export type Database = {
           id?: string
           ipfs_cid?: string | null
           ipfs_url?: string | null
+          is_public?: boolean
           issuer_name?: string | null
           knowledge_graph?: Json | null
+          merkle_root?: string | null
           status?: string
           storage_path: string
+          tracking_id?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
           ai_validation?: Json | null
+          anchor_cost_coins?: number | null
+          anchor_error?: string | null
+          anchor_status?: string
+          anchored_at?: string | null
           blockchain_tx?: string | null
+          chain_block_hash?: string | null
           chain_block_number?: number | null
           chain_contract_address?: string | null
+          chain_explorer_url?: string | null
           chain_issuer_address?: string | null
+          chain_network?: string | null
           chain_tx_hash?: string | null
           content_hash?: string
           created_at?: string
@@ -738,10 +2963,13 @@ export type Database = {
           id?: string
           ipfs_cid?: string | null
           ipfs_url?: string | null
+          is_public?: boolean
           issuer_name?: string | null
           knowledge_graph?: Json | null
+          merkle_root?: string | null
           status?: string
           storage_path?: string
+          tracking_id?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -761,6 +2989,7 @@ export type Database = {
           upi_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           amount: number
@@ -789,189 +3018,91 @@ export type Database = {
         }
         Relationships: []
       }
-      blockchain_user_registrations: {
-        Row: {
-          id: string
-          transaction_hash: string
-          block_hash: string
-          block_number: number
-          contract_address: string
-          wallet_address: string
-          ipfs_cid: string | null
-          user_name: string | null
-          profession: string | null
-          phone_hash: string | null
-          event_type: string
-          on_chain_timestamp: number | null
-          indexed_at: string
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          transaction_hash: string
-          block_hash: string
-          block_number: number
-          contract_address: string
-          wallet_address: string
-          ipfs_cid?: string | null
-          user_name?: string | null
-          profession?: string | null
-          phone_hash?: string | null
-          event_type?: string
-          on_chain_timestamp?: number | null
-          indexed_at?: string
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          transaction_hash?: string
-          block_hash?: string
-          block_number?: number
-          contract_address?: string
-          wallet_address?: string
-          ipfs_cid?: string | null
-          user_name?: string | null
-          profession?: string | null
-          phone_hash?: string | null
-          event_type?: string
-          on_chain_timestamp?: number | null
-          indexed_at?: string
-          created_at?: string
-        }
-        Relationships: []
-      }
-      blockchain_document_registry: {
-        Row: {
-          id: string
-          transaction_hash: string
-          block_hash: string
-          block_number: number
-          contract_address: string
-          wallet_address: string
-          document_id: string | null
-          file_hash: string | null
-          content_hash: string | null
-          merkle_root: string | null
-          ipfs_cid: string | null
-          ipfs_metadata_cid: string | null
-          ipfs_url: string | null
-          document_name: string | null
-          document_type: string | null
-          issuer_name: string | null
-          verified_document_id: string | null
-          contract_version: string
-          event_type: string
-          on_chain_timestamp: number | null
-          indexed_at: string
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          transaction_hash: string
-          block_hash: string
-          block_number: number
-          contract_address: string
-          wallet_address: string
-          document_id?: string | null
-          file_hash?: string | null
-          content_hash?: string | null
-          merkle_root?: string | null
-          ipfs_cid?: string | null
-          ipfs_metadata_cid?: string | null
-          ipfs_url?: string | null
-          document_name?: string | null
-          document_type?: string | null
-          issuer_name?: string | null
-          verified_document_id?: string | null
-          contract_version?: string
-          event_type?: string
-          on_chain_timestamp?: number | null
-          indexed_at?: string
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          transaction_hash?: string
-          block_hash?: string
-          block_number?: number
-          contract_address?: string
-          wallet_address?: string
-          document_id?: string | null
-          file_hash?: string | null
-          content_hash?: string | null
-          merkle_root?: string | null
-          ipfs_cid?: string | null
-          ipfs_metadata_cid?: string | null
-          ipfs_url?: string | null
-          document_name?: string | null
-          document_type?: string | null
-          issuer_name?: string | null
-          verified_document_id?: string | null
-          contract_version?: string
-          event_type?: string
-          on_chain_timestamp?: number | null
-          indexed_at?: string
-          created_at?: string
-        }
-        Relationships: []
-      }
-      blockchain_access_grants: {
-        Row: {
-          id: string
-          transaction_hash: string
-          block_hash: string
-          block_number: number
-          contract_address: string
-          owner_wallet: string
-          viewer_wallet: string
-          document_id: string
-          expires_at: number | null
-          is_active: boolean
-          event_type: string
-          on_chain_timestamp: number | null
-          indexed_at: string
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          transaction_hash: string
-          block_hash: string
-          block_number: number
-          contract_address: string
-          owner_wallet: string
-          viewer_wallet: string
-          document_id: string
-          expires_at?: number | null
-          is_active?: boolean
-          event_type?: string
-          on_chain_timestamp?: number | null
-          indexed_at?: string
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          transaction_hash?: string
-          block_hash?: string
-          block_number?: number
-          contract_address?: string
-          owner_wallet?: string
-          viewer_wallet?: string
-          document_id?: string
-          expires_at?: number | null
-          is_active?: boolean
-          event_type?: string
-          on_chain_timestamp?: number | null
-          indexed_at?: string
-          created_at?: string
-        }
-        Relationships: []
-      }
     }
     Views: {
-      [_ in never]: never
+      forensic_report_summaries: {
+        Row: {
+          completed_at: string | null
+          created_at: string | null
+          duration_seconds: number | null
+          error_message: string | null
+          explanation_summary: string | null
+          file_name: string | null
+          file_size: number | null
+          file_type: string | null
+          flags: Json | null
+          id: string | null
+          mode: string | null
+          risk_level: string | null
+          risk_score: number | null
+          status: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string | null
+          duration_seconds?: never
+          error_message?: string | null
+          explanation_summary?: string | null
+          file_name?: string | null
+          file_size?: number | null
+          file_type?: string | null
+          flags?: Json | null
+          id?: string | null
+          mode?: string | null
+          risk_level?: string | null
+          risk_score?: number | null
+          status?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string | null
+          duration_seconds?: never
+          error_message?: string | null
+          explanation_summary?: string | null
+          file_name?: string | null
+          file_size?: number | null
+          file_type?: string | null
+          flags?: Json | null
+          id?: string | null
+          mode?: string | null
+          risk_level?: string | null
+          risk_score?: number | null
+          status?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       bytea_to_text: { Args: { data: string }; Returns: string }
+      claim_user_title: {
+        Args: {
+          p_cost: number
+          p_display_name: string
+          p_title_emoji: string
+          p_title_key: string
+          p_title_name: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      deduct_meeting_coins: {
+        Args: {
+          p_amount: number
+          p_description: string
+          p_type: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      get_active_build_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      get_queue_position: { Args: { p_queue_id: string }; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1052,7 +3183,7 @@ export type Database = {
         }
       }
       http_list_curlopt: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           curlopt: string
           value: string
@@ -1099,13 +3230,51 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      http_reset_curlopt: { Args: never; Returns: boolean }
+      http_reset_curlopt: { Args: Record<PropertyKey, never>; Returns: boolean }
       http_set_curlopt: {
         Args: { curlopt: string; value: string }
         Returns: boolean
       }
+      match_documents: {
+        Args: {
+          match_count: number
+          match_threshold: number
+          p_meeting_id: string
+          query_embedding: string
+        }
+        Returns: {
+          extracted_text: string
+          file_name: string
+          file_type: string
+          id: string
+          meeting_id: string
+          similarity: number
+        }[]
+      }
+      match_transcripts: {
+        Args: {
+          match_count: number
+          match_threshold: number
+          p_meeting_id: string
+          query_embedding: string
+        }
+        Returns: {
+          end_time: string
+          id: string
+          meeting_id: string
+          similarity: number
+          speaker: string
+          start_time: string
+          text_content: string
+        }[]
+      }
+      spend_user_coins: {
+        Args: { p_amount: number; p_description?: string; p_user_id: string }
+        Returns: undefined
+      }
       text_to_bytea: { Args: { data: string }; Returns: string }
       trigger_security_scan: { Args: { scan_url: string }; Returns: undefined }
+      try_start_build: { Args: { p_queue_id: string }; Returns: boolean }
       update_coin_balance: {
         Args: {
           p_amount: number
@@ -1114,6 +3283,15 @@ export type Database = {
           p_razorpay_payment_id?: string
           p_reference_id?: string
           p_type: Database["public"]["Enums"]["transaction_type"]
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      update_coin_balance_legacy: {
+        Args: {
+          p_amount: number
+          p_description: string
+          p_type: string
           p_user_id: string
         }
         Returns: undefined
@@ -1135,6 +3313,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
+      build_status: "pending" | "building" | "completed" | "failed"
       learning_request_status:
         | "open"
         | "in_progress"
@@ -1174,12 +3353,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1203,11 +3382,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1228,11 +3407,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1253,11 +3432,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1270,11 +3449,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1287,6 +3466,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "moderator", "user"],
+      build_status: ["pending", "building", "completed", "failed"],
       learning_request_status: [
         "open",
         "in_progress",

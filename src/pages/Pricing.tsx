@@ -1,5 +1,7 @@
 import { Layout } from "@/components/layout/Layout";
+import { Seo } from "@/components/Seo";
 import { Button } from "@/components/ui/button";
+import { WhatsAppAutomationShowcase } from "@/components/WhatsAppAutomationShowcase";
 import { 
   CreditCard, 
   CheckCircle2, 
@@ -29,7 +31,7 @@ const securityTools = [
     requiresApproval: false,
   },
   {
-    name: "AlphaG2",
+    name: "AlphaG5",
     price: "₹4,999",
     period: "per scan",
     description: "Advanced security audit for business websites and applications.",
@@ -49,7 +51,7 @@ const securityTools = [
     period: "per scan",
     description: "Enterprise-grade penetration testing for critical systems.",
     features: [
-      "All AlphaG2 features",
+      "All AlphaG5 features",
       "Full penetration testing",
       "Business logic testing",
       "Custom attack vectors",
@@ -133,6 +135,11 @@ const otherServices = [
 export default function Pricing() {
   return (
     <Layout>
+      <Seo
+        title={"Pricing — GrowHaz Security Scans, Development & Tools"}
+        description={"Transparent GrowHaz pricing for website security scans, secure development, SEO, automation tools and mentorship. 1 coin = ₹1."}
+        path="/pricing"
+      />
       {/* Hero */}
       <section className="section-container">
         <div className="max-w-4xl mx-auto text-center">
@@ -320,6 +327,8 @@ export default function Pricing() {
           </div>
         </div>
       </section>
+
+      <WhatsAppAutomationShowcase compactPricingOnly />
 
       {/* Other Services */}
       <section className="section-container bg-card/50">

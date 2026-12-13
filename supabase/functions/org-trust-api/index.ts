@@ -1,0 +1,1058 @@
+// Gasless Multi-Organization Trust & Certificate Verification API
+// Handles organization registration, API key issuance, backend gasless blockchain anchoring,
+// and step-by-step verification timeline updates without requiring any user wallet.
+import { ethers } from "npm:ethers@6.13.4";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-api-key",
+};
+
+const LEGACY_REGISTRY_ADDRESS = "0x358AA13c52544ECCEF6B0ADD0f801012ADAD5eE3";
+const LEGACY_USER_REGISTRY_ADDRESS = "0xd9145CCE52D386f254917e481eB44e9943F39138";
+const TRUST_REGISTRY_ADDRESS = Deno.env.get("TRUST_REGISTRY_ADDRESS") || "";
+const NETWORK = Deno.env.get("CHAIN_NETWORK") || "arbitrumOne";
+const EXPLORER =
+  Deno.env.get("CHAIN_EXPLORER_URL") ||
+  (NETWORK === "arbitrumOne" ? "https://arbiscan.io" : "https://sepolia.etherscan.io");
+
+const TRUST_ABI = [
+  "function registerOrganization(string _orgId, string _orgName, string _orgType, string _metadataHash) public",
+  "function anchorDocument(string _docId, string _orgId, string _merkleRoot, string _fileHash, string _contentHash, string _ipfsCid, uint256 _totalChunks, uint256 _totalTokens, string _docType) public",
+  "function revokeDocument(string _docId, string _reason) public",
+];
+
+const DOC_ABI = [
+  "function registerDocument(string _docId, string _merkleRoot, string _fileHash, string _contentIpfsCid, string _metadataIpfsCid, uint256 _totalChunks, string _docType) public",
+];
+
+const ORG_ABI = [
+  "function registerUser(string _name, string _email, string _role) public",
+];
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+async function sha256Hex(input: string): Promise<string> {
+  const data = new TextEncoder().encode(input);
+  const hashBuf = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(hashBuf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function generateApiKey(): string {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  const hex = Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return `gh_org_${hex}`;
+}
+
+async function isUserAdmin(admin: any, userId: string): Promise<boolean> {
+  if (!userId) return false;
+  try {
+    const { data, error } = await admin.rpc("has_role", {
+      _user_id: userId,
+      _role: "admin",
+    });
+    if (!error && data === true) return true;
+  } catch {
+    // fallback to direct table lookup
+  }
+  const { data: roleRow } = await admin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId)
+    .eq("role", "admin")
+    .maybeSingle();
+  return !!roleRow;
+}
+
+async function listAllAuthUsers(admin: any): Promise<any[]> {
+  const allUsers: any[] = [];
+  let page = 1;
+  while (page <= 10) {
+    const { data, error } = await admin.auth.admin.listUsers({
+      page,
+      perPage: 1000,
+    });
+    if (error || !data?.users?.length) break;
+    allUsers.push(...data.users);
+    if (data.users.length < 1000) break;
+    page++;
+  }
+  return allUsers;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+  const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const admin = createClient(SUPABASE_URL, SERVICE_KEY);
+
+  try {
+    const body = await req.json().catch(() => ({}));
+    const action = String(body.action || "").trim();
+
+    // 1. Public verification lookup (no auth required)
+    if (action === "verify_public") {
+      const documentId = String(body.documentId || "").trim();
+      if (!documentId) return json({ error: "documentId is required" }, 400);
+
+      const { data: doc, error: docErr } = await admin
+        .from("verified_documents")
+        .select("*")
+        .eq("id", documentId)
+        .maybeSingle();
+      if (docErr || !doc) return json({ error: "Document not found" }, 404);
+
+      let org = null;
+      if (doc.org_id) {
+        const { data: orgRow } = await admin
+          .from("trust_organizations")
+          .select("id, org_name, org_type, domain, registration_number, status, onchain_profile_tx, onchain_profile_block, onchain_explorer_url, relayer_address, created_at")
+          .eq("id", doc.org_id)
+          .maybeSingle();
+        org = orgRow;
+      }
+
+      const { data: steps } = await admin
+        .from("trust_verification_steps")
+        .select("*")
+        .eq("document_id", documentId)
+        .order("step_order", { ascending: true });
+
+      return json({
+        success: true,
+        document: doc,
+        organization: org,
+        steps: steps || [],
+      });
+    }
+
+    // Resolve caller: either X-API-Key (external org integration) OR Bearer JWT (logged-in user)
+    const apiKeyHeader = (req.headers.get("x-api-key") || "").trim();
+    const authHeader = (req.headers.get("Authorization") || "").replace("Bearer ", "").trim();
+
+    let callerUserId = "";
+    let callerOrg: any = null;
+
+    if (apiKeyHeader) {
+      const keyHash = await sha256Hex(apiKeyHeader);
+      const { data: orgByKey } = await admin
+        .from("trust_organizations")
+        .select("*")
+        .eq("api_key_hash", keyHash)
+        .maybeSingle();
+      if (!orgByKey) return json({ error: "Invalid organization API key" }, 401);
+      if (orgByKey.status !== "verified") {
+        return json({ error: `Organization is ${orgByKey.status} and awaiting admin approval` }, 403);
+      }
+      callerOrg = orgByKey;
+      callerUserId = orgByKey.user_id;
+    } else if (authHeader) {
+      const { data: userData, error: userErr } = await admin.auth.getUser(authHeader);
+      if (userErr || !userData?.user) return json({ error: "Not authenticated" }, 401);
+      callerUserId = userData.user.id;
+    } else {
+      return json({ error: "Authentication or X-API-Key required" }, 401);
+    }
+
+    const RPC_URL =
+      Deno.env.get("ARBITRUM_RPC_URL") || Deno.env.get("BLOCKCHAIN_RPC_URL") || "";
+    const PRIVATE_KEY = Deno.env.get("BLOCKCHAIN_PRIVATE_KEY") || "";
+    const activeDocContract = TRUST_REGISTRY_ADDRESS || LEGACY_REGISTRY_ADDRESS;
+
+    // 2. Register an Organization / College / Company (pending admin KYC review)
+    if (action === "register_org") {
+      const orgName = String(body.orgName || "").trim();
+      const orgType = String(body.orgType || "company").trim();
+      const domain = String(body.domain || "").trim();
+      const registrationNumber = String(body.registrationNumber || "").trim();
+      const contactEmail = String(body.contactEmail || "").trim();
+      if (!orgName) return json({ error: "orgName is required" }, 400);
+
+      const requestedTier = String(body.pricingTier || "").trim();
+      const pricingTier =
+        requestedTier === "partner_org" ||
+        requestedTier === "partner_company" ||
+        requestedTier === "standard"
+          ? requestedTier
+          : ["college", "institute", "coaching", "government"].includes(orgType.toLowerCase())
+          ? "partner_org"
+          : "partner_company";
+
+      const pricePerDocument =
+        pricingTier === "partner_org" ? 59 : pricingTier === "partner_company" ? 69 : 99;
+
+      const orgId = crypto.randomUUID();
+      const rawApiKey = generateApiKey();
+      const apiKeyHash = await sha256Hex(rawApiKey);
+      const apiKeyPrefix = rawApiKey.slice(0, 14) + "...";
+
+      const { data: inserted, error: insErr } = await admin
+        .from("trust_organizations")
+        .insert({
+          id: orgId,
+          user_id: callerUserId,
+          org_name: orgName,
+          org_type: orgType,
+          pricing_tier: pricingTier,
+          price_per_document: pricePerDocument,
+          domain,
+          registration_number: registrationNumber,
+          contact_email: contactEmail,
+          api_key_hash: apiKeyHash,
+          api_key_prefix: apiKeyPrefix,
+          status: "pending_review",
+        })
+        .select()
+        .single();
+
+      if (insErr) return json({ error: insErr.message }, 500);
+
+      return json({
+        success: true,
+        pendingApproval: true,
+        organization: inserted,
+        apiKey: rawApiKey, // Returned once upon creation
+      });
+    }
+
+    // 2b. Admin KYC Approval / Suspension for Organizations (anchors on Arbitrum One once approved)
+    if (action === "approve_org") {
+      if (!(await isUserAdmin(admin, callerUserId))) {
+        return json({ error: "Admin role required" }, 403);
+      }
+
+      const orgId = String(body.orgId || "").trim();
+      const approve = body.approve !== false;
+      if (!orgId) return json({ error: "orgId is required" }, 400);
+
+      const { data: orgRow } = await admin
+        .from("trust_organizations")
+        .select("*")
+        .eq("id", orgId)
+        .maybeSingle();
+      if (!orgRow) return json({ error: "Organization not found" }, 404);
+
+      const nextTier = String(body.pricingTier || orgRow.pricing_tier || "partner_org");
+      const nextPrice =
+        typeof body.pricePerDocument === "number"
+          ? body.pricePerDocument
+          : orgRow.price_per_document ?? (nextTier === "partner_org" ? 59 : nextTier === "partner_company" ? 69 : 99);
+
+      if (!approve) {
+        const { data: suspended, error: suspErr } = await admin
+          .from("trust_organizations")
+          .update({ status: "suspended", updated_at: new Date().toISOString() })
+          .eq("id", orgId)
+          .select()
+          .single();
+        if (suspErr) return json({ error: suspErr.message }, 500);
+        return json({ success: true, organization: suspended });
+      }
+
+      let txHash = orgRow.onchain_profile_tx || "";
+      let blockNumber: number | null = orgRow.onchain_profile_block ?? null;
+      let explorerUrl = orgRow.onchain_explorer_url || "";
+      let relayerAddr = orgRow.relayer_address || "";
+
+      if (!txHash && RPC_URL && PRIVATE_KEY) {
+        const metadataHash = await sha256Hex(
+          JSON.stringify({
+            orgName: orgRow.org_name,
+            orgType: orgRow.org_type,
+            domain: orgRow.domain,
+            registrationNumber: orgRow.registration_number,
+            contactEmail: orgRow.contact_email,
+          })
+        );
+        const provider = new ethers.JsonRpcProvider(RPC_URL);
+        const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
+        relayerAddr = wallet.address;
+        const tx = TRUST_REGISTRY_ADDRESS
+          ? await new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_ABI, wallet).registerOrganization(
+              orgRow.id,
+              orgRow.org_name,
+              orgRow.org_type,
+              metadataHash
+            )
+          : await new ethers.Contract(LEGACY_USER_REGISTRY_ADDRESS, ORG_ABI, wallet).registerUser(
+              orgRow.org_name,
+              orgRow.contact_email || orgRow.domain || orgRow.org_name,
+              orgRow.org_type
+            );
+        const receipt = await tx.wait();
+        txHash = tx.hash;
+        blockNumber = receipt?.blockNumber ?? null;
+        explorerUrl = `${EXPLORER}/tx/${tx.hash}`;
+      }
+
+      const { data: updatedOrg, error: updErr } = await admin
+        .from("trust_organizations")
+        .update({
+          status: "verified",
+          pricing_tier: nextTier,
+          price_per_document: nextPrice,
+          onchain_profile_tx: txHash,
+          onchain_profile_block: blockNumber,
+          onchain_explorer_url: explorerUrl,
+          relayer_address: relayerAddr,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", orgId)
+        .select()
+        .single();
+      if (updErr) return json({ error: updErr.message }, 500);
+
+      return json({ success: true, organization: updatedOrg });
+    }
+
+    // 2c. Admin: Grant Organization Access directly by User Email (no user self-apply needed)
+    if (action === "admin_grant_org_by_email") {
+      if (!(await isUserAdmin(admin, callerUserId))) {
+        return json({ error: "Admin role required" }, 403);
+      }
+
+      const email = String(body.email || "").trim().toLowerCase();
+      const orgName = String(body.orgName || "").trim();
+      const orgType = String(body.orgType || "coaching").trim();
+      const domain = String(body.domain || "").trim();
+      const registrationNumber = String(body.registrationNumber || "").trim();
+      const regenerateKey = body.regenerateKey === true;
+
+      if (!email || !orgName) {
+        return json({ error: "email and orgName are required" }, 400);
+      }
+
+      const authUsers = await listAllAuthUsers(admin);
+      const targetUser = authUsers.find(
+        (u) => String(u.email || "").trim().toLowerCase() === email
+      );
+      if (!targetUser) {
+        return json(
+          { error: "No account found with this email. Ask the user to sign up first." },
+          404
+        );
+      }
+
+      const requestedTier = String(body.pricingTier || "").trim();
+      const pricingTier =
+        requestedTier === "partner_org" ||
+        requestedTier === "partner_company" ||
+        requestedTier === "standard"
+          ? requestedTier
+          : orgType.toLowerCase() === "company"
+          ? "partner_company"
+          : "partner_org";
+
+      const defaultPrice =
+        pricingTier === "partner_org" ? 59 : pricingTier === "partner_company" ? 69 : 99;
+      const customPrice =
+        body.pricePerDocument !== undefined &&
+        body.pricePerDocument !== null &&
+        body.pricePerDocument !== "" &&
+        !isNaN(Number(body.pricePerDocument))
+          ? Math.max(0, Math.round(Number(body.pricePerDocument)))
+          : defaultPrice;
+
+      const { data: existingOrg } = await admin
+        .from("trust_organizations")
+        .select("*")
+        .eq("user_id", targetUser.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const orgId = existingOrg?.id || crypto.randomUUID();
+      let rawApiKey = "";
+      let apiKeyHash = existingOrg?.api_key_hash || "";
+      let apiKeyPrefix = existingOrg?.api_key_prefix || "";
+
+      if (!existingOrg || regenerateKey || !apiKeyHash) {
+        rawApiKey = generateApiKey();
+        apiKeyHash = await sha256Hex(rawApiKey);
+        apiKeyPrefix = rawApiKey.slice(0, 14) + "...";
+      }
+
+      let txHash = existingOrg?.onchain_profile_tx || "";
+      let blockNumber: number | null = existingOrg?.onchain_profile_block ?? null;
+      let explorerUrl = existingOrg?.onchain_explorer_url || "";
+      let relayerAddr = existingOrg?.relayer_address || "";
+
+      if (!txHash && RPC_URL && PRIVATE_KEY) {
+        try {
+          const metadataHash = await sha256Hex(
+            JSON.stringify({
+              orgName,
+              orgType,
+              domain,
+              registrationNumber,
+              contactEmail: email,
+            })
+          );
+          const provider = new ethers.JsonRpcProvider(RPC_URL);
+          const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
+          relayerAddr = wallet.address;
+          const tx = TRUST_REGISTRY_ADDRESS
+            ? await new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_ABI, wallet).registerOrganization(
+                orgId,
+                orgName,
+                orgType,
+                metadataHash
+              )
+            : await new ethers.Contract(LEGACY_USER_REGISTRY_ADDRESS, ORG_ABI, wallet).registerUser(
+                orgName,
+                email,
+                orgType
+              );
+          const receipt = await tx.wait();
+          txHash = tx.hash;
+          blockNumber = receipt?.blockNumber ?? null;
+          explorerUrl = `${EXPLORER}/tx/${tx.hash}`;
+        } catch (chainErr) {
+          console.warn("Admin grant on-chain org warning:", chainErr);
+        }
+      }
+
+      const nowIso = new Date().toISOString();
+      let savedOrg: any = null;
+      if (existingOrg) {
+        const { data: updated, error: updErr } = await admin
+          .from("trust_organizations")
+          .update({
+            org_name: orgName,
+            org_type: orgType,
+            pricing_tier: pricingTier,
+            price_per_document: customPrice,
+            domain: domain || existingOrg.domain || "",
+            registration_number: registrationNumber || existingOrg.registration_number || "",
+            contact_email: email,
+            api_key_hash: apiKeyHash,
+            api_key_prefix: apiKeyPrefix,
+            status: "verified",
+            onchain_profile_tx: txHash,
+            onchain_profile_block: blockNumber,
+            onchain_explorer_url: explorerUrl,
+            relayer_address: relayerAddr,
+            updated_at: nowIso,
+          })
+          .eq("id", existingOrg.id)
+          .select()
+          .single();
+        if (updErr) return json({ error: updErr.message }, 500);
+        savedOrg = updated;
+      } else {
+        const { data: inserted, error: insErr } = await admin
+          .from("trust_organizations")
+          .insert({
+            id: orgId,
+            user_id: targetUser.id,
+            org_name: orgName,
+            org_type: orgType,
+            pricing_tier: pricingTier,
+            price_per_document: customPrice,
+            domain,
+            registration_number: registrationNumber,
+            contact_email: email,
+            api_key_hash: apiKeyHash,
+            api_key_prefix: apiKeyPrefix,
+            status: "verified",
+            onchain_profile_tx: txHash,
+            onchain_profile_block: blockNumber,
+            onchain_explorer_url: explorerUrl,
+            relayer_address: relayerAddr,
+          })
+          .select()
+          .single();
+        if (insErr) return json({ error: insErr.message }, 500);
+        savedOrg = inserted;
+      }
+
+      return json({
+        success: true,
+        organization: savedOrg,
+        apiKey: rawApiKey || null,
+        userEmail: targetUser.email,
+      });
+    }
+
+    // 2d. Admin: List all organizations with owner email, name & document count
+    if (action === "admin_list_orgs") {
+      if (!(await isUserAdmin(admin, callerUserId))) {
+        return json({ error: "Admin role required" }, 403);
+      }
+
+      const { data: orgRows, error: orgListErr } = await admin
+        .from("trust_organizations")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (orgListErr) return json({ error: orgListErr.message }, 500);
+
+      const authUsers = await listAllAuthUsers(admin);
+      const emailByUserId = new Map<string, string>();
+      for (const u of authUsers) {
+        if (u.id && u.email) emailByUserId.set(u.id, u.email);
+      }
+
+      const userIds = [...new Set((orgRows || []).map((o: any) => o.user_id).filter(Boolean))];
+      const nameByUserId = new Map<string, string>();
+      if (userIds.length > 0) {
+        const { data: profiles } = await admin
+          .from("profiles")
+          .select("user_id, full_name")
+          .in("user_id", userIds);
+        for (const p of profiles || []) {
+          nameByUserId.set(p.user_id, p.full_name);
+        }
+      }
+
+      const orgIds = (orgRows || []).map((o: any) => o.id);
+      const docCountByOrg = new Map<string, number>();
+      if (orgIds.length > 0) {
+        const { data: docRefs } = await admin
+          .from("verified_documents")
+          .select("org_id")
+          .in("org_id", orgIds);
+        for (const d of docRefs || []) {
+          if (d.org_id) docCountByOrg.set(d.org_id, (docCountByOrg.get(d.org_id) || 0) + 1);
+        }
+      }
+
+      const enriched = (orgRows || []).map((o: any) => ({
+        ...o,
+        owner_email: emailByUserId.get(o.user_id) || o.contact_email || "",
+        owner_name: nameByUserId.get(o.user_id) || "",
+        documents_count: docCountByOrg.get(o.id) || 0,
+      }));
+
+      return json({ success: true, organizations: enriched });
+    }
+
+    // 2e. Rotate Organization API Key (verified owner)
+    if (action === "rotate_api_key") {
+      const orgId = String(body.orgId || "").trim();
+      if (!orgId) return json({ error: "orgId is required" }, 400);
+
+      const { data: orgRow } = await admin
+        .from("trust_organizations")
+        .select("*")
+        .eq("id", orgId)
+        .maybeSingle();
+      if (!orgRow) return json({ error: "Organization not found" }, 404);
+      if (orgRow.user_id !== callerUserId && !(await isUserAdmin(admin, callerUserId))) {
+        return json({ error: "Unauthorized" }, 403);
+      }
+      if (orgRow.status !== "verified") {
+        return json({ error: "Organization must be approved before rotating API keys" }, 403);
+      }
+
+      const rawApiKey = generateApiKey();
+      const apiKeyHash = await sha256Hex(rawApiKey);
+      const apiKeyPrefix = rawApiKey.slice(0, 14) + "...";
+
+      const { error: rotErr } = await admin
+        .from("trust_organizations")
+        .update({
+          api_key_hash: apiKeyHash,
+          api_key_prefix: apiKeyPrefix,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", orgId);
+      if (rotErr) return json({ error: rotErr.message }, 500);
+
+      return json({ success: true, apiKey: rawApiKey, apiKeyPrefix });
+    }
+
+    // 2f. Organization Dashboard Stats (coins, registered docs, verification logs, API jobs)
+    if (action === "org_dashboard_stats") {
+      const requestedOrgId = String(body.orgId || "").trim();
+      const callerIsAdmin = await isUserAdmin(admin, callerUserId);
+
+      let org: any = null;
+      if (requestedOrgId) {
+        const { data: found } = await admin
+          .from("trust_organizations")
+          .select("*")
+          .eq("id", requestedOrgId)
+          .maybeSingle();
+        if (found && (found.user_id === callerUserId || callerIsAdmin)) {
+          org = found;
+        }
+      } else {
+        const { data: ownOrg } = await admin
+          .from("trust_organizations")
+          .select("*")
+          .eq("user_id", callerUserId)
+          .eq("status", "verified")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        org = ownOrg;
+      }
+
+      if (!org) {
+        return json({ error: "No approved organization found for this account" }, 403);
+      }
+      if (org.status !== "verified" && !callerIsAdmin) {
+        return json({ error: "Organization access is pending admin approval" }, 403);
+      }
+
+      const [{ data: balRow }, { data: docs }, { data: jobs }] = await Promise.all([
+        admin
+          .from("coin_balances")
+          .select("balance")
+          .eq("user_id", org.user_id)
+          .maybeSingle(),
+        admin
+          .from("verified_documents")
+          .select("*")
+          .eq("org_id", org.id)
+          .order("created_at", { ascending: false })
+          .limit(200),
+        admin
+          .from("document_jobs")
+          .select("*")
+          .eq("org_id", org.id)
+          .order("created_at", { ascending: false })
+          .limit(100),
+      ]);
+
+      const docList = docs || [];
+      const docIds = docList.map((d: any) => d.id);
+      let verificationLogs: any[] = [];
+      if (docIds.length > 0) {
+        const { data: logs } = await admin
+          .from("verification_logs")
+          .select("*")
+          .in("matched_document_id", docIds)
+          .order("created_at", { ascending: false })
+          .limit(200);
+        verificationLogs = logs || [];
+      }
+
+      const jobList = jobs || [];
+      const totalRegistered = docList.length;
+      const totalRevoked = docList.filter((d: any) => d.status === "revoked" || !!d.revoked_at).length;
+      const totalActive = totalRegistered - totalRevoked;
+      const totalVerified = verificationLogs.length;
+      const totalApiJobs = jobList.length;
+      const totalCoinsSpent = docList.reduce(
+        (sum: number, d: any) => sum + Number(d.anchor_cost_coins || 0),
+        0
+      );
+
+      return json({
+        success: true,
+        organization: {
+          id: org.id,
+          user_id: org.user_id,
+          org_name: org.org_name,
+          org_type: org.org_type,
+          pricing_tier: org.pricing_tier,
+          price_per_document: org.price_per_document,
+          domain: org.domain,
+          registration_number: org.registration_number,
+          contact_email: org.contact_email,
+          api_key_prefix: org.api_key_prefix,
+          status: org.status,
+          onchain_profile_tx: org.onchain_profile_tx,
+          onchain_profile_block: org.onchain_profile_block,
+          onchain_explorer_url: org.onchain_explorer_url,
+          relayer_address: org.relayer_address,
+          created_at: org.created_at,
+        },
+        coinBalance: Number(balRow?.balance || 0),
+        documents: docList,
+        verificationLogs,
+        jobs: jobList,
+        stats: {
+          totalRegistered,
+          totalActive,
+          totalRevoked,
+          totalVerified,
+          totalApiJobs,
+          totalCoinsSpent,
+        },
+      });
+    }
+
+    // 3. List user's organizations
+    if (action === "list_orgs") {
+      const { data: orgs, error: listErr } = await admin
+        .from("trust_organizations")
+        .select("id, org_name, org_type, pricing_tier, price_per_document, domain, registration_number, contact_email, api_key_prefix, status, onchain_profile_tx, onchain_profile_block, onchain_explorer_url, relayer_address, created_at")
+        .eq("user_id", callerUserId)
+        .order("created_at", { ascending: false });
+      if (listErr) return json({ error: listErr.message }, 500);
+      return json({ success: true, organizations: orgs || [] });
+    }
+
+    // 4. Issue & Gaslessly Anchor Certificate / Document (via UI or X-API-Key)
+    if (action === "issue_certificate") {
+      const documentName = String(body.documentName || "").trim();
+      const documentType = String(body.documentType || "Certificate").trim();
+      const recipientName = String(body.recipientName || "").trim();
+      const certificateCode = String(body.certificateCode || "").trim();
+      const verifiedByInput = String(body.verifiedBy || "").trim();
+      const orgId = String(body.orgId || callerOrg?.id || "").trim();
+
+      if (!documentName) return json({ error: "documentName is required" }, 400);
+
+      let orgRecord = callerOrg;
+      if (!orgRecord && orgId) {
+        const { data: foundOrg } = await admin
+          .from("trust_organizations")
+          .select("*")
+          .eq("id", orgId)
+          .eq("user_id", callerUserId)
+          .maybeSingle();
+        orgRecord = foundOrg;
+      }
+
+      if (orgRecord && orgRecord.status !== "verified") {
+        return json({ error: "Organization is pending admin approval" }, 403);
+      }
+
+      const { data: rpcPrice, error: priceErr } = await admin.rpc("get_document_price_coins", {
+        p_user_id: callerUserId,
+        p_org_id: orgRecord?.id ?? null,
+      });
+      const priceCoins =
+        !priceErr && typeof rpcPrice === "number" && rpcPrice >= 0 ? rpcPrice : 99;
+
+      let charged = false;
+      if (priceCoins > 0) {
+        const { error: payErr } = await admin.rpc("spend_user_coins", {
+          p_user_id: callerUserId,
+          p_amount: priceCoins,
+          p_description: `Certificate issuance: ${documentName}`,
+        });
+        if (payErr) return json({ error: payErr.message || "Insufficient coins" }, 402);
+        charged = true;
+      }
+
+      const refundIfCharged = async (reason: string) => {
+        if (!charged || priceCoins <= 0) return;
+        try {
+          await admin.rpc("update_coin_balance", {
+            p_user_id: callerUserId,
+            p_amount: priceCoins,
+            p_type: "refund",
+            p_description: reason,
+            p_reference_id: null,
+            p_razorpay_payment_id: null,
+            p_razorpay_order_id: null,
+          });
+        } catch (refErr) {
+          console.error("Certificate coin refund error:", refErr);
+        }
+      };
+
+      const verifierLabel = verifiedByInput || orgRecord?.org_name || "Growhaz Trust Authority";
+      const canonicalPayload = JSON.stringify({
+        documentName,
+        documentType,
+        recipientName,
+        certificateCode,
+        verifiedBy: verifierLabel,
+        orgId: orgRecord?.id || null,
+        issuedAt: new Date().toISOString(),
+      });
+      const contentHash = String(body.contentHash || (await sha256Hex(canonicalPayload)));
+      const fileHash = String(body.fileHash || (await sha256Hex(`${documentName}|${certificateCode}|${recipientName}`)));
+      const trackingId = certificateCode || `GH-${Date.now().toString(36).toUpperCase()}`;
+
+      const { data: docRow, error: docInsErr } = await admin
+        .from("verified_documents")
+        .insert({
+          user_id: callerUserId,
+          org_id: orgRecord?.id || null,
+          document_name: documentName,
+          document_type: documentType,
+          file_hash: fileHash,
+          content_hash: contentHash,
+          merkle_root: contentHash,
+          normalized_text: `${documentName} ${documentType} ${recipientName} ${certificateCode} ${verifierLabel}`.toLowerCase(),
+          storage_path: `certificates/${callerUserId}/${trackingId}.json`,
+          tracking_id: trackingId,
+          verified_by: verifierLabel,
+          last_updated: new Date().toISOString(),
+          anchor_cost_coins: priceCoins,
+          extracted_data: {
+            recipient_name: recipientName,
+            certificate_id: trackingId,
+            issued_by: verifierLabel,
+            organization_type: orgRecord?.org_type || "organization",
+          },
+          anchor_status: "pending",
+        })
+        .select()
+        .single();
+
+      if (docInsErr || !docRow) {
+        await refundIfCharged(`Refund: certificate insert failed (${documentName})`);
+        return json({ error: docInsErr?.message || "Insert failed" }, 500);
+      }
+
+      let txHash = "";
+      let blockHash = "";
+      let blockNumber: number | null = null;
+      let explorerUrl = "";
+
+      if (RPC_URL && PRIVATE_KEY) {
+        try {
+          const provider = new ethers.JsonRpcProvider(RPC_URL);
+          const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
+          const tx = TRUST_REGISTRY_ADDRESS
+            ? await new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_ABI, wallet).anchorDocument(
+                trackingId,
+                orgRecord?.id || "platform",
+                contentHash,
+                fileHash,
+                contentHash,
+                "",
+                1,
+                0,
+                documentType
+              )
+            : await new ethers.Contract(LEGACY_REGISTRY_ADDRESS, DOC_ABI, wallet).registerDocument(
+                trackingId,
+                contentHash,
+                fileHash,
+                "",
+                "",
+                1,
+                documentType
+              );
+          const receipt = await tx.wait();
+          txHash = tx.hash;
+          blockHash = receipt?.blockHash ?? "";
+          blockNumber = receipt?.blockNumber ?? null;
+          explorerUrl = `${EXPLORER}/tx/${tx.hash}`;
+
+          await admin
+            .from("verified_documents")
+            .update({
+              anchor_status: "anchored",
+              chain_tx_hash: txHash,
+              chain_block_hash: blockHash,
+              chain_block_number: blockNumber,
+              chain_explorer_url: explorerUrl,
+              chain_network: NETWORK,
+              chain_contract_address: activeDocContract,
+              anchored_at: new Date().toISOString(),
+              last_updated: new Date().toISOString(),
+            })
+            .eq("id", docRow.id);
+        } catch (chainErr) {
+          console.warn("Gasless certificate relay error:", chainErr);
+        }
+      }
+
+      const networkLabel = NETWORK === "arbitrumOne" ? "Arbitrum One" : NETWORK;
+      // Record auditable step-by-step verification timeline
+      const nowIso = new Date().toISOString();
+      await admin.from("trust_verification_steps").insert([
+        {
+          document_id: docRow.id,
+          org_id: orgRecord?.id || null,
+          step_order: 1,
+          step_name: "Document Issued & SHA-256 Hashed",
+          status: "completed",
+          verified_by: verifierLabel,
+          notes: `Certificate ${trackingId} generated for ${recipientName || "recipient"}`,
+          updated_at: nowIso,
+        },
+        {
+          document_id: docRow.id,
+          org_id: orgRecord?.id || null,
+          step_order: 2,
+          step_name: "Organization Identity Verified",
+          status: "completed",
+          verified_by: verifierLabel,
+          notes: orgRecord ? `Verified issuer: ${orgRecord.org_name} (${orgRecord.org_type})` : "Verified via Growhaz Trust",
+          tx_hash: orgRecord?.onchain_profile_tx || "",
+          updated_at: nowIso,
+        },
+        {
+          document_id: docRow.id,
+          org_id: orgRecord?.id || null,
+          step_order: 3,
+          step_name: txHash ? `Anchored on Public Blockchain (${networkLabel})` : "Recorded on Verification Ledger",
+          status: "completed",
+          verified_by: "Growhaz Gasless Relayer",
+          notes: txHash ? `Block #${blockNumber ?? "confirmed"}` : "Ledger proof stored; awaiting on-chain signer",
+          tx_hash: txHash,
+          updated_at: nowIso,
+        },
+      ]);
+
+      const verifyUrl = `https://www.growhaz.in/verify/${docRow.id}`;
+      return json({
+        success: true,
+        documentId: docRow.id,
+        trackingId,
+        verifyUrl,
+        verifiedBy: verifierLabel,
+        txHash,
+        blockNumber,
+        explorerUrl,
+        contractAddress: activeDocContract,
+        network: NETWORK,
+        chargedCoins: priceCoins,
+      });
+    }
+
+    // 5. Revoke an issued document/certificate (on-chain + database + audit step)
+    if (action === "revoke_document") {
+      const documentId = String(body.documentId || "").trim();
+      const reason = String(body.reason || "Revoked by issuer").trim();
+      if (!documentId) return json({ error: "documentId is required" }, 400);
+
+      const { data: doc } = await admin
+        .from("verified_documents")
+        .select("*")
+        .eq("id", documentId)
+        .maybeSingle();
+      if (!doc) return json({ error: "Document not found" }, 404);
+
+      const { data: roleRow } = await admin
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", callerUserId)
+        .eq("role", "admin")
+        .maybeSingle();
+
+      const authorized =
+        doc.user_id === callerUserId ||
+        (callerOrg && doc.org_id === callerOrg.id) ||
+        !!roleRow;
+      if (!authorized) return json({ error: "Unauthorized to revoke this document" }, 403);
+
+      let revokeTxHash = "";
+      if (TRUST_REGISTRY_ADDRESS && RPC_URL && PRIVATE_KEY && doc.tracking_id) {
+        try {
+          const provider = new ethers.JsonRpcProvider(RPC_URL);
+          const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
+          const tx = await new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_ABI, wallet).revokeDocument(
+            doc.tracking_id,
+            reason
+          );
+          await tx.wait();
+          revokeTxHash = tx.hash;
+        } catch (chainErr) {
+          console.warn("On-chain revoke warning:", chainErr);
+        }
+      }
+
+      const nowIso = new Date().toISOString();
+      await admin
+        .from("verified_documents")
+        .update({
+          status: "revoked",
+          revoked_at: nowIso,
+          revoke_reason: reason,
+          last_updated: nowIso,
+        })
+        .eq("id", documentId);
+
+      const { data: existingSteps } = await admin
+        .from("trust_verification_steps")
+        .select("step_order")
+        .eq("document_id", documentId)
+        .order("step_order", { ascending: false })
+        .limit(1);
+      const nextOrder = (existingSteps?.[0]?.step_order || 0) + 1;
+
+      await admin.from("trust_verification_steps").insert({
+        document_id: documentId,
+        org_id: callerOrg?.id || doc.org_id || null,
+        step_order: nextOrder,
+        step_name: "Document Revoked",
+        status: "revoked",
+        verified_by: callerOrg?.org_name || "Issuer / Admin",
+        notes: reason,
+        tx_hash: revokeTxHash,
+        updated_at: nowIso,
+      });
+
+      return json({
+        success: true,
+        documentId,
+        status: "revoked",
+        reason,
+        revokeTxHash,
+        revokedAt: nowIso,
+      });
+    }
+
+    // 6. Append a custom process/verification step ("Verified By", "Last Updated")
+    if (action === "add_verification_step") {
+      const documentId = String(body.documentId || "").trim();
+      const stepName = String(body.stepName || "").trim();
+      const status = String(body.status || "completed").trim();
+      const verifiedBy = String(body.verifiedBy || callerOrg?.org_name || "Authorized Verifier").trim();
+      const notes = String(body.notes || "").trim();
+
+      if (!documentId || !stepName) return json({ error: "documentId and stepName are required" }, 400);
+
+      const { data: doc } = await admin
+        .from("verified_documents")
+        .select("id, user_id, org_id")
+        .eq("id", documentId)
+        .maybeSingle();
+      if (!doc) return json({ error: "Document not found" }, 404);
+      if (doc.user_id !== callerUserId && (!callerOrg || doc.org_id !== callerOrg.id)) {
+        return json({ error: "Unauthorized to update this document" }, 403);
+      }
+
+      const { data: existingSteps } = await admin
+        .from("trust_verification_steps")
+        .select("step_order")
+        .eq("document_id", documentId)
+        .order("step_order", { ascending: false })
+        .limit(1);
+      const nextOrder = (existingSteps?.[0]?.step_order || 0) + 1;
+      const nowIso = new Date().toISOString();
+
+      const { data: newStep, error: stepErr } = await admin
+        .from("trust_verification_steps")
+        .insert({
+          document_id: documentId,
+          org_id: callerOrg?.id || doc.org_id || null,
+          step_order: nextOrder,
+          step_name: stepName,
+          status,
+          verified_by: verifiedBy,
+          notes,
+          updated_at: nowIso,
+        })
+        .select()
+        .single();
+      if (stepErr) return json({ error: stepErr.message }, 500);
+
+      await admin
+        .from("verified_documents")
+        .update({ verified_by: verifiedBy, last_updated: nowIso })
+        .eq("id", documentId);
+
+      return json({ success: true, step: newStep, lastUpdated: nowIso });
+    }
+
+    return json({ error: "Unsupported action" }, 400);
+  } catch (e) {
+    console.error("org-trust-api error:", e);
+    return json({ error: e instanceof Error ? e.message : "Unknown error" }, 500);
+  }
+});

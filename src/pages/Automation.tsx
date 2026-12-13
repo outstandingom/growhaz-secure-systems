@@ -1,126 +1,290 @@
+// src/pages/Automation.tsx
+
+import { useState } from "react";
+import { Seo } from "@/components/Seo";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
-import { 
-  Zap, 
-  CheckCircle2, 
+import { Input } from "@/components/ui/input";
+import {
+  Zap,
+  Smartphone,
+  Search,
+  ExternalLink,
   ArrowRight,
-  Send,
-  Database,
-  GitBranch,
-  Settings
+  Bot,
+  Shield,
+  MessageSquare,
+  Download, // <-- added for meeting assistant
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { ConverterModal } from "@/components/ConverterModal";
+import { ForensicScannerModal } from "@/components/ForensicScannerModal";
+import { TitleMarquee } from "@/components/TitleMarquee";
 
-const automationTypes = [
-  { icon: Send, title: "Daily Posting Automation" },
-  { icon: Database, title: "Data Processing Automation" },
-  { icon: GitBranch, title: "Workflow Automation" },
-  { icon: Settings, title: "Custom Automation Tools" },
-];
+type Tool = {
+  id: string;
+  name: string;
+  description: string;
+  icon: React.ElementType;
+  price: string;
+  category: "automation" | "ai" | "workflow";
+  url?: string;
+  internal?: boolean;
+  status?: "coming soon" | "new";
+};
 
-const benefits = [
-  "Save hours of manual work every day",
-  "Reduce human errors in repetitive tasks",
-  "Scale operations without adding headcount",
-  "Focus on high-value activities",
-  "24/7 automated operations",
+const tools: Tool[] = [
+  {
+    id: "whatsapp-ai-automation",
+    name: "WhatsApp Business AI & DNA CRM",
+    description:
+      "Automate customer WhatsApp replies, bulk personalized CSV campaigns, and Supabase DNA Knowledge Graph profiles. Includes 3 Free Demos & ₹1–₹2/conv pricing.",
+    icon: MessageSquare,
+    price: "₹1–₹2 / conv",
+    category: "automation",
+    internal: true,
+    status: "new",
+  },
+  {
+    id: "web-to-apk",
+    name: "Website to App Converter",
+    description:
+      "Turn any website into a native Android APK or iOS IPA. Customise with your own branding, splash screen, and features.",
+    icon: Smartphone,
+    price: "Paid (starts 49)",
+    category: "automation",
+    internal: true,
+    status: "new",
+  },
+  {
+    id: "forensic-scanner",
+    name: "Forensic File Scanner",
+    description:
+      "Upload an image or PDF for deep forensic analysis – detects tampering, metadata anomalies, AI-generated content, and more.",
+    icon: Shield,
+    price: "Free",
+    category: "automation",
+    internal: true,
+    status: "new",
+  },
+  {
+    id: "meeting-assistant", // <-- new tool
+    name: "AI Meeting Assistant",
+    description:
+      "Download our AI Meeting Assistant Android app. Record meetings, generate AI summaries, OCR documents, and chat with your meeting notes.",
+    icon: Download,
+    price: "Paid",
+    category: "automation",
+    url: "https://github.com/outstandingom/meeting_assistent/releases/latest/download/app-debug.apk",
+    status: "new",
+  },
+  {
+    id: "ai-social-poster",
+    name: "AI Social Media Poster",
+    description:
+      "Automatically generate and post engaging content to Twitter, LinkedIn, and Facebook using AI.",
+    icon: Bot,
+    price: "$19/mo",
+    category: "ai",
+    url: "#",
+    status: "coming soon",
+  },
+  // ... add any other existing tools here (keep them unchanged)
 ];
 
 export default function Automation() {
+  const navigate = useNavigate();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isConverterOpen, setIsConverterOpen] = useState(false);
+  const [isForensicOpen, setIsForensicOpen] = useState(false);
+
+  const filteredTools = tools.filter((tool) =>
+    `${tool.name} ${tool.description}`
+      .toLowerCase()
+      .includes(searchQuery.toLowerCase())
+  );
+
+  const handleToolClick = (tool: Tool) => {
+    if (tool.internal) {
+      if (tool.id === "web-to-apk") {
+        setIsConverterOpen(true);
+      } else if (tool.id === "forensic-scanner") {
+        setIsForensicOpen(true);
+      } else if (tool.id === "whatsapp-ai-automation") {
+        navigate("/automation/whatsapp");
+      }
+    } else if (tool.url && tool.url !== "#") {
+      window.open(tool.url, "_blank");
+    }
+  };
+
   return (
     <Layout>
-      {/* Hero */}
-      <section className="section-container">
+      <Seo
+        title={"Automation Tools — Website to App Converter & AI Tools | GrowHaz"}
+        description={"Convert any website into an Android APK or iOS app from ₹49, run forensic file scans, and use AI automation tools built by GrowHaz."}
+        path="/automation"
+      />
+      {/* Hero Section – mobile-first padding & text sizing */}
+      <section className="section-container px-4 sm:px-6">
         <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 mb-6">
-            <Zap className="w-4 h-4 text-primary" />
-            <span className="text-sm font-medium text-primary">Automation Tools</span>
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-primary/10 border border-primary/20 mb-4 sm:mb-6">
+            <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary" />
+            <span className="text-xs sm:text-sm font-medium text-primary">
+              Tool Gallery
+            </span>
           </div>
-          
-          <h1 className="section-title mb-6">
-            Automation for{" "}
-            <span className="gradient-text">Repetitive Startup Tasks</span>
+
+          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-4 sm:mb-6 leading-tight">
+            Discover &amp; Sell{" "}
+            <span className="gradient-text">Automated Tools</span>
           </h1>
-          
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            GROWHAZ builds automation tools for startups that perform repetitive daily work.
-            Focus on growth while we automate the rest.
+
+          <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto px-2">
+            Explore a curated collection of automation tools, AI workflows, and
+            intelligent agents. Find the perfect solution to supercharge your
+            productivity – or list your own and start earning.
           </p>
+
+          {/* Search Bar – full width on mobile */}
+          <div className="mt-6 sm:mt-8 max-w-md mx-auto relative px-2 sm:px-0">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              type="text"
+              placeholder="Search tools, workflows, AI agents..."
+              className="pl-10 h-11 sm:h-12 rounded-xl bg-card/50 border-border/60 focus:border-primary w-full"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+
+          <TitleMarquee />
         </div>
       </section>
 
-      {/* Automation Types */}
-      <section className="section-container pt-0">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {automationTypes.map((item, index) => (
-            <div
-              key={item.title}
-              className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card/50 border border-border animate-fade-in"
-              style={{ animationDelay: `${index * 0.1}s` }}
-            >
-              <item.icon className="w-6 h-6 text-primary" />
-              <span className="text-sm font-medium text-center">{item.title}</span>
-            </div>
-          ))}
-        </div>
+      {/* Tools Grid – responsive columns, gap, and card padding */}
+      <section className="section-container px-4 sm:px-6 pt-0">
+        {filteredTools.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-muted-foreground">No tools found matching your search.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+            {filteredTools.map((tool) => {
+              const Icon = tool.icon;
+              return (
+                <div
+                  key={tool.id}
+                  className="group relative p-4 sm:p-6 rounded-2xl bg-card/50 border border-border hover:border-primary/40 transition-all hover:shadow-lg hover:shadow-primary/5 flex flex-col"
+                >
+                  {tool.status && (
+                    <span className="absolute top-2 right-2 sm:top-3 sm:right-3 text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded-full bg-primary/10 text-primary">
+                      {tool.status}
+                    </span>
+                  )}
+
+                  <div className="flex items-start justify-between">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                      <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
+                    </div>
+                    <span className="text-xs sm:text-sm font-medium text-primary bg-primary/5 px-2 py-0.5 sm:px-3 sm:py-1 rounded-full">
+                      {tool.price}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-3 sm:mt-4 text-base sm:text-lg font-semibold">
+                    {tool.name}
+                  </h3>
+                  <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-muted-foreground flex-1">
+                    {tool.description}
+                  </p>
+
+                  {/* Button – full width on mobile, inline on larger screens */}
+                  <div className="mt-4 sm:mt-6">
+                    <Button
+                      variant="default"
+                      size="sm"
+                      className="w-full sm:w-auto rounded-full gap-1.5 text-sm"
+                      onClick={() => handleToolClick(tool)}
+                      disabled={tool.url === "#" && !tool.internal}
+                    >
+                      {tool.internal ? "Open Tool" : "Use Tool"}
+                      {!tool.internal && tool.url && tool.url !== "#" && (
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
-      {/* Benefits */}
-      <section className="section-container bg-card/50">
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
-          <div>
-            <h2 className="text-2xl md:text-3xl font-bold mb-6">
-              Why <span className="gradient-text">Automate</span>?
+      {/* Featured Dedicated Automation Service Banner */}
+      <section className="section-container px-4 sm:px-6 pt-0">
+        <div className="max-w-5xl mx-auto rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/30 via-card to-indigo-950/20 p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-400">
+              <MessageSquare className="w-4 h-4" />
+              Flagship Automation Service
+            </span>
+            <h2 className="text-xl sm:text-2xl font-bold">
+              WhatsApp Business AI &amp; DNA Knowledge Graph
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {benefits.map((benefit) => (
-                <div key={benefit} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card/50 border border-border">
-                  <CheckCircle2 className="w-6 h-6 text-primary" />
-                  <span className="text-sm font-medium text-center">{benefit}</span>
-                </div>
-              ))}
-            </div>
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              Dedicated WhatsApp automation service with 3 free demos, ₹1–₹2/conversation pricing,
+              persistent Supabase memory, and OpenRouter prompt-injection protection.
+            </p>
           </div>
-
-          <div className="relative p-8 rounded-2xl bg-card border border-border">
-            <div className="space-y-4 font-mono text-sm">
-              <div className="text-muted-foreground">// Automation Example</div>
-              <div className="text-primary">const automation = {"{"}</div>
-              <div className="pl-4 text-foreground">schedule: "every day at 9am",</div>
-              <div className="pl-4 text-foreground">task: "post to social media",</div>
-              <div className="pl-4 text-foreground">platforms: ["twitter", "linkedin"],</div>
-              <div className="pl-4 text-foreground">status: <span className="text-emerald-400">"running"</span></div>
-              <div className="text-primary">{"}"}</div>
-              
-              <div className="mt-6 p-4 rounded-xl bg-card/50 border border-border">
-                <div className="flex items-center gap-2 text-emerald-400">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>3,847 tasks automated this month</span>
-                </div>
-              </div>
-            </div>
-            <div className="absolute -inset-4 bg-gradient-to-r from-amber-500/20 to-orange-500/20 rounded-3xl blur-2xl -z-10 opacity-50" />
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <Link to="/automation/whatsapp">
+              <Button className="rounded-full gap-2">
+                Open WhatsApp Automation
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+            </Link>
+            <Link to="/mentorship?service=whatsapp-automation">
+              <Button variant="outline" className="rounded-full">
+                Hire Setup Mentor
+              </Button>
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="section-container">
-        <div className="text-center">
-          <h2 className="text-2xl md:text-3xl font-bold mb-4">
-            Ready to Automate Your Business?
+      {/* CTA Section – mobile padding & full-width button */}
+      <section className="section-container px-4 sm:px-6 bg-card/50">
+        <div className="max-w-3xl mx-auto text-center py-4 sm:py-0">
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-bold mb-3 sm:mb-4">
+            Have a Tool to <span className="gradient-text">Sell</span>?
           </h2>
-          <p className="text-muted-foreground mb-8 max-w-xl mx-auto">
-            Tell us about your repetitive tasks and we'll build custom automation solutions for you.
+          <p className="text-sm sm:text-base text-muted-foreground mb-6 sm:mb-8 max-w-xl mx-auto px-2">
+            Join our marketplace and reach thousands of users looking for
+            automation solutions. We handle payment, hosting, and delivery.
           </p>
-          <Link to="/contact">
-            <Button variant="hero" size="xl">
-              Automate My Business Tasks
+          <Link to="/contact" className="block sm:inline-block">
+            <Button
+              variant="hero"
+              size="xl"
+              className="w-full sm:w-auto justify-center"
+            >
+              Become a Seller
               <ArrowRight className="w-5 h-5" />
             </Button>
           </Link>
         </div>
       </section>
+
+      {/* Modals */}
+      <ConverterModal
+        isOpen={isConverterOpen}
+        onClose={() => setIsConverterOpen(false)}
+      />
+      <ForensicScannerModal
+        isOpen={isForensicOpen}
+        onClose={() => setIsForensicOpen(false)}
+      />
     </Layout>
   );
 }
