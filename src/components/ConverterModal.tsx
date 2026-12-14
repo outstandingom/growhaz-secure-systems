@@ -63,8 +63,8 @@ const TIERS: TierDef[] = [
   {
     id: "basic",
     name: "Basic",
-    price: 49,
-    tagline: "Quick APK with GrowHaz branding & in-app browser",
+    price: 0,
+    tagline: "Free APK with GrowHaz branding & in-app browser",
     icon: Smartphone,
     unlocks: {
       customIcon: false,
@@ -421,32 +421,34 @@ export function ConverterModal({ isOpen, onClose }: ConverterModalProps) {
       return;
     }
 
-    const { error: spendErr } = await supabase.rpc("spend_user_coins", {
-      p_user_id: session.user.id,
-      p_amount: tier.price,
-      p_description: `Website to APK — ${tier.name}`,
-    });
-    if (spendErr) {
-      toast({ title: "Payment error", description: spendErr.message, variant: "destructive" });
-      setStep("config");
-      return;
-    }
-    await Promise.all([fetchBalance(), fetchTransactions()]);
-    toast({ title: "Payment successful", description: `${finalPrice} coins deducted` });
-    // Credit 30% of the original tier price to the partner's wallet as coins
-    if (discountApplied && couponCode.trim()) {
-      const partnerReward = Math.floor(tier.price * 0.3);
-      // Fetch the current balance and increment it
-      const { data: pData } = await supabase
-        .from('partner_profiles')
-        .select('wallet_balance')
-        .eq('partner_code', couponCode.trim())
-        .single();
-      if (pData) {
-        await supabase
+    if (finalPrice > 0) {
+      const { error: spendErr } = await supabase.rpc("spend_user_coins", {
+        p_user_id: session.user.id,
+        p_amount: tier.price,
+        p_description: `Website to APK — ${tier.name}`,
+      });
+      if (spendErr) {
+        toast({ title: "Payment error", description: spendErr.message, variant: "destructive" });
+        setStep("config");
+        return;
+      }
+      await Promise.all([fetchBalance(), fetchTransactions()]);
+      toast({ title: "Payment successful", description: `${finalPrice} coins deducted` });
+      // Credit 30% of the original tier price to the partner's wallet as coins
+      if (discountApplied && couponCode.trim()) {
+        const partnerReward = Math.floor(tier.price * 0.3);
+        // Fetch the current balance and increment it
+        const { data: pData } = await supabase
           .from('partner_profiles')
-          .update({ wallet_balance: (pData.wallet_balance ?? 0) + partnerReward })
-          .eq('partner_code', couponCode.trim());
+          .select('wallet_balance')
+          .eq('partner_code', couponCode.trim())
+          .single();
+        if (pData) {
+          await supabase
+            .from('partner_profiles')
+            .update({ wallet_balance: (pData.wallet_balance ?? 0) + partnerReward })
+            .eq('partner_code', couponCode.trim());
+        }
       }
     }
 
@@ -607,7 +609,7 @@ export function ConverterModal({ isOpen, onClose }: ConverterModalProps) {
       return;
     }
     const currentBalance = balance?.balance ?? 0;
-    if (currentBalance >= finalPrice) {
+    if (finalPrice === 0 || currentBalance >= finalPrice) {
       await spendAndStartBuild();
     } else {
       await payWithRazorpay();
@@ -765,7 +767,9 @@ export function ConverterModal({ isOpen, onClose }: ConverterModalProps) {
               <div className="flex items-center gap-2">
                 <tier.icon className="w-4 h-4 text-primary" />
                 <div>
-                  <div className="text-sm font-semibold">{tier.name} — ₹{tier.price}</div>
+                  <div className="text-sm font-semibold">
+                    {tier.name} — {tier.price === 0 ? "Free" : `₹${tier.price}`}
+                  </div>
                   <div className="text-[11px] text-muted-foreground">{tier.tagline}</div>
                 </div>
               </div>
@@ -985,11 +989,17 @@ export function ConverterModal({ isOpen, onClose }: ConverterModalProps) {
               <div className="flex justify-between">
                 <span className="text-muted-foreground">This build ({tier.name})</span>
                 <div className="text-right">
-                  {discountApplied && <span className="line-through text-muted-foreground mr-2">₹{tier.price}</span>}
-                  <span className="font-medium">₹{finalPrice}</span>
+                  {finalPrice === 0 ? (
+                    <span className="font-semibold text-emerald-500">Free</span>
+                  ) : (
+                    <>
+                      {discountApplied && <span className="line-through text-muted-foreground mr-2">₹{tier.price}</span>}
+                      <span className="font-medium">₹{finalPrice}</span>
+                    </>
+                  )}
                 </div>
               </div>
-              {(balance?.balance ?? 0) < finalPrice && (
+              {finalPrice > 0 && (balance?.balance ?? 0) < finalPrice && (
                 <p className="text-amber-500 pt-1">
                   Not enough coins — you'll pay ₹{finalPrice} via Razorpay. Coins are credited & used automatically.
                 </p>
@@ -997,33 +1007,35 @@ export function ConverterModal({ isOpen, onClose }: ConverterModalProps) {
             </div>
 
             {/* Coupon Code Section */}
-            <div className="space-y-2">
-              <Label className="text-xs text-muted-foreground">Have a Partner Code?</Label>
-              <div className="flex gap-2">
-                <Input
-                  placeholder="Enter code (e.g. PARTNER-123)"
-                  value={couponCode}
-                  onChange={(e) => {
-                    setCouponCode(e.target.value);
-                    setDiscountApplied(false);
-                    setCouponError("");
-                  }}
-                  className="rounded-xl h-10 flex-1"
-                  disabled={validatingCoupon || discountApplied}
-                />
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  onClick={handleApplyCoupon}
-                  disabled={!couponCode.trim() || validatingCoupon || discountApplied}
-                  className="h-10 rounded-xl"
-                >
-                  {validatingCoupon ? <Loader2 className="w-4 h-4 animate-spin" /> : discountApplied ? "Applied" : "Apply"}
-                </Button>
+            {tier.price > 0 && (
+              <div className="space-y-2">
+                <Label className="text-xs text-muted-foreground">Have a Partner Code?</Label>
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Enter code (e.g. PARTNER-123)"
+                    value={couponCode}
+                    onChange={(e) => {
+                      setCouponCode(e.target.value);
+                      setDiscountApplied(false);
+                      setCouponError("");
+                    }}
+                    className="rounded-xl h-10 flex-1"
+                    disabled={validatingCoupon || discountApplied}
+                  />
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={handleApplyCoupon}
+                    disabled={!couponCode.trim() || validatingCoupon || discountApplied}
+                    className="h-10 rounded-xl"
+                  >
+                    {validatingCoupon ? <Loader2 className="w-4 h-4 animate-spin" /> : discountApplied ? "Applied" : "Apply"}
+                  </Button>
+                </div>
+                {couponError && <p className="text-[11px] text-destructive">{couponError}</p>}
+                {discountApplied && <p className="text-[11px] text-emerald-500">20% discount applied!</p>}
               </div>
-              {couponError && <p className="text-[11px] text-destructive">{couponError}</p>}
-              {discountApplied && <p className="text-[11px] text-emerald-500">20% discount applied!</p>}
-            </div>
+            )}
 
             <Button
               variant="hero"
@@ -1033,9 +1045,11 @@ export function ConverterModal({ isOpen, onClose }: ConverterModalProps) {
               onClick={handleGenerate}
             >
               <Sparkles className="w-4 h-4" />
-              {(balance?.balance ?? 0) >= finalPrice
-                ? `Generate ${outputLabel} — spend ${finalPrice} coins`
-                : `Pay ₹${finalPrice} & Generate ${outputLabel}`}
+              {finalPrice === 0
+                ? `Generate ${outputLabel} — Free`
+                : (balance?.balance ?? 0) >= finalPrice
+                  ? `Generate ${outputLabel} — spend ${finalPrice} coins`
+                  : `Pay ₹${finalPrice} & Generate ${outputLabel}`}
             </Button>
 
             {next && (

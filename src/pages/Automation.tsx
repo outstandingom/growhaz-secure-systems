@@ -51,7 +51,7 @@ const tools: Tool[] = [
     description:
       "Turn any website into an Android APK with your custom logo & in-app browser. Need Push Notifications (₹4,999) or Play Store publishing (₹9,999)? Contact our team.",
     icon: Smartphone,
-    price: "Paid (starts 49)",
+    price: "Free (Custom ₹99)",
     category: "automation",
     internal: true,
     status: "new",
@@ -122,7 +122,7 @@ export default function Automation() {
     <Layout>
       <Seo
         title={"Automation Tools — Website to App Converter & AI Tools | GrowHaz"}
-        description={"Convert any website into an Android APK or iOS app from ₹49, run forensic file scans, and use AI automation tools built by GrowHaz."}
+        description={"Convert any website into an Android APK for free (custom branding from ₹99), run forensic file scans, and use AI automation tools built by GrowHaz."}
         path="/automation"
       />
       {/* Hero Section – mobile-first padding & text sizing */}
