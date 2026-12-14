@@ -1,4 +1,4 @@
-"""Deterministic normalization, SHA-256 hashing, chunking, shingles, and Merkle tree builder."""
+"""Deterministic normalization, domain-separated SHA-256 Merkle tree, proofs, and shingles."""
 
 from __future__ import annotations
 
@@ -14,6 +14,26 @@ def sha256_bytes(data: bytes) -> str:
 
 def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _leaf_digest_bytes(chunk_bytes: bytes) -> bytes:
+    """Domain-separated leaf digest matching GrowhazTrustRegistry.sol and TS merkle.ts: sha256(0x00 || chunk)."""
+    return hashlib.sha256(b"\x00" + chunk_bytes).digest()
+
+
+def _parent_digest_bytes(left: bytes, right: bytes) -> bytes:
+    """Domain-separated internal node digest matching computeMerkleRoot(): sha256(0x01 || left || right)."""
+    return hashlib.sha256(b"\x01" + left + right).digest()
+
+
+def _normalize_hex32(value: str) -> bytes:
+    clean = value.strip().lower()
+    if clean.startswith("0x"):
+        clean = clean[2:]
+    raw = bytes.fromhex(clean)
+    if len(raw) != 32:
+        raise ValueError(f"Expected 32-byte hex digest, got {len(raw)} bytes")
+    return raw
 
 
 def normalize_for_merkle(text: str) -> str:
@@ -65,26 +85,29 @@ def build_merkle_tree(
     file_bytes: bytes | None = None,
     chunk_size: int = 100,
 ) -> dict[str, Any]:
-    """Run the full deterministic normalization + chunking + Merkle root pipeline."""
+    """Run deterministic normalization, chunking, and domain-separated SHA-256 Merkle root + levels."""
     normalized = normalize_for_merkle(raw_text)
     tokens = tokenize(normalized)
     chunks = create_chunks(tokens, chunk_size=chunk_size)
-    chunk_hashes = [{"index": idx, "hash": sha256_text(ch)} for idx, ch in enumerate(chunks)]
+
+    leaf_bytes_list = [_leaf_digest_bytes(ch.encode("utf-8")) for ch in chunks]
+    leaves_hex = ["0x" + lb.hex() for lb in leaf_bytes_list]
+    chunk_hashes = [{"index": idx, "hash": lb.hex()} for idx, lb in enumerate(leaf_bytes_list)]
 
     root = ""
-    levels: list[list[str]] = []
-    if chunk_hashes:
-        current = [c["hash"] for c in chunk_hashes]
-        levels.append(current)
+    levels_hex: list[list[str]] = []
+    if leaf_bytes_list:
+        current = list(leaf_bytes_list)
+        levels_hex.append(["0x" + b.hex() for b in current])
         while len(current) > 1:
-            next_level: list[str] = []
+            next_level: list[bytes] = []
             for i in range(0, len(current), 2):
                 left = current[i]
                 right = current[i + 1] if i + 1 < len(current) else left
-                next_level.append(sha256_text(left + right))
-            levels.append(next_level)
+                next_level.append(_parent_digest_bytes(left, right))
+            levels_hex.append(["0x" + b.hex() for b in next_level])
             current = next_level
-        root = current[0]
+        root = current[0].hex()
 
     shingle_k = 2 if len(tokens) < 10 else 3
     shingle_hashes = compute_shingle_hashes(tokens, k=shingle_k)
@@ -94,9 +117,48 @@ def build_merkle_tree(
         "normalized_text": normalized,
         "content_hash": sha256_text(normalized) if normalized else "",
         "merkle_root": root,
+        "leaves": leaves_hex,
+        "levels": levels_hex,
         "chunk_hashes": chunk_hashes,
         "shingle_hashes": shingle_hashes,
         "total_tokens": len(tokens),
         "total_chunks": len(chunks),
-        "levels": levels,
     }
+
+
+def get_merkle_proof(tree: dict[str, Any], leaf_index: int) -> list[str]:
+    """Return bottom-up sibling 0x-hex hashes matching GrowhazTrustRegistry.sol verifyMerkleProof()."""
+    levels: list[list[str]] = tree.get("levels") or []
+    if not levels or leaf_index < 0 or leaf_index >= len(levels[0]):
+        return []
+    proof: list[str] = []
+    idx = leaf_index
+    for level in levels[:-1]:
+        sibling_idx = idx - 1 if (idx % 2 == 1) else idx + 1
+        sibling = level[sibling_idx] if sibling_idx < len(level) else level[idx]
+        proof.append(sibling)
+        idx //= 2
+    return proof
+
+
+def verify_merkle_proof_local(
+    leaf_hex: str,
+    proof: list[str],
+    leaf_index: int,
+    root_hex: str,
+) -> bool:
+    """Verify a leaf Merkle proof locally with identical domain-separated rules to Solidity V2."""
+    try:
+        current = _normalize_hex32(leaf_hex)
+        expected_root = _normalize_hex32(root_hex)
+        idx = int(leaf_index)
+        for sibling_hex in proof:
+            sibling = _normalize_hex32(sibling_hex)
+            if idx % 2 == 1:
+                current = _parent_digest_bytes(sibling, current)
+            else:
+                current = _parent_digest_bytes(current, sibling)
+            idx //= 2
+        return current == expected_root and idx == 0
+    except Exception:
+        return False

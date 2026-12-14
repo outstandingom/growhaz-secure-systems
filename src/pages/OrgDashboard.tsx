@@ -86,8 +86,27 @@ export default function OrgDashboard() {
   const [recipientName, setRecipientName] = useState("");
   const [certCode, setCertCode] = useState("");
   const [verifiedBy, setVerifiedBy] = useState("");
+  const [completedBy, setCompletedBy] = useState("");
+  const [storageTier, setStorageTier] = useState<"hash_only" | "onchain_storage">("hash_only");
   const [issuingCert, setIssuingCert] = useState(false);
   const [issuedCertResult, setIssuedCertResult] = useState<any>(null);
+
+  // Bulk issuance state (up to 2,000 certs via CSV)
+  const [bulkCsvText, setBulkCsvText] = useState(
+    "document_name,recipient_name,certificate_code,issued_by,completed_by\nFull Stack Certificate,Om Uikey,GHZ-DEMO-001,Exam Controller,Registrar"
+  );
+  const [bulkTier, setBulkTier] = useState<"hash_only" | "onchain_storage">("hash_only");
+  const [issuingBulk, setIssuingBulk] = useState(false);
+  const [bulkOutput, setBulkOutput] = useState<any>(null);
+
+  // Process lifecycle step state (issued, approved, completed, bought, delivered)
+  const [stepTrackingId, setStepTrackingId] = useState("");
+  const [stepStage, setStepStage] = useState("Approved");
+  const [stepActorName, setStepActorName] = useState("");
+  const [stepActorRole, setStepActorRole] = useState("Approver");
+  const [stepNotes, setStepNotes] = useState("");
+  const [addingStep, setAddingStep] = useState(false);
+  const [stepResult, setStepResult] = useState<any>(null);
 
   // Registered documents search & revocation
   const [docSearch, setDocSearch] = useState("");
@@ -221,6 +240,8 @@ export default function OrgDashboard() {
           recipientName: recipientName.trim(),
           certificateCode: certCode.trim(),
           verifiedBy: verifiedBy.trim() || org.org_name,
+          completedBy: completedBy.trim() || verifiedBy.trim() || org.org_name,
+          storageTier,
         },
       });
       if (error || !data?.success) {
@@ -231,11 +252,99 @@ export default function OrgDashboard() {
       setDocName("");
       setRecipientName("");
       setCertCode("");
+      setCompletedBy("");
       await loadDashboard();
     } catch (err: any) {
       toast.error(err?.message || "Certificate issuance failed");
     } finally {
       setIssuingCert(false);
+    }
+  };
+
+  const handleBulkCsvIssue = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!org) return;
+    const lines = bulkCsvText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length < 2) return toast.error("Add a header row and at least 1 certificate row");
+    const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
+    const items = lines.slice(1).map((line) => {
+      const cells = line.split(",").map((c) => c.trim().replace(/^"|"$/g, ""));
+      const get = (key: string) => {
+        const idx = headers.indexOf(key);
+        return idx >= 0 ? cells[idx] || "" : "";
+      };
+      return {
+        documentName: get("document_name") || get("title"),
+        recipientName: get("recipient_name") || get("recipient"),
+        certificateCode: get("certificate_code") || get("tracking_id"),
+        issuedBy: get("issued_by") || org.org_name,
+        completedBy: get("completed_by") || org.org_name,
+      };
+    });
+    if (items.length > 2000) return toast.error("Maximum 2,000 certificates allowed per batch");
+
+    setIssuingBulk(true);
+    setBulkOutput(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("org-trust-api", {
+        body: {
+          action: "bulk_issue_certificates",
+          orgId: org.id,
+          storageTier: bulkTier,
+          items,
+        },
+      });
+      if (error || !data?.success) {
+        throw new Error(data?.error || error?.message || "Bulk issuance failed");
+      }
+      setBulkOutput(data);
+      toast.success(
+        data.batchId
+          ? `Bulk batch ${data.batchId} queued (${data.total} certificates)`
+          : `Issued ${data.processed} certificates`
+      );
+      await loadDashboard();
+    } catch (err: any) {
+      toast.error(err?.message || "Bulk issuance failed");
+    } finally {
+      setIssuingBulk(false);
+    }
+  };
+
+  const handleAddProcessStep = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!org || !stepTrackingId.trim() || !stepStage.trim()) {
+      return toast.error("Tracking ID / Document ID and Stage are required");
+    }
+    setAddingStep(true);
+    setStepResult(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("org-trust-api", {
+        body: {
+          action: "add_process_step",
+          orgId: org.id,
+          trackingId: stepTrackingId.trim(),
+          stage: stepStage.trim(),
+          actorName: stepActorName.trim() || org.org_name,
+          actorRole: stepActorRole.trim() || "Operator",
+          notes: stepNotes.trim(),
+          status: "completed",
+        },
+      });
+      if (error || !data?.success) {
+        throw new Error(data?.error || error?.message || "Failed to add process step");
+      }
+      setStepResult(data);
+      toast.success(`Process step "${stepStage}" recorded!`);
+      setStepNotes("");
+      await loadDashboard();
+    } catch (err: any) {
+      toast.error(err?.message || "Could not add process step");
+    } finally {
+      setAddingStep(false);
     }
   };
 
@@ -330,11 +439,21 @@ export default function OrgDashboard() {
 
   const supabaseProjectUrl =
     import.meta.env.VITE_SUPABASE_URL || "https://hkigsjwppfbtkuqhaxsp.supabase.co";
-  const activeOrgRate = org?.price_per_document ?? 59;
-  const apiSnippet = `curl -X POST "${supabaseProjectUrl}/functions/v1/org-trust-api" \\
+  const renderBackendUrl =
+    import.meta.env.VITE_BLOCKCHAIN_BACKEND_URL || "https://growhaz-blockchain-backend.onrender.com";
+  const activeOrgRate = org?.price_per_document ?? 99;
+  const apiSnippet = `curl -X POST "${renderBackendUrl}/api/v1/certificates/issue" \\
   -H "Content-Type: application/json" \\
   -H "X-API-Key: ${rotatedKey || "gh_org_YOUR_API_KEY"}" \\
-  -d '{"action":"issue_certificate","documentName":"Course Completion Certificate","recipientName":"Om Uikey","certificateCode":"CERT-2026-001","verifiedBy":"${org?.org_name || "Institute"}"}'`;
+  -d '{"documentName":"Course Completion Certificate","recipientName":"Om Uikey","issuedBy":"Exam Controller","completedBy":"Registrar","storageTier":"hash_only"}'`;
+
+  const bulkApiSnippet = `curl -X POST "${renderBackendUrl}/api/v1/certificates/bulk-issue" \\
+  -H "Content-Type: application/json" \\
+  -H "X-API-Key: ${rotatedKey || "gh_org_YOUR_API_KEY"}" \\
+  -d '{"storageTier":"hash_only","items":[{"documentName":"B.Tech Degree","recipientName":"Student 1","issuedBy":"Registrar"}]}'`;
+
+  const qrApiSnippet = `# Direct PNG/SVG QR Code URL for your certificate template:
+${renderBackendUrl}/api/v1/certificates/GHZ-20261214-A1B2C3D4/qr?format=png`;
 
   const uploadApiSnippet = `curl -X POST "${supabaseProjectUrl}/functions/v1/submit-document-job" \\
   -H "X-API-Key: ${rotatedKey || "gh_org_YOUR_API_KEY"}" \\
@@ -457,9 +576,11 @@ export default function OrgDashboard() {
           <Tabs defaultValue="issue" className="space-y-4">
             <TabsList className="w-full h-auto grid grid-cols-2 sm:flex sm:flex-wrap justify-start gap-1.5 p-1.5 bg-muted/60 rounded-xl">
               <TabsTrigger value="issue">Issue Documents</TabsTrigger>
-              <TabsTrigger value="registered">Registered Documents ({documents.length})</TabsTrigger>
-              <TabsTrigger value="verified">Verification Logs ({verificationLogs.length})</TabsTrigger>
-              <TabsTrigger value="api">API Keys &amp; Usage</TabsTrigger>
+              <TabsTrigger value="bulk">Bulk (Up to 2,000)</TabsTrigger>
+              <TabsTrigger value="process">Process Steps</TabsTrigger>
+              <TabsTrigger value="registered">Registered ({documents.length})</TabsTrigger>
+              <TabsTrigger value="verified">Logs ({verificationLogs.length})</TabsTrigger>
+              <TabsTrigger value="api">API Keys &amp; Render</TabsTrigger>
             </TabsList>
 
             {/* Tab 1: Issue Documents */}
@@ -579,26 +700,65 @@ export default function OrgDashboard() {
                         <option value="Compliance">Company Compliance Record</option>
                       </select>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <Input
                         placeholder="Student / Recipient Name"
                         value={recipientName}
                         onChange={(e) => setRecipientName(e.target.value)}
                       />
                       <Input
-                        placeholder="Roll / Certificate ID"
+                        placeholder="Custom Unique ID (optional)"
                         value={certCode}
                         onChange={(e) => setCertCode(e.target.value)}
                       />
                       <Input
-                        placeholder="Authorized Signatory"
+                        placeholder="Issued By (Authorizer)"
                         value={verifiedBy}
                         onChange={(e) => setVerifiedBy(e.target.value)}
                       />
+                      <Input
+                        placeholder="Completed By"
+                        value={completedBy}
+                        onChange={(e) => setCompletedBy(e.target.value)}
+                      />
                     </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setStorageTier("hash_only")}
+                        className={`p-3 rounded-lg border text-left transition ${
+                          storageTier === "hash_only"
+                            ? "border-primary bg-primary/10"
+                            : "border-border hover:border-primary/40"
+                        }`}
+                      >
+                        <div className="font-semibold">₹99 + GST — Hash + Basic Process</div>
+                        <div className="text-muted-foreground mt-0.5">
+                          Arbitrum hash anchor, QR &amp; timestamps (original stays on your server)
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStorageTier("onchain_storage")}
+                        className={`p-3 rounded-lg border text-left transition ${
+                          storageTier === "onchain_storage"
+                            ? "border-primary bg-primary/10"
+                            : "border-border hover:border-primary/40"
+                        }`}
+                      >
+                        <div className="font-semibold">₹299 + GST — ArDrive + Full Process</div>
+                        <div className="text-muted-foreground mt-0.5">
+                          Permanent ArDrive storage + Arbitrum block &amp; full audit trail
+                        </div>
+                      </button>
+                    </div>
+
                     <Button type="submit" disabled={issuingCert} className="w-full">
                       {issuingCert ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <QrCode className="w-4 h-4 mr-2" />}
-                      {issuingCert ? "Anchoring..." : `Issue Certificate & QR (${activeOrgRate} Coins)`}
+                      {issuingCert
+                        ? "Anchoring..."
+                        : `Issue Certificate & QR (${storageTier === "onchain_storage" ? 299 : 99} Coins + GST)`}
                     </Button>
                   </form>
 
@@ -631,6 +791,139 @@ export default function OrgDashboard() {
                           )}
                         </div>
                       </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Tab 1b: Bulk Issue up to 2,000 Certificates */}
+            <TabsContent value="bulk">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <QrCode className="w-5 h-5 text-primary" />
+                    Bulk Certificate Issuance (100 – 2,000 Certificates)
+                  </CardTitle>
+                  <CardDescription>
+                    Paste CSV rows (or use the Bulk API endpoint) to generate unique tracking IDs, QR codes, and Arbitrum One anchors.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <form onSubmit={handleBulkCsvIssue} className="space-y-4">
+                    <div className="flex flex-wrap gap-2 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setBulkTier("hash_only")}
+                        className={`px-3 py-2 rounded-lg border ${
+                          bulkTier === "hash_only" ? "border-primary bg-primary/10 font-semibold" : "border-border"
+                        }`}
+                      >
+                        Hash + Basic Process (₹99 + GST / cert)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setBulkTier("onchain_storage")}
+                        className={`px-3 py-2 rounded-lg border ${
+                          bulkTier === "onchain_storage" ? "border-primary bg-primary/10 font-semibold" : "border-border"
+                        }`}
+                      >
+                        ArDrive Storage + Full Process (₹299 + GST / cert)
+                      </button>
+                    </div>
+                    <textarea
+                      rows={6}
+                      value={bulkCsvText}
+                      onChange={(e) => setBulkCsvText(e.target.value)}
+                      className="w-full rounded-md border border-input bg-background p-3 font-mono text-xs"
+                    />
+                    <Button type="submit" disabled={issuingBulk}>
+                      {issuingBulk ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />}
+                      {issuingBulk ? "Dispatching Batch..." : "Issue Batch with Unique IDs & QR"}
+                    </Button>
+                  </form>
+
+                  {bulkOutput && (
+                    <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs space-y-2">
+                      <div className="font-semibold text-emerald-400">
+                        {bulkOutput.batchId
+                          ? `Batch Queued: ${bulkOutput.batchId} (${bulkOutput.total} certificates)`
+                          : `Issued ${bulkOutput.processed} certificates`}
+                      </div>
+                      {Array.isArray(bulkOutput.results) && bulkOutput.results.slice(0, 10).map((r: any, idx: number) => (
+                        <div key={idx} className="flex items-center justify-between gap-2 border-b border-border/50 pb-1">
+                          <code className="font-mono">{r.trackingId}</code>
+                          <Link to={`/verify/${encodeURIComponent(r.trackingId)}`} className="text-primary hover:underline">
+                            Verify Link
+                          </Link>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Tab 1c: Process Lifecycle Tracker */}
+            <TabsContent value="process">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <ShieldCheck className="w-5 h-5 text-primary" />
+                    Record Process Lifecycle Step (Issued / Approved / Bought / Delivered)
+                  </CardTitle>
+                  <CardDescription>
+                    Append an auditable actor + timestamp milestone to any existing certificate or workflow on Arbitrum One.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <form onSubmit={handleAddProcessStep} className="space-y-3 max-w-2xl">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <Input
+                        placeholder="Certificate / Tracking ID or UUID *"
+                        value={stepTrackingId}
+                        onChange={(e) => setStepTrackingId(e.target.value)}
+                        required
+                      />
+                      <select
+                        value={stepStage}
+                        onChange={(e) => setStepStage(e.target.value)}
+                        className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+                      >
+                        <option value="Issued">Issued</option>
+                        <option value="Approved">Approved</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Bought / Procured">Bought / Procured</option>
+                        <option value="Delivered">Delivered</option>
+                        <option value="Quality Verified">Quality Verified</option>
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <Input
+                        placeholder="Actor Name (e.g. Dr. Mehta)"
+                        value={stepActorName}
+                        onChange={(e) => setStepActorName(e.target.value)}
+                      />
+                      <Input
+                        placeholder="Actor Role (e.g. Approver / Logistics / Buyer)"
+                        value={stepActorRole}
+                        onChange={(e) => setStepActorRole(e.target.value)}
+                      />
+                    </div>
+                    <Input
+                      placeholder="Notes / Batch Reference"
+                      value={stepNotes}
+                      onChange={(e) => setStepNotes(e.target.value)}
+                    />
+                    <Button type="submit" disabled={addingStep}>
+                      {addingStep ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                      {addingStep ? "Recording Step..." : "Record Process Step"}
+                    </Button>
+                  </form>
+
+                  {stepResult && (
+                    <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs">
+                      Step recorded on ledger{stepResult.txHash ? ` • Arbitrum Tx: ${stepResult.txHash}` : ""}.
                     </div>
                   )}
                 </CardContent>
@@ -863,6 +1156,26 @@ export default function OrgDashboard() {
                     </div>
                     <pre className="text-[11px] overflow-x-auto p-3 rounded-lg bg-black/60 text-emerald-300 border border-border">
                       {apiSnippet}
+                    </pre>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="text-xs font-semibold flex items-center gap-1.5">
+                      <Terminal className="w-3.5 h-3.5 text-primary" />
+                      Bulk Issuance API (Up to 2,000 Certificates / Batch)
+                    </div>
+                    <pre className="text-[11px] overflow-x-auto p-3 rounded-lg bg-black/60 text-emerald-300 border border-border">
+                      {bulkApiSnippet}
+                    </pre>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="text-xs font-semibold flex items-center gap-1.5">
+                      <QrCode className="w-3.5 h-3.5 text-primary" />
+                      Direct QR Code Image Endpoint (Embed in PDFs / Websites)
+                    </div>
+                    <pre className="text-[11px] overflow-x-auto p-3 rounded-lg bg-black/60 text-emerald-300 border border-border">
+                      {qrApiSnippet}
                     </pre>
                   </div>
 

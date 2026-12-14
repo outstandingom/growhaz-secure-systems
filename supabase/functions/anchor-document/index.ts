@@ -3,6 +3,7 @@
 // Returns transaction hash + block hash so anyone can independently verify the record.
 import { ethers } from "npm:ethers@6.13.4";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+import { anchorDocumentV2, TRUST_V2_ABI } from "../shared/trustV2.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,16 +13,13 @@ const corsHeaders = {
 
 const LEGACY_REGISTRY_ADDRESS = "0x358AA13c52544ECCEF6B0ADD0f801012ADAD5eE3";
 const TRUST_REGISTRY_ADDRESS = Deno.env.get("TRUST_REGISTRY_ADDRESS") || "";
+const KMS_ENCRYPTION_KEY = Deno.env.get("KMS_ENCRYPTION_KEY") || "";
 const REGISTRY_ADDRESS = TRUST_REGISTRY_ADDRESS || LEGACY_REGISTRY_ADDRESS;
 const NETWORK = Deno.env.get("CHAIN_NETWORK") || "arbitrumOne";
 const EXPLORER =
   Deno.env.get("CHAIN_EXPLORER_URL") ||
   (NETWORK === "arbitrumOne" ? "https://arbiscan.io" : "https://sepolia.etherscan.io");
 export const ANCHOR_PRICE_COINS = Number(Deno.env.get("ANCHOR_PRICE_COINS") || "99");
-
-const TRUST_ABI = [
-  "function anchorDocument(string _docId, string _orgId, string _merkleRoot, string _fileHash, string _contentHash, string _ipfsCid, uint256 _totalChunks, uint256 _totalTokens, string _docType) public",
-];
 
 const ABI = [
   "function registerDocument(string _docId, string _merkleRoot, string _fileHash, string _contentIpfsCid, string _metadataIpfsCid, uint256 _totalChunks, string _docType) public",
@@ -140,27 +138,50 @@ Deno.serve(async (req) => {
       (doc.extracted_data as Record<string, unknown> | null)?.["totalTokens"] ?? 0
     );
 
-    const tx = TRUST_REGISTRY_ADDRESS
-      ? await new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_ABI, wallet).anchorDocument(
-          docKey,
-          doc.org_id || "platform",
-          merkleRoot,
-          doc.file_hash,
-          doc.content_hash,
-          doc.ipfs_cid || "",
-          isNaN(totalChunks) ? 0 : totalChunks,
-          isNaN(totalTokens) ? 0 : totalTokens,
-          doc.document_type || "document"
-        )
-      : await new ethers.Contract(LEGACY_REGISTRY_ADDRESS, ABI, wallet).registerDocument(
-          docKey,
-          merkleRoot,
-          doc.file_hash,
-          doc.ipfs_cid || "",
-          doc.content_hash,
-          isNaN(totalChunks) ? 0 : totalChunks,
-          doc.document_type || "document"
-        );
+    let tx: any;
+    let issuerKeyId = "";
+    let issuerEcdsaAddr = "";
+    let issuerSig = "";
+    let pqcAlgorithm = "";
+    let pqcSigB64 = "";
+    let pqcSigHash = "";
+
+    if (TRUST_REGISTRY_ADDRESS) {
+      const v2Res = await anchorDocumentV2({
+        adminClient: admin,
+        contract: new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_V2_ABI, wallet),
+        provider,
+        contractAddress: TRUST_REGISTRY_ADDRESS,
+        kmsSecret: KMS_ENCRYPTION_KEY,
+        docId: docKey,
+        orgId: doc.org_id || "platform",
+        actorUserId: userId,
+        merkleRoot,
+        fileHash: doc.file_hash,
+        contentHash: doc.content_hash,
+        storageRef: doc.ipfs_cid || "",
+        totalChunks: isNaN(totalChunks) ? 0 : totalChunks,
+        totalTokens: isNaN(totalTokens) ? 0 : totalTokens,
+        docType: doc.document_type || "document",
+      });
+      tx = v2Res.tx;
+      issuerKeyId = v2Res.keyIdLabel;
+      issuerEcdsaAddr = v2Res.signerAddress;
+      issuerSig = v2Res.ecdsaSignature;
+      pqcAlgorithm = v2Res.pqcAlgorithm;
+      pqcSigB64 = v2Res.pqcSignatureB64;
+      pqcSigHash = v2Res.pqcSignatureHash;
+    } else {
+      tx = await new ethers.Contract(LEGACY_REGISTRY_ADDRESS, ABI, wallet).registerDocument(
+        docKey,
+        merkleRoot,
+        doc.file_hash,
+        doc.ipfs_cid || "",
+        doc.content_hash,
+        isNaN(totalChunks) ? 0 : totalChunks,
+        doc.document_type || "document"
+      );
+    }
     const receipt = await tx.wait();
 
     const blockHash = receipt?.blockHash ?? null;
@@ -171,7 +192,15 @@ Deno.serve(async (req) => {
       .from("verified_documents")
       .update({
         anchor_status: "anchored",
-        status: "verified",
+        status: "anchored",
+        document_state: "blockchain_anchored",
+        issuer_user_id: userId,
+        issuer_key_id: issuerKeyId,
+        issuer_ecdsa_address: issuerEcdsaAddr,
+        issuer_signature: issuerSig,
+        pqc_algorithm: pqcAlgorithm,
+        pqc_signature_b64: pqcSigB64,
+        pqc_signature_hash: pqcSigHash,
         chain_tx_hash: tx.hash,
         blockchain_tx: tx.hash,
         chain_block_hash: blockHash,

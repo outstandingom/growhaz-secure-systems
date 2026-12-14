@@ -185,15 +185,17 @@ Deno.serve(async (req) => {
       throw new Error(`Job insert failed: ${jobErr.message}`);
     }
 
-    const githubToken = Deno.env.get("GITHUB_TOKEN");
+    const githubToken =
+      Deno.env.get("GITHUB_TOKEN_PAT") || Deno.env.get("GITHUB_TOKEN");
     const githubRepo =
+      Deno.env.get("GITHUB_REPO2") ||
       Deno.env.get("GITHUB_REPO1") ||
       Deno.env.get("GITHUB_REPO") ||
       "outstandingom/growhaz-secure-systems";
     const githubRef = Deno.env.get("GITHUB_REF") || "main";
 
     if (!githubToken) {
-      throw new Error("GITHUB_TOKEN not configured on server");
+      throw new Error("GITHUB_TOKEN_PAT (or GITHUB_TOKEN) not configured on server");
     }
 
     const ghUrl = `https://api.github.com/repos/${githubRepo}/actions/workflows/document-verification.yml/dispatches`;

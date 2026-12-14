@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS public.trust_organizations (
     api_key_hash TEXT NOT NULL,
     api_key_prefix TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'pending_review'
-        CHECK (status IN ('pending_review', 'verified', 'suspended')),
+        CHECK (status IN ('pending_review', 'verified', 'suspended', 'rejected')),
     onchain_profile_tx TEXT DEFAULT '',
     onchain_profile_block BIGINT,
     onchain_explorer_url TEXT DEFAULT '',
@@ -42,9 +42,7 @@ CREATE POLICY "Users can view own trust organizations"
     USING (auth.uid() = user_id);
 
 DROP POLICY IF EXISTS "Users can insert own trust organizations" ON public.trust_organizations;
-CREATE POLICY "Users can insert own trust organizations"
-    ON public.trust_organizations FOR INSERT
-    WITH CHECK (auth.uid() = user_id);
+REVOKE INSERT, UPDATE, DELETE ON public.trust_organizations FROM authenticated, anon;
 
 -- ============================================================================
 -- 2. Safely extend existing `verified_documents` table

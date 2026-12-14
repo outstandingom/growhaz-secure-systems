@@ -57,6 +57,7 @@ jobs:
           CHAIN_NETWORK: ${{ vars.CHAIN_NETWORK || 'arbitrumOne' }}
           CHAIN_EXPLORER_URL: ${{ vars.CHAIN_EXPLORER_URL || 'https://arbiscan.io' }}
           PINATA_JWT: ${{ secrets.PINATA_JWT }}
+          KMS_ENCRYPTION_KEY: ${{ secrets.KMS_ENCRYPTION_KEY }}
           REQUIRE_ONCHAIN: ${{ vars.REQUIRE_ONCHAIN || 'true' }}
         run: |
           python -m backend.doc_engine.worker --job-id "${{ github.event.inputs.job_id }}"

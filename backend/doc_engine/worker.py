@@ -103,7 +103,11 @@ def _process_issue(db: SupabaseRest, job: dict[str, Any], file_bytes: bytes) -> 
         total_chunks=merkle["total_chunks"],
         total_tokens=merkle["total_tokens"],
         doc_type=doc_type,
+        actor_user_id=job.get("user_id") or "",
+        db=db,
     )
+    if (os.getenv("REQUIRE_ONCHAIN") or "").lower() == "true" and chain_res["onchain_status"] != "anchored":
+        raise RuntimeError(f"On-chain anchoring failed with status={chain_res['onchain_status']}")
 
     extracted_data: dict[str, Any] = {
         **(critical_fields.get("named_fields") or {}),
@@ -115,6 +119,7 @@ def _process_issue(db: SupabaseRest, job: dict[str, Any], file_bytes: bytes) -> 
     }
 
     anchor_status = "anchored" if chain_res["onchain_status"] == "anchored" else "pending"
+    doc_state = "blockchain_anchored" if anchor_status == "anchored" else "submitted"
     doc_payload = {
         "user_id": job["user_id"],
         "org_id": job.get("org_id"),
@@ -126,23 +131,26 @@ def _process_issue(db: SupabaseRest, job: dict[str, Any], file_bytes: bytes) -> 
         "normalized_text": merkle["normalized_text"],
         "critical_fields": critical_fields,
         "chunk_hashes": merkle["chunk_hashes"],
-        "verification_score": 100.0,
+        "verification_score": None,
         "score_breakdown": {
-            "overall_score": 100.0,
-            "match_tier": "EXACT_CRYPTOGRAPHIC_MATCH",
-            "file_hash_match": True,
-            "content_hash_match": True,
-            "merkle_root_match": True,
-            "critical_fields_match": True,
+            "issuance_mode": "server_side_anchor",
+            "file_hash_recorded": True,
+            "content_hash_recorded": True,
+            "merkle_root_recorded": True,
         },
         "storage_path": job["storage_path"],
         "extracted_data": extracted_data,
         "knowledge_graph": {"nodes": list(extracted_data.keys()), "edges": []},
         "ai_validation": {
-            "status": "authentic",
-            "explanation": "Server-extracted, Merkle-hashed, and anchored via platform relayer.",
+            "status": anchor_status if anchor_status == "anchored" else "submitted",
+            "explanation": "Server-extracted, Merkle-hashed, and anchored; independent verification occurs on lookup.",
         },
-        "status": "authentic",
+        "status": anchor_status if anchor_status == "anchored" else "pending",
+        "document_state": doc_state,
+        "issuer_user_id": job.get("user_id"),
+        "issuer_key_id": chain_res.get("key_id_label") or "",
+        "issuer_ecdsa_address": chain_res.get("signer_address") or "",
+        "issuer_signature": chain_res.get("ecdsa_signature") or "",
         "tracking_id": tracking_id,
         "ipfs_cid": pin["cid"] or None,
         "ipfs_url": pin["url"] or None,
@@ -233,9 +241,9 @@ def _process_issue(db: SupabaseRest, job: dict[str, Any], file_bytes: bytes) -> 
         "extracted_data": extracted_data,
         "knowledge_graph": doc_payload["knowledge_graph"],
         "validation": {
-            "status": "authentic",
+            "status": "anchored" if anchor_status == "anchored" else "submitted",
             "explanation": (
-                f"Document extracted on server ({extracted['method']}) and anchored on {chain_res['network']}."
+                f"Document extracted on server ({extracted['method']}) and anchored on {chain_res['network']} (awaiting verification when queried)."
                 if anchor_status == "anchored"
                 else f"Document extracted on server ({extracted['method']}) and saved to ledger."
             ),
@@ -243,9 +251,9 @@ def _process_issue(db: SupabaseRest, job: dict[str, Any], file_bytes: bytes) -> 
         "file_hash": merkle["file_hash"],
         "content_hash": merkle["content_hash"],
         "tracking_id": tracking_id,
-        "verification_score": 100.0,
+        "verification_score": None,
         "score_breakdown": doc_payload["score_breakdown"],
-        "match_tier": "EXACT_CRYPTOGRAPHIC_MATCH",
+        "match_tier": "ISSUED_ANCHORED",
         "chain_tx_hash": chain_res["tx_hash"],
         "chain_block_number": chain_res["block_number"],
         "chain_network": chain_res["network"],
@@ -315,7 +323,7 @@ def _process_verify(db: SupabaseRest, job: dict[str, Any], file_bytes: bytes) ->
     onchain_doc: dict[str, Any] | None = None
     if matched:
         onchain_doc = verify_onchain(
-            doc_id=matched.get("tracking_id") or "",
+            doc_id=matched.get("tracking_id") or matched.get("id") or "",
             merkle_root=matched.get("merkle_root") or "",
             file_hash=matched.get("file_hash") or "",
             content_hash=matched.get("content_hash") or "",
@@ -332,6 +340,35 @@ def _process_verify(db: SupabaseRest, job: dict[str, Any], file_bytes: bytes) ->
         score_breakdown = scored["score_breakdown"]
         word_diffs = scored["word_diffs"]
         match_tier = scored["match_tier"]
+
+        # Enforce live Arbitrum One V2 contract status precedence (never trust DB status alone)
+        if onchain_doc:
+            chain_status = onchain_doc.get("onchain_status")
+            if not onchain_doc.get("reachable", True) or chain_status in ("rpc_unreachable", "unconfigured", "web3_missing"):
+                verdict = "inconclusive"
+                match_tier = "CHAIN_UNREACHABLE"
+                explanation = "Blockchain verification unavailable; cannot confirm authenticity."
+            elif onchain_doc.get("revoked") or matched.get("status") == "revoked":
+                verdict = "revoked"
+                overall_score = 0.0
+                match_tier = "REVOKED_ON_CHAIN"
+                explanation = "Document has been revoked on-chain."
+            elif onchain_doc.get("superseded") or matched.get("document_state") == "superseded":
+                verdict = "superseded"
+                overall_score = 0.0
+                match_tier = "SUPERSEDED_ON_CHAIN"
+                explanation = "Document has been superseded by a newer version."
+            elif chain_status == "PENDING_APPROVAL" or matched.get("document_state") == "pending_approval":
+                verdict = "pending_approval"
+                match_tier = "PENDING_APPROVAL"
+                explanation = "Document is awaiting second-party approver confirmation on-chain."
+            elif onchain_doc.get("exists") and not (
+                onchain_doc.get("org_active") and onchain_doc.get("issuer_key_active")
+            ):
+                verdict = "verification_failed"
+                overall_score = 0.0
+                match_tier = "ISSUER_OR_ORG_INACTIVE"
+                explanation = "Issuing organization or issuer signing key is not active on-chain."
     else:
         verdict = "tampered"
         overall_score = 0.0
@@ -420,7 +457,24 @@ def run_job(job_id: str) -> None:
         raise RuntimeError(f"document_jobs row not found: {job_id}")
     job = rows[0]
 
-    db.update("document_jobs", {"id": f"eq.{job_id}"}, {"status": "processing", "updated_at": _now_iso()})
+    # Idempotency guard: never re-charge or re-anchor an already completed job
+    if job.get("status") == "complete" and job.get("result"):
+        print(f"[worker] job {job_id} already complete; skipping duplicate execution.")
+        return
+
+    attempt_count = int(job.get("attempt_count") or 0) + 1
+    max_attempts = int(job.get("max_attempts") or 3)
+
+    db.update(
+        "document_jobs",
+        {"id": f"eq.{job_id}"},
+        {
+            "status": "processing",
+            "attempt_count": attempt_count,
+            "last_attempt_at": _now_iso(),
+            "updated_at": _now_iso(),
+        },
+    )
 
     try:
         file_bytes = db.download_storage("verified-documents", job["storage_path"])
@@ -461,11 +515,13 @@ def run_job(job_id: str) -> None:
             except Exception as ref_exc:
                 print(f"[worker] coin refund failed for {job_id}: {ref_exc}", file=sys.stderr)
 
+        is_dead_letter = attempt_count >= max_attempts
         db.update(
             "document_jobs",
             {"id": f"eq.{job_id}"},
             {
                 "status": "failed",
+                "dead_lettered": is_dead_letter,
                 "error_message": err_msg,
                 "updated_at": _now_iso(),
             },

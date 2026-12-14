@@ -1,5 +1,5 @@
 import { isReportReady } from "@/lib/reportStatus";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Seo } from "@/components/Seo";
 import { Link } from "react-router-dom";
 import { Layout } from "@/components/layout/Layout";
@@ -19,15 +19,12 @@ import {
   Lock,
   Globe,
   ArrowRight,
-  ArrowLeft,
   Loader2,
   Info,
   LogIn,
   User as UserIcon,
   Phone,
   Coins,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Zap
 } from "lucide-react";
@@ -41,43 +38,45 @@ const scanTiers = [
     comingSoon: false,
     requiresApproval: false,
     tests: [
-      { name: "SQL Injection Testing", desc: "Tests endpoints with time-based, boolean-based, UNION, and stacked SQL injection payloads with confidence scoring" },
-      { name: "XSS Detection", desc: "Cross-Site Scripting detection with reflected, stored, and DOM-based payload variants across all discovered endpoints" },
-      { name: "Authentication Flaws", desc: "Checks weak password acceptance, user enumeration, rate limiting, and broken authentication patterns" },
-      { name: "IDOR Vulnerability", desc: "Tests Insecure Direct Object Reference by accessing other users' profiles, orders, documents & payments" },
-      { name: "CORS Misconfiguration", desc: "Detects dangerous CORS settings allowing arbitrary origins with credentials" },
-      { name: "Sensitive Data Exposure", desc: "Scans for exposed .env, config.json, .git/config, backup.sql and more sensitive files" },
-      { name: "Security Headers Check", desc: "Validates X-Frame-Options, CSP, HSTS, X-Content-Type-Options, X-XSS-Protection, Referrer-Policy" },
-      { name: "SSL/TLS Analysis", desc: "Checks HTTPS enforcement and SSL/TLS certificate configuration" },
-      { name: "CSRF Detection", desc: "Finds missing anti-CSRF tokens and unprotected state-changing endpoints" },
-      { name: "Path Traversal", desc: "Tests for directory traversal and local file inclusion with multiple encoding bypass techniques" },
-      { name: "Open Redirect", desc: "Detects open redirect vulnerabilities that can be used for phishing attacks" },
-      { name: "SSRF Detection", desc: "Tests for Server-Side Request Forgery using out-of-band interaction payloads" },
-      { name: "CVSS v3.1 Scoring", desc: "Industry-standard vulnerability scoring (0-10) based on impact" },
-      { name: "OWASP Top 10 Mapping", desc: "Maps every finding to OWASP categories and CWE identifiers" },
-      { name: "Confidence Scoring", desc: "Each finding is rated Confirmed, Firm, or Tentative to reduce false positives" },
+      "SQL Injection Testing",
+      "XSS Detection",
+      "Authentication Flaws",
+      "IDOR Vulnerability",
+      "CORS Misconfiguration",
+      "Sensitive Data Exposure",
+      "Security Headers Check",
+      "SSL/TLS Analysis",
+      "CSRF Detection",
+      "Path Traversal & Open Redirect",
+      "SSRF Detection",
+      "CVSS v3.1 & OWASP Top 10 Mapping",
     ],
   },
   {
     id: "alpha-g5-pro",
     name: "AlphaG5 Pro",
     price: 4999,
-    description: "Full DAST Engine + JS Crawling",
+    description: "Full DAST + JS Crawling",
     comingSoon: false,
     requiresApproval: false,
     tests: [
-      { name: "All AlphaG5 Tests", desc: "Includes every test from AlphaG5 with enhanced detection" },
-      { name: "Deep JavaScript Crawling", desc: "Uses Playwright to crawl React/Next.js SPAs and discover hidden API routes" },
-      { name: "WAF Detection & Bypass", desc: "Automatically detects WAFs and adapts payloads to bypass them" },
-      { name: "JWT Security Testing", desc: "Tests for weak JWT signing, algorithm confusion, and token manipulation" },
-      { name: "GraphQL Introspection", desc: "Discovers and tests GraphQL endpoints for injection and authorization flaws" },
-      { name: "SSTI Detection", desc: "Server-Side Template Injection testing across Jinja2, Twig, Freemarker, and more" },
-      { name: "XXE Injection", desc: "Tests for XML External Entity attacks with multiple payload variants" },
-      { name: "Mass Assignment", desc: "Detects mass assignment vulnerabilities that allow privilege escalation" },
-      { name: "Prototype Pollution", desc: "Tests for JavaScript prototype pollution in query params and JSON bodies" },
-      { name: "Error Disclosure", desc: "Detects stack traces, debug pages, and verbose error messages leaking internals" },
-      { name: "Evidence Capture", desc: "Stores raw request/response headers and body for every vulnerability" },
-      { name: "Circuit Breaker", desc: "Smart rate limiting that backs off when endpoints are blocked" },
+      "Everything in AlphaG5 (All 12 Core Scans)",
+      "Deep JS / SPA Crawling (Playwright)",
+      "DOM-Based XSS Detection",
+      "Command Injection Testing",
+      "SSTI (Template Injection)",
+      "XXE (XML External Entity)",
+      "Prototype Pollution Testing",
+      "JWT Security Testing",
+      "GraphQL Introspection & Abuse",
+      "Mass Assignment Vulnerability",
+      "Database / RLS Bypass Testing",
+      "Business Logic Flaw Testing",
+      "Race Condition Testing",
+      "Rate Limiting & Brute-Force Check",
+      "File Upload Vulnerability Testing",
+      "WAF Detection & Bypass Analysis",
+      "Error Disclosure & Evidence Capture",
     ],
   },
   {
@@ -88,10 +87,10 @@ const scanTiers = [
     comingSoon: true,
     requiresApproval: true,
     tests: [
-      { name: "All AlphaG5 Pro Tests", desc: "Includes every test from AlphaG5 Pro" },
-      { name: "Full Pen-Test Simulation", desc: "Automated penetration testing workflow" },
-      { name: "Custom Exploit Detection", desc: "Zero-day and custom exploit scanning" },
-      { name: "Detailed Remediation Report", desc: "Step-by-step fix guide with code examples" },
+      "Everything in AlphaG5 Pro",
+      "Full Pen-Test Simulation",
+      "Custom Exploit Detection",
+      "Remediation Report with Code Fixes",
     ],
   },
 ];
@@ -107,31 +106,16 @@ export default function SecurityTools() {
   const [url, setUrl] = useState("");
   const [scannerName, setScannerName] = useState("");
   const [scannerPhone, setScannerPhone] = useState("");
-  const [currentTierIndex, setCurrentTierIndex] = useState(0);
+  const [selectedTierId, setSelectedTierId] = useState<string>("alpha-g5");
   const [isScanning, setIsScanning] = useState(false);
   const [showResult, setShowResult] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [touchStart, setTouchStart] = useState<number | null>(null);
   const [enableJs, setEnableJs] = useState(false);
   const { toast } = useToast();
   const { spendCoins, balance } = useSpendCoins();
 
-  const selectedTier = scanTiers[currentTierIndex];
-
-  const goNext = () => setCurrentTierIndex((i) => Math.min(i + 1, scanTiers.length - 1));
-  const goPrev = () => setCurrentTierIndex((i) => Math.max(i - 1, 0));
-
-  const handleTouchStart = (e: React.TouchEvent) => setTouchStart(e.touches[0].clientX);
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStart === null) return;
-    const diff = touchStart - e.changedTouches[0].clientX;
-    if (Math.abs(diff) > 50) {
-      if (diff > 0) goNext();
-      else goPrev();
-    }
-    setTouchStart(null);
-  };
+  const selectedTier = scanTiers.find((t) => t.id === selectedTierId) ?? scanTiers[0];
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
@@ -352,172 +336,164 @@ export default function SecurityTools() {
               </div>
             </div>
           ) : (
-            <div className="max-w-2xl mx-auto space-y-6">
-              {/* Name and Phone Fields */}
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="scannerName" className="flex items-center gap-2 text-sm">
-                    <UserIcon className="w-4 h-4 text-muted-foreground" />
-                    Your Name <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    id="scannerName"
-                    type="text"
-                    placeholder="Your Name"
-                    value={scannerName}
-                    onChange={(e) => setScannerName(e.target.value)}
-                    className="bg-card border-border"
-                  />
+            <div className="max-w-5xl mx-auto space-y-8">
+              {/* Step 1: Select Scan Tier */}
+              <div className="space-y-4">
+                <div className="text-center">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+                    Step 1 — Select Your Security Test
+                  </span>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="scannerPhone" className="flex items-center gap-2 text-sm">
-                    <Phone className="w-4 h-4 text-muted-foreground" />
-                    Phone Number
-                  </Label>
-                  <Input
-                    id="scannerPhone"
-                    type="tel"
-                    placeholder="+91 9123456789"
-                    value={scannerPhone}
-                    onChange={(e) => setScannerPhone(e.target.value)}
-                    className="bg-card border-border"
-                  />
-                </div>
-              </div>
 
-              {/* Swipeable Tier Selector */}
-              <div className="space-y-3">
-                <Label className="text-sm font-medium">Select Scan Tier — Swipe or use arrows</Label>
-                <div 
-                  className="relative"
-                  onTouchStart={handleTouchStart}
-                  onTouchEnd={handleTouchEnd}
-                >
-                  {/* Left Arrow */}
-                  <button
-                    onClick={goPrev}
-                    disabled={currentTierIndex === 0}
-                    className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 z-10 w-10 h-10 rounded-full bg-card border border-border flex items-center justify-center hover:bg-secondary disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-lg"
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </button>
-
-                  {/* Tier Card */}
-                  <div className="overflow-hidden rounded-2xl border-2 border-primary bg-card transition-all duration-300">
-                    <div className="p-6 relative">
-                      {selectedTier.comingSoon && (
-                        <div className="absolute inset-0 bg-background/70 backdrop-blur-sm z-10 flex flex-col items-center justify-center rounded-2xl">
-                          <Clock className="w-12 h-12 text-primary mb-3 animate-pulse" />
-                          <span className="text-xl font-bold text-foreground">Coming Soon</span>
-                          <p className="text-sm text-muted-foreground mt-1">This tier is under development</p>
-                        </div>
-                      )}
-
-                      <div className="flex items-center justify-between mb-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
+                  {scanTiers.map((tier) => {
+                    const isSelected = tier.id === selectedTier.id;
+                    return (
+                      <button
+                        key={tier.id}
+                        type="button"
+                        disabled={tier.comingSoon}
+                        onClick={() => !tier.comingSoon && setSelectedTierId(tier.id)}
+                        aria-pressed={isSelected}
+                        className={`relative flex flex-col justify-between p-5 rounded-2xl border bg-card text-left transition-all ${
+                          tier.comingSoon
+                            ? "opacity-60 cursor-not-allowed border-border"
+                            : isSelected
+                              ? "border-2 border-primary ring-2 ring-primary/20 shadow-lg"
+                              : "border-border hover:border-primary/50"
+                        }`}
+                      >
                         <div>
-                          <h3 className="text-2xl font-bold">{selectedTier.name}</h3>
-                          <p className="text-sm text-muted-foreground">{selectedTier.description}</p>
-                        </div>
-                        <div className="text-right">
-                          <div className="flex items-center gap-1 text-primary font-bold text-xl">
-                            <Coins className="w-5 h-5" />
-                            {selectedTier.price.toLocaleString()}
-                          </div>
-                          <span className="text-xs text-muted-foreground">coins</span>
-                        </div>
-                      </div>
-
-                      {selectedTier.requiresApproval && (
-                        <Badge variant="secondary" className="mb-4">
-                          <Lock className="w-3 h-3 mr-1" />
-                          Approval Required
-                        </Badge>
-                      )}
-
-                      {/* AlphaG5 JS Option */}
-                      {selectedTier.id === "alpha-g5" && !selectedTier.comingSoon && (
-                        <div className="mb-4 p-3 rounded-lg bg-secondary/50 border border-border">
-                          <Label className="flex items-center gap-2 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={enableJs}
-                              onChange={(e) => setEnableJs(e.target.checked)}
-                              className="rounded border-border text-primary focus:ring-primary"
-                            />
-                            <span className="text-sm font-medium">Enable JavaScript Crawling</span>
-                            <Zap className="w-4 h-4 text-primary ml-1" />
-                          </Label>
-                          <p className="text-xs text-muted-foreground mt-1 ml-6">
-                            Uses Playwright to crawl React/Next.js SPAs and discover hidden API routes
-                          </p>
-                        </div>
-                      )}
-
-                      {/* Test List */}
-                      <div className="space-y-3 mt-4">
-                        <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Tests Performed</h4>
-                        <div className="grid gap-2 max-h-96 overflow-y-auto pr-2">
-                          {selectedTier.tests.map((test) => (
-                            <div key={test.name} className="flex items-start gap-3 p-3 rounded-lg bg-secondary/50">
-                              <CheckCircle2 className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                              <div>
-                                <div className="text-sm font-medium">{test.name}</div>
-                                <div className="text-xs text-muted-foreground">{test.desc}</div>
-                              </div>
+                          <div className="flex items-start justify-between gap-2 mb-3">
+                            <div>
+                              <h3 className="text-lg font-bold">{tier.name}</h3>
+                              <p className="text-xs text-muted-foreground">{tier.description}</p>
                             </div>
-                          ))}
+                            {tier.comingSoon ? (
+                              <Badge variant="secondary" className="shrink-0">
+                                <Clock className="w-3 h-3 mr-1" />
+                                Coming Soon
+                              </Badge>
+                            ) : isSelected ? (
+                              <Badge className="shrink-0">Selected</Badge>
+                            ) : null}
+                          </div>
+
+                          <div className="flex items-baseline gap-1.5 mb-4 pb-3 border-b border-border">
+                            <Coins className="w-4 h-4 text-primary self-center" />
+                            <span className="text-2xl font-bold text-primary">
+                              {tier.price.toLocaleString()}
+                            </span>
+                            <span className="text-xs text-muted-foreground">coins</span>
+                          </div>
+
+                          <ul className="space-y-2">
+                            {tier.tests.map((test) => {
+                              const isBaseSummary = test.startsWith("Everything in ");
+                              return (
+                                <li
+                                  key={test}
+                                  className={`flex items-start gap-2 text-xs ${
+                                    isBaseSummary
+                                      ? "text-foreground font-medium"
+                                      : "text-muted-foreground"
+                                  }`}
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />
+                                  <span>{test}</span>
+                                </li>
+                              );
+                            })}
+                          </ul>
                         </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Right Arrow */}
-                  <button
-                    onClick={goNext}
-                    disabled={currentTierIndex === scanTiers.length - 1}
-                    className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 z-10 w-10 h-10 rounded-full bg-card border border-border flex items-center justify-center hover:bg-secondary disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-lg"
-                  >
-                    <ChevronRight className="w-5 h-5" />
-                  </button>
+                      </button>
+                    );
+                  })}
                 </div>
-
-                {/* Dots Indicator */}
-                <div className="flex items-center justify-center gap-2 mt-3">
-                  {scanTiers.map((tier, i) => (
-                    <button
-                      key={tier.id}
-                      onClick={() => setCurrentTierIndex(i)}
-                      className={`w-2.5 h-2.5 rounded-full transition-all ${
-                        i === currentTierIndex ? "bg-primary w-6" : "bg-muted-foreground/30 hover:bg-muted-foreground/50"
-                      }`}
-                    />
-                  ))}
-                </div>
-
-                {balance && (
-                  <p className="text-sm text-muted-foreground text-center">
-                    Your balance: <span className="font-semibold text-foreground">{balance.balance} coins</span>
-                    {!selectedTier.comingSoon && balance.balance < selectedTier.price && (
-                      <span className="text-destructive ml-2">
-                        (Need {selectedTier.price - balance.balance} more — <Link to="/wallet" className="underline">Buy Coins</Link>)
-                      </span>
-                    )}
-                  </p>
-                )}
               </div>
 
-              {/* URL Input */}
-              <div className="flex flex-col sm:flex-row gap-4 p-2 rounded-2xl bg-card border border-border">
-                <div className="flex-1 flex items-center gap-3 px-4">
-                  <Globe className="w-5 h-5 text-muted-foreground" />
-                  <input
+              {/* Step 2: Enter Website & Run Scan */}
+              <div className="max-w-2xl mx-auto rounded-2xl bg-card border border-border p-5 sm:p-6 space-y-5 text-left">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
+                  <div className="text-sm font-semibold">
+                    Step 2 — Enter Website &amp; Details{" "}
+                    <span className="text-primary">({selectedTier.name})</span>
+                  </div>
+                  {balance && (
+                    <p className="text-xs sm:text-sm text-muted-foreground">
+                      Balance: <span className="font-semibold text-foreground">{balance.balance} coins</span>
+                      {!selectedTier.comingSoon && balance.balance < selectedTier.price && (
+                        <span className="text-destructive ml-2">
+                          (Need {selectedTier.price - balance.balance} more —{" "}
+                          <Link to="/wallet" className="underline">Buy Coins</Link>)
+                        </span>
+                      )}
+                    </p>
+                  )}
+                </div>
+
+                {/* Website URL Input */}
+                <div className="space-y-2">
+                  <Label htmlFor="websiteUrl" className="flex items-center gap-2 text-sm">
+                    <Globe className="w-4 h-4 text-muted-foreground" />
+                    Website URL <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="websiteUrl"
                     type="url"
-                    placeholder="Enter website URL (e.g., https://example.com)"
+                    placeholder="https://example.com"
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
-                    className="flex-1 bg-transparent py-3 text-foreground placeholder:text-muted-foreground focus:outline-none"
+                    className="bg-background border-border"
                   />
                 </div>
+
+                {/* Name and Phone Fields */}
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="scannerName" className="flex items-center gap-2 text-sm">
+                      <UserIcon className="w-4 h-4 text-muted-foreground" />
+                      Your Name <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="scannerName"
+                      type="text"
+                      placeholder="Your Name"
+                      value={scannerName}
+                      onChange={(e) => setScannerName(e.target.value)}
+                      className="bg-background border-border"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="scannerPhone" className="flex items-center gap-2 text-sm">
+                      <Phone className="w-4 h-4 text-muted-foreground" />
+                      Phone Number
+                    </Label>
+                    <Input
+                      id="scannerPhone"
+                      type="tel"
+                      placeholder="+91 9123456789"
+                      value={scannerPhone}
+                      onChange={(e) => setScannerPhone(e.target.value)}
+                      className="bg-background border-border"
+                    />
+                  </div>
+                </div>
+
+                {/* AlphaG5 JS Option */}
+                {selectedTier.id === "alpha-g5" && !selectedTier.comingSoon && (
+                  <Label className="flex items-center gap-2 p-3 rounded-lg bg-secondary/50 border border-border cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={enableJs}
+                      onChange={(e) => setEnableJs(e.target.checked)}
+                      className="rounded border-border text-primary focus:ring-primary"
+                    />
+                    <span className="text-sm font-medium">Enable JavaScript Crawling</span>
+                    <Zap className="w-4 h-4 text-primary ml-1" />
+                  </Label>
+                )}
+
                 <Button
                   variant="hero"
                   size="lg"
@@ -526,7 +502,7 @@ export default function SecurityTools() {
                     isScanning || !url || !scannerName.trim() || selectedTier.comingSoon ||
                     (balance ? balance.balance < selectedTier.price : true)
                   }
-                  className="sm:w-auto"
+                  className="w-full"
                 >
                   {isScanning ? (
                     <>
@@ -579,56 +555,6 @@ export default function SecurityTools() {
           </div>
         </section>
       )}
-
-      {/* What AlphaG5 Tests */}
-      <section className="section-container bg-card/50">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-bold mb-2 text-center">
-            🔐 What Does <span className="gradient-text">AlphaG5</span> Test?
-          </h2>
-          <p className="text-muted-foreground text-center mb-8">
-            Powered by our v5.0 Evidence-Driven DAST Engine with 21 detectors, confidence scoring, and false-positive guards:
-          </p>
-          <div className="grid sm:grid-cols-2 gap-4">
-            {scanTiers[0].tests.map((test) => (
-              <div key={test.name} className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
-                <div className="flex items-start gap-3">
-                  <Shield className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                  <div>
-                    <h4 className="font-semibold text-sm">{test.name}</h4>
-                    <p className="text-xs text-muted-foreground mt-1">{test.desc}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* AlphaG5 Pro Features */}
-      <section className="section-container">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-bold mb-2 text-center">
-            🚀 <span className="gradient-text">AlphaG5 Pro</span> Advanced Features
-          </h2>
-          <p className="text-muted-foreground text-center mb-8">
-            For ₹4,999, AlphaG5 Pro includes all AlphaG5 tests plus deep JavaScript crawling and these advanced detectors:
-          </p>
-          <div className="grid sm:grid-cols-2 gap-4">
-            {scanTiers[1].tests.slice(1).map((test) => (
-              <div key={test.name} className="p-4 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
-                <div className="flex items-start gap-3">
-                  <Zap className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                  <div>
-                    <h4 className="font-semibold text-sm">{test.name}</h4>
-                    <p className="text-xs text-muted-foreground mt-1">{test.desc}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* Output */}
       <section className="section-container">

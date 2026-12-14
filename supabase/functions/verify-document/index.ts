@@ -103,8 +103,12 @@ Deno.serve(async (req) => {
                     },
                     validation: {
                       type: "object",
+                      description: "AI logical consistency pre-check only (NOT cryptographic authenticity)",
                       properties: {
-                        status: { type: "string", enum: ["authentic", "valid", "tampered", "suspicious"] },
+                        status: {
+                          type: "string",
+                          enum: ["consistency_pass", "consistency_warning", "tampered", "suspicious"],
+                        },
                         issues: { type: "array", items: { type: "string" } },
                         explanation: { type: "string" },
                       },

@@ -680,15 +680,20 @@ export default function Blockchain() {
           <div className="space-y-1">
             <h2 className="text-lg font-semibold flex items-center gap-2">
               <Building2 className="w-5 h-5 text-primary" />
-              Coaching Institute, College, or Company?
+              Want a Blockchain Verification Layer in Your System?
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground">
-              Contact us to enable your dedicated Organization Dashboard, bulk issuance, and API access for your institution.
+              Companies, colleges &amp; institutes can integrate our Arbitrum One + ArDrive API key to issue 100–2,000 certificates with QR codes and full process tracking.
             </p>
           </div>
-          <Button asChild variant="hero" className="shrink-0">
-            <Link to="/contact">Contact Us</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <Button asChild variant="outline">
+              <Link to="/blockchain-enterprise">Explore Enterprise Layer</Link>
+            </Button>
+            <Button asChild variant="hero">
+              <Link to="/contact">Contact Us</Link>
+            </Button>
+          </div>
         </Card>
         <OnChainRegistryHub defaultTab="search" />
       </section>

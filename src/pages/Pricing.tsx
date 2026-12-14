@@ -330,6 +330,108 @@ export default function Pricing() {
 
       <WhatsAppAutomationShowcase compactPricingOnly />
 
+      {/* Blockchain Verification & Enterprise API */}
+      <section className="section-container">
+        <div className="text-center mb-10">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 mb-4">
+            <Shield className="w-4 h-4 text-primary" />
+            <span className="text-sm font-medium text-primary">Blockchain Verification &amp; API</span>
+          </div>
+          <h2 className="text-2xl md:text-3xl font-bold mb-2">
+            Arbitrum One <span className="gradient-text">Document &amp; Process</span> Layer
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
+            Add blockchain verification into your existing system via API key — choose hash anchoring or permanent ArDrive storage.
+          </p>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-6">
+          {[
+            {
+              name: "Company Registration",
+              price: "₹999",
+              period: "+ GST (one-time)",
+              description: "Register your company & legal certificate on Arbitrum One and unlock your API key & dashboard.",
+              features: [
+                "Organization & legal record anchored on Arbitrum One",
+                "Dedicated Organization Dashboard",
+                "Production X-API-Key for your ERP / LMS",
+                "Bulk issuance up to 2,000 certs per batch",
+              ],
+              popular: false,
+              cta: "Register Company",
+              to: "/contact",
+            },
+            {
+              name: "Hash Verification + Process",
+              price: "₹99",
+              period: "+ GST / doc",
+              description: "Store cryptographic hashes, unique IDs, QR codes & issuer/completer timestamps while files stay on your server.",
+              features: [
+                "SHA-256 + Merkle root on Arbitrum One",
+                "QR code & unique certificate number",
+                "Issued By, Completed By & timestamp trail",
+                "Original file cross-checked on GrowHaz",
+              ],
+              popular: true,
+              cta: "Explore Enterprise API",
+              to: "/blockchain-enterprise",
+            },
+            {
+              name: "On-Chain Storage + Full Process",
+              price: "₹299",
+              period: "+ GST / doc or process",
+              description: "Permanent ArDrive / Arweave document storage plus end-to-end lifecycle audit trail.",
+              features: [
+                "Document stored permanently on ArDrive",
+                "Arbitrum One block number & tx proof",
+                "Full trail: Issued, Approved, Bought, Delivered",
+                "Public verification page & Arbiscan proof",
+              ],
+              popular: false,
+              cta: "Explore Enterprise API",
+              to: "/blockchain-enterprise",
+            },
+          ].map((plan) => (
+            <div
+              key={plan.name}
+              className={`relative p-6 rounded-2xl border flex flex-col justify-between ${
+                plan.popular
+                  ? "bg-gradient-to-b from-primary/10 to-card border-primary"
+                  : "bg-card border-border"
+              }`}
+            >
+              {plan.popular && (
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                  <span className="px-3 py-1 text-xs font-medium rounded-full bg-primary text-primary-foreground">
+                    Popular
+                  </span>
+                </div>
+              )}
+              <div>
+                <h3 className="text-xl font-semibold mb-2">{plan.name}</h3>
+                <div className="mb-4">
+                  <span className="text-3xl font-bold">{plan.price}</span>
+                  <span className="text-muted-foreground text-sm ml-1.5">{plan.period}</span>
+                </div>
+                <p className="text-sm text-muted-foreground mb-6">{plan.description}</p>
+                <ul className="space-y-3 mb-8">
+                  {plan.features.map((feature) => (
+                    <li key={feature} className="flex items-center gap-3 text-sm">
+                      <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0" />
+                      <span className="text-muted-foreground">{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <Button variant={plan.popular ? "hero" : "outline"} className="w-full" asChild>
+                <Link to={plan.to}>{plan.cta}</Link>
+              </Button>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Other Services */}
       <section className="section-container bg-card/50">
         <div className="max-w-2xl mx-auto">

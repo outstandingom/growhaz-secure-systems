@@ -16,8 +16,6 @@ interface BuildRequest {
   splash_color?: string;
   status_bar_color?: string;
   enable_push?: boolean;
-  google_services_json?: string;
-  firebase_service_account_json?: string;
   enable_offline?: boolean;
   offline_message?: string;
   enable_analytics?: boolean;
@@ -53,9 +51,6 @@ serve(async (req: Request) => {
       icon_url,
       splash_color = "#10B981",
       status_bar_color = "#000000",
-      enable_push = false,
-      google_services_json,
-      firebase_service_account_json,
       enable_offline = false,
       offline_message = "You are offline. Please check your connection.",
       enable_analytics = false,
@@ -201,15 +196,15 @@ serve(async (req: Request) => {
       icon_url: safeIconUrl,
       splash_color: splash_color,
       status_bar_color: status_bar_color,
-      enable_push: String(enable_push),
+      enable_push: "false",
       enable_offline: String(enable_offline),
       offline_message: offline_message,
       enable_analytics: String(enable_analytics),
       enable_cookies: String(enable_cookies),
-      enable_admob: String(enable_admob),
-      admob_banner_id: admob_banner_id || "",
-      admob_interstitial_id: admob_interstitial_id || "",
-      build_aab: String(build_aab),
+      enable_admob: "false",
+      admob_banner_id: "",
+      admob_interstitial_id: "",
+      build_aab: "false",
       platform: platform.toLowerCase(),
       proxy_enabled: String(proxy_enabled),
       proxy_type: proxy_type,
