@@ -1,5 +1,5 @@
 import { isReportReady } from "@/lib/reportStatus";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Seo } from "@/components/Seo";
 import { Link } from "react-router-dom";
 import { Layout } from "@/components/layout/Layout";
@@ -19,7 +19,6 @@ import {
   Lock,
   Globe,
   ArrowRight,
-  ArrowLeft,
   Loader2,
   Info,
   LogIn,
@@ -103,11 +102,20 @@ const outputs = [
   { icon: CheckCircle2, text: "Actionable fix suggestions" },
 ];
 
+const navigationSections = [
+  { id: "security-scan", label: "Scanner" },
+  { id: "security-g5-tests", label: "AlphaG5 Tests" },
+  { id: "security-g5-pro-features", label: "AlphaG5 Pro" },
+  { id: "security-output", label: "Output" },
+  { id: "security-audit", label: "Advanced Audit" },
+];
+
 export default function SecurityTools() {
   const [url, setUrl] = useState("");
   const [scannerName, setScannerName] = useState("");
   const [scannerPhone, setScannerPhone] = useState("");
   const [currentTierIndex, setCurrentTierIndex] = useState(0);
+  const [activeSectionIndex, setActiveSectionIndex] = useState(0);
   const [isScanning, setIsScanning] = useState(false);
   const [showResult, setShowResult] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -118,6 +126,40 @@ export default function SecurityTools() {
   const { spendCoins, balance } = useSpendCoins();
 
   const selectedTier = scanTiers[currentTierIndex];
+
+  useEffect(() => {
+    const updateActiveSection = () => {
+      const marker = window.innerHeight * 0.35;
+      let activeIndex = 0;
+
+      navigationSections.forEach((section, index) => {
+        const element = document.getElementById(section.id);
+        if (element && element.getBoundingClientRect().top <= marker) {
+          activeIndex = index;
+        }
+      });
+
+      setActiveSectionIndex(activeIndex);
+    };
+
+    updateActiveSection();
+    window.addEventListener("scroll", updateActiveSection, { passive: true });
+    window.addEventListener("resize", updateActiveSection);
+    return () => {
+      window.removeEventListener("scroll", updateActiveSection);
+      window.removeEventListener("resize", updateActiveSection);
+    };
+  }, []);
+
+  const navigateSections = (direction: -1 | 1) => {
+    const targetIndex = Math.min(
+      Math.max(activeSectionIndex + direction, 0),
+      navigationSections.length - 1
+    );
+    document
+      .getElementById(navigationSections[targetIndex].id)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const goNext = () => setCurrentTierIndex((i) => Math.min(i + 1, scanTiers.length - 1));
   const goPrev = () => setCurrentTierIndex((i) => Math.max(i - 1, 0));
@@ -312,7 +354,7 @@ export default function SecurityTools() {
         path="/security-tools"
       />
       {/* Hero */}
-      <section className="section-container">
+      <section id="security-scan" className="section-container scroll-mt-24">
         <div className="max-w-4xl mx-auto text-center">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 mb-6">
             <Shield className="w-4 h-4 text-primary" />
@@ -581,7 +623,7 @@ export default function SecurityTools() {
       )}
 
       {/* What AlphaG5 Tests */}
-      <section className="section-container bg-card/50">
+      <section id="security-g5-tests" className="section-container scroll-mt-24 bg-card/50">
         <div className="max-w-4xl mx-auto">
           <h2 className="text-2xl md:text-3xl font-bold mb-2 text-center">
             🔐 What Does <span className="gradient-text">AlphaG5</span> Test?
@@ -606,7 +648,7 @@ export default function SecurityTools() {
       </section>
 
       {/* AlphaG5 Pro Features */}
-      <section className="section-container">
+      <section id="security-g5-pro-features" className="section-container scroll-mt-24">
         <div className="max-w-4xl mx-auto">
           <h2 className="text-2xl md:text-3xl font-bold mb-2 text-center">
             🚀 <span className="gradient-text">AlphaG5 Pro</span> Advanced Features
@@ -631,7 +673,7 @@ export default function SecurityTools() {
       </section>
 
       {/* Output */}
-      <section className="section-container">
+      <section id="security-output" className="section-container scroll-mt-24">
         <div className="max-w-3xl mx-auto">
           <h2 className="text-2xl md:text-3xl font-bold mb-6 text-center">
             Output Provided
@@ -648,7 +690,7 @@ export default function SecurityTools() {
       </section>
 
       {/* CTA */}
-      <section className="section-container">
+      <section id="security-audit" className="section-container scroll-mt-24">
         <div className="text-center">
           <h2 className="text-2xl md:text-3xl font-bold mb-4">
             Need a Comprehensive Security Audit?
@@ -665,6 +707,52 @@ export default function SecurityTools() {
           </Button>
         </div>
       </section>
+
+      <nav aria-label="Security tools section navigation" className="pointer-events-none fixed inset-0 z-40">
+        <button
+          type="button"
+          onClick={() => navigateSections(-1)}
+          disabled={activeSectionIndex === 0}
+          aria-label={`Previous section${activeSectionIndex > 0 ? `: ${navigationSections[activeSectionIndex - 1].label}` : ""}`}
+          title={activeSectionIndex > 0 ? `Previous: ${navigationSections[activeSectionIndex - 1].label}` : "First section"}
+          className="pointer-events-auto fixed left-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 text-foreground shadow-lg backdrop-blur transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-30 md:flex md:left-4"
+        >
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => navigateSections(1)}
+          disabled={activeSectionIndex === navigationSections.length - 1}
+          aria-label={`Next section${activeSectionIndex < navigationSections.length - 1 ? `: ${navigationSections[activeSectionIndex + 1].label}` : ""}`}
+          title={activeSectionIndex < navigationSections.length - 1 ? `Next: ${navigationSections[activeSectionIndex + 1].label}` : "Last section"}
+          className="pointer-events-auto fixed right-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 text-foreground shadow-lg backdrop-blur transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-30 md:flex md:right-4"
+        >
+          <ChevronRight className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <div className="pointer-events-auto fixed bottom-24 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-card/95 p-1.5 shadow-lg backdrop-blur md:hidden">
+          <button
+            type="button"
+            onClick={() => navigateSections(-1)}
+            disabled={activeSectionIndex === 0}
+            aria-label={`Previous section${activeSectionIndex > 0 ? `: ${navigationSections[activeSectionIndex - 1].label}` : ""}`}
+            className="flex h-10 w-10 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary hover:text-primary disabled:cursor-not-allowed disabled:opacity-30"
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <span aria-live="polite" className="min-w-24 text-center text-xs font-medium text-muted-foreground">
+            {navigationSections[activeSectionIndex].label} · {activeSectionIndex + 1}/{navigationSections.length}
+          </span>
+          <button
+            type="button"
+            onClick={() => navigateSections(1)}
+            disabled={activeSectionIndex === navigationSections.length - 1}
+            aria-label={`Next section${activeSectionIndex < navigationSections.length - 1 ? `: ${navigationSections[activeSectionIndex + 1].label}` : ""}`}
+            className="flex h-10 w-10 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary hover:text-primary disabled:cursor-not-allowed disabled:opacity-30"
+          >
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+      </nav>
     </Layout>
   );
                   } 
