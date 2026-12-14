@@ -5,10 +5,13 @@ import { ethers } from "npm:ethers@6.13.4";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 import {
   anchorDocumentV2,
+  approveDocumentV2,
+  canonicalOrgId,
   recordProcessStepV2,
   registerOrganizationV2,
   revokeDocumentV2,
   TRUST_V2_ABI,
+  verifyPublicDocumentV2,
 } from "../shared/trustV2.ts";
 
 const corsHeaders = {
@@ -20,7 +23,7 @@ const corsHeaders = {
 const LEGACY_REGISTRY_ADDRESS = "0x358AA13c52544ECCEF6B0ADD0f801012ADAD5eE3";
 const LEGACY_USER_REGISTRY_ADDRESS = "0xd9145CCE52D386f254917e481eB44e9943F39138";
 const TRUST_REGISTRY_ADDRESS = Deno.env.get("TRUST_REGISTRY_ADDRESS") || "";
-const ISSUER_KEY_MASTER_SECRET = Deno.env.get("ISSUER_KEY_MASTER_SECRET") || "";
+const KMS_ENCRYPTION_KEY = Deno.env.get("KMS_ENCRYPTION_KEY") || "";
 const RENDER_BACKEND_URL = (Deno.env.get("RENDER_BACKEND_URL") || "").replace(/\/+$/, "");
 const BACKEND_SHARED_SECRET = Deno.env.get("BACKEND_SHARED_SECRET") || "";
 const FRONTEND_BASE_URL = (Deno.env.get("FRONTEND_BASE_URL") || "https://growhaz.com").replace(/\/+$/, "");
@@ -145,11 +148,16 @@ Deno.serve(async (req) => {
   const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const admin = createClient(SUPABASE_URL, SERVICE_KEY);
 
+  const RPC_URL =
+    Deno.env.get("ARBITRUM_RPC_URL") || Deno.env.get("BLOCKCHAIN_RPC_URL") || "";
+  const PRIVATE_KEY = Deno.env.get("BLOCKCHAIN_PRIVATE_KEY") || "";
+  const activeDocContract = TRUST_REGISTRY_ADDRESS || LEGACY_REGISTRY_ADDRESS;
+
   try {
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || "").trim();
 
-    // 1. Public verification lookup by UUID, tracking_id, file_hash, or merkle_root (no auth required)
+    // 1. Privacy-safe Public Verification (live chain + ML-DSA-65 + hash check; NO PII / raw DB dump)
     if (action === "verify_public") {
       const identifier = String(body.documentId || body.trackingId || body.identifier || "").trim();
       if (!identifier) return json({ error: "documentId or trackingId is required" }, 400);
@@ -161,58 +169,113 @@ Deno.serve(async (req) => {
       if (doc.org_id) {
         const { data: orgRow } = await admin
           .from("trust_organizations")
-          .select("id, org_name, org_type, domain, registration_number, status, onchain_profile_tx, onchain_profile_block, onchain_explorer_url, relayer_address, created_at")
+          .select("id, org_name, org_type, domain, status, onchain_profile_tx, onchain_profile_block, onchain_explorer_url, created_at")
           .eq("id", doc.org_id)
           .maybeSingle();
         org = orgRow;
       }
 
+      const providedFileHash = String(body.fileHash || "").trim() || undefined;
+      const result = await verifyPublicDocumentV2({
+        adminClient: admin,
+        rpcUrl: RPC_URL,
+        contractAddress: TRUST_REGISTRY_ADDRESS,
+        doc,
+        org,
+        providedFileHash,
+      });
+
       const { data: steps } = await admin
         .from("trust_verification_steps")
-        .select("*")
+        .select("step_order, step_name, status, tx_hash, updated_at")
         .eq("document_id", doc.id)
         .order("step_order", { ascending: true });
 
-      // Record verification check in logs
+      const logStatus =
+        result.verdict === "verified"
+          ? "verified"
+          : result.verdict === "revoked"
+          ? "revoked"
+          : result.verdict === "tampered"
+          ? "tampered"
+          : result.verdict;
+
       await admin.from("verification_logs").insert({
         user_id: doc.user_id,
         document_name: doc.document_name,
         file_hash: doc.file_hash,
         content_hash: doc.content_hash,
-        file_hash_match: true,
-        content_hash_match: true,
-        status: doc.status === "revoked" ? "revoked" : "authentic",
+        file_hash_match: result.checks.integrityVerified === true,
+        content_hash_match: result.checks.issuerVerified,
+        status: logStatus,
         matched_document_id: doc.id,
       });
 
       return json({
-        success: true,
-        document: doc,
-        organization: org,
+        ...result,
+        organization: org
+          ? {
+              id: org.id,
+              org_name: org.org_name,
+              org_type: org.org_type,
+              domain: org.domain,
+              status: org.status,
+              onchain_profile_tx: org.onchain_profile_tx,
+              onchain_explorer_url: org.onchain_explorer_url,
+            }
+          : null,
         steps: steps || [],
       });
     }
 
-    // Resolve caller: either X-API-Key (external org integration) OR Bearer JWT (logged-in user)
+    // Resolve caller: either X-API-Key (scoped org integration) OR Bearer JWT (logged-in user)
     const apiKeyHeader = (req.headers.get("x-api-key") || "").trim();
     const authHeader = (req.headers.get("Authorization") || "").replace("Bearer ", "").trim();
 
     let callerUserId = "";
     let callerOrg: any = null;
+    let callerScopes: string[] | null = null;
 
     if (apiKeyHeader) {
       const keyHash = await sha256Hex(apiKeyHeader);
-      const { data: orgByKey } = await admin
-        .from("trust_organizations")
+      // 1a. Check scoped API keys first
+      const { data: scopedKey } = await admin
+        .from("trust_api_keys")
         .select("*")
-        .eq("api_key_hash", keyHash)
+        .eq("key_hash", keyHash)
+        .is("revoked_at", null)
         .maybeSingle();
-      if (!orgByKey) return json({ error: "Invalid organization API key" }, 401);
-      if (orgByKey.status !== "verified") {
-        return json({ error: `Organization is ${orgByKey.status} and awaiting admin approval` }, 403);
+
+      if (scopedKey) {
+        if (scopedKey.expires_at && new Date(scopedKey.expires_at).getTime() <= Date.now()) {
+          return json({ error: "API key expired" }, 401);
+        }
+        const { data: scopedOrg } = await admin
+          .from("trust_organizations")
+          .select("*")
+          .eq("id", scopedKey.org_id)
+          .maybeSingle();
+        if (!scopedOrg || scopedOrg.status !== "verified") {
+          return json({ error: "Organization is not active/verified" }, 403);
+        }
+        callerOrg = scopedOrg;
+        callerUserId = scopedKey.user_id || scopedOrg.user_id;
+        callerScopes = Array.isArray(scopedKey.scopes) ? scopedKey.scopes : [];
+      } else {
+        // 1b. Legacy org API key gets standard non-privileged scopes only (no revoke/approve/keys)
+        const { data: orgByKey } = await admin
+          .from("trust_organizations")
+          .select("*")
+          .eq("api_key_hash", keyHash)
+          .maybeSingle();
+        if (!orgByKey) return json({ error: "Invalid organization API key" }, 401);
+        if (orgByKey.status !== "verified") {
+          return json({ error: `Organization is ${orgByKey.status} and awaiting admin approval` }, 403);
+        }
+        callerOrg = orgByKey;
+        callerUserId = orgByKey.user_id;
+        callerScopes = ["issue", "process", "verify", "stats"];
       }
-      callerOrg = orgByKey;
-      callerUserId = orgByKey.user_id;
     } else if (authHeader) {
       const { data: userData, error: userErr } = await admin.auth.getUser(authHeader);
       if (userErr || !userData?.user) return json({ error: "Not authenticated" }, 401);
@@ -221,10 +284,23 @@ Deno.serve(async (req) => {
       return json({ error: "Authentication or X-API-Key required" }, 401);
     }
 
-    const RPC_URL =
-      Deno.env.get("ARBITRUM_RPC_URL") || Deno.env.get("BLOCKCHAIN_RPC_URL") || "";
-    const PRIVATE_KEY = Deno.env.get("BLOCKCHAIN_PRIVATE_KEY") || "";
-    const activeDocContract = TRUST_REGISTRY_ADDRESS || LEGACY_REGISTRY_ADDRESS;
+    const hasScope = (scope: string) =>
+      callerScopes === null || callerScopes.includes(scope) || callerScopes.includes("*");
+
+    const hasOrgRole = async (orgId: string, orgOwnerId: string | undefined, roles: string[]) => {
+      if (orgOwnerId && orgOwnerId === callerUserId) {
+        // Owner holds operational & admin roles, unless checking explicit approver-only isolation handled separately
+        return true;
+      }
+      const { data: member } = await admin
+        .from("trust_org_members")
+        .select("role, status")
+        .eq("org_id", orgId)
+        .eq("user_id", callerUserId)
+        .eq("status", "active")
+        .maybeSingle();
+      return Boolean(member && (member.role === "org_admin" || roles.includes(member.role)));
+    };
 
     // 2. Register an Organization / College / Company (pending admin KYC review)
     if (action === "register_org") {
@@ -274,6 +350,17 @@ Deno.serve(async (req) => {
 
       if (insErr) return json({ error: insErr.message }, 500);
 
+      await admin.from("trust_org_members").upsert(
+        {
+          org_id: orgId,
+          user_id: callerUserId,
+          role: "org_admin",
+          status: "active",
+          granted_by: callerUserId,
+        },
+        { onConflict: "org_id,user_id" }
+      );
+
       return json({
         success: true,
         pendingApproval: true,
@@ -305,10 +392,22 @@ Deno.serve(async (req) => {
           ? body.pricePerDocument
           : orgRow.price_per_document ?? (nextTier === "partner_org" ? 59 : nextTier === "partner_company" ? 69 : 99);
 
-      if (!approve) {
+      if (!approve || body.reject === true) {
+        const nextStatus = body.reject === true ? "rejected" : "suspended";
+        if (TRUST_REGISTRY_ADDRESS && RPC_URL && PRIVATE_KEY && orgRow.onchain_profile_tx) {
+          try {
+            const provider = new ethers.JsonRpcProvider(RPC_URL);
+            const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
+            const contract = new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_V2_ABI, wallet);
+            const tx = await contract.setOrganizationStatus(await canonicalOrgId(orgId), false);
+            await tx.wait();
+          } catch (chainErr) {
+            console.warn("On-chain org deactivate warning:", chainErr);
+          }
+        }
         const { data: suspended, error: suspErr } = await admin
           .from("trust_organizations")
-          .update({ status: "suspended", updated_at: new Date().toISOString() })
+          .update({ status: nextStatus, updated_at: new Date().toISOString() })
           .eq("id", orgId)
           .select()
           .single();
@@ -336,20 +435,24 @@ Deno.serve(async (req) => {
         relayerAddr = wallet.address;
         const tx = TRUST_REGISTRY_ADDRESS
           ? await registerOrganizationV2({
+              adminClient: admin,
               contract: new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_V2_ABI, wallet),
               orgId: orgRow.id,
+              adminUserId: orgRow.user_id,
               metadataHash,
-              masterSecret: ISSUER_KEY_MASTER_SECRET || PRIVATE_KEY,
+              kmsSecret: KMS_ENCRYPTION_KEY,
             })
           : await new ethers.Contract(LEGACY_USER_REGISTRY_ADDRESS, ORG_ABI, wallet).registerUser(
               orgRow.org_name,
               orgRow.contact_email || orgRow.domain || orgRow.org_name,
               orgRow.org_type
             );
-        const receipt = await tx.wait();
-        txHash = tx.hash;
-        blockNumber = receipt?.blockNumber ?? null;
-        explorerUrl = `${EXPLORER}/tx/${tx.hash}`;
+        if (tx) {
+          const receipt = await tx.wait();
+          txHash = tx.hash;
+          blockNumber = receipt?.blockNumber ?? null;
+          explorerUrl = `${EXPLORER}/tx/${tx.hash}`;
+        }
       }
 
       const { data: updatedOrg, error: updErr } = await admin
@@ -358,6 +461,8 @@ Deno.serve(async (req) => {
           status: "verified",
           pricing_tier: nextTier,
           price_per_document: nextPrice,
+          approved_by: callerUserId,
+          approved_at: new Date().toISOString(),
           onchain_profile_tx: txHash,
           onchain_profile_block: blockNumber,
           onchain_explorer_url: explorerUrl,
@@ -368,6 +473,17 @@ Deno.serve(async (req) => {
         .select()
         .single();
       if (updErr) return json({ error: updErr.message }, 500);
+
+      await admin.from("trust_org_members").upsert(
+        {
+          org_id: orgId,
+          user_id: orgRow.user_id,
+          role: "org_admin",
+          status: "active",
+          granted_by: callerUserId,
+        },
+        { onConflict: "org_id,user_id" }
+      );
 
       return json({ success: true, organization: updatedOrg });
     }
@@ -460,20 +576,24 @@ Deno.serve(async (req) => {
           relayerAddr = wallet.address;
           const tx = TRUST_REGISTRY_ADDRESS
             ? await registerOrganizationV2({
+                adminClient: admin,
                 contract: new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_V2_ABI, wallet),
                 orgId,
+                adminUserId: targetUser.id,
                 metadataHash,
-                masterSecret: ISSUER_KEY_MASTER_SECRET || PRIVATE_KEY,
+                kmsSecret: KMS_ENCRYPTION_KEY,
               })
             : await new ethers.Contract(LEGACY_USER_REGISTRY_ADDRESS, ORG_ABI, wallet).registerUser(
                 orgName,
                 email,
                 orgType
               );
-          const receipt = await tx.wait();
-          txHash = tx.hash;
-          blockNumber = receipt?.blockNumber ?? null;
-          explorerUrl = `${EXPLORER}/tx/${tx.hash}`;
+          if (tx) {
+            const receipt = await tx.wait();
+            txHash = tx.hash;
+            blockNumber = receipt?.blockNumber ?? null;
+            explorerUrl = `${EXPLORER}/tx/${tx.hash}`;
+          }
         } catch (chainErr) {
           console.warn("Admin grant on-chain org warning:", chainErr);
         }
@@ -532,6 +652,17 @@ Deno.serve(async (req) => {
         if (insErr) return json({ error: insErr.message }, 500);
         savedOrg = inserted;
       }
+
+      await admin.from("trust_org_members").upsert(
+        {
+          org_id: savedOrg.id,
+          user_id: targetUser.id,
+          role: "org_admin",
+          status: "active",
+          granted_by: callerUserId,
+        },
+        { onConflict: "org_id,user_id" }
+      );
 
       return json({
         success: true,
@@ -754,6 +885,9 @@ Deno.serve(async (req) => {
 
     // 4. Issue & Gaslessly Anchor Certificate / Document (via UI or X-API-Key)
     if (action === "issue_certificate") {
+      if (!hasScope("issue")) {
+        return json({ error: "API key lacks 'issue' permission" }, 403);
+      }
       const documentName = String(body.documentName || "").trim();
       const documentType = String(body.documentType || "Certificate").trim();
       const recipientName = String(body.recipientName || "").trim();
@@ -774,9 +908,10 @@ Deno.serve(async (req) => {
           .from("trust_organizations")
           .select("*")
           .eq("id", orgId)
-          .eq("user_id", callerUserId)
           .maybeSingle();
-        orgRecord = foundOrg;
+        if (foundOrg && (await hasOrgRole(foundOrg.id, foundOrg.user_id, ["issuer"]))) {
+          orgRecord = foundOrg;
+        }
       }
 
       if (orgRecord && orgRecord.status !== "verified") {
@@ -872,20 +1007,23 @@ Deno.serve(async (req) => {
           file_hash: fileHash,
           content_hash: contentHash,
           merkle_root: contentHash,
-          normalized_text: `${documentName} ${documentType} ${recipientName} ${certificateCode} ${verifierLabel}`.toLowerCase(),
+          normalized_text: `${documentName} ${documentType} ${certificateCode} ${verifierLabel}`.toLowerCase(),
           storage_path: `certificates/${callerUserId}/${trackingId}.json`,
           tracking_id: trackingId,
           verified_by: verifierLabel,
           last_updated: new Date().toISOString(),
           anchor_cost_coins: priceCoins,
+          issuer_user_id: callerUserId,
+          issuer_name: orgRecord?.org_name || verifierLabel,
           extracted_data: {
-            recipient_name: recipientName,
             certificate_id: trackingId,
             issued_by: verifierLabel,
             completed_by: completedLabel,
             storage_tier: storageTier,
             organization_type: orgRecord?.org_type || "organization",
           },
+          status: "pending",
+          document_state: "submitted",
           anchor_status: "pending",
         })
         .select()
@@ -905,31 +1043,51 @@ Deno.serve(async (req) => {
         try {
           const provider = new ethers.JsonRpcProvider(RPC_URL);
           const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
-          const tx = TRUST_REGISTRY_ADDRESS
-            ? await anchorDocumentV2({
-                contract: new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_V2_ABI, wallet),
-                provider,
-                contractAddress: TRUST_REGISTRY_ADDRESS,
-                masterSecret: ISSUER_KEY_MASTER_SECRET || PRIVATE_KEY,
-                docId: trackingId,
-                orgId: orgRecord?.id || "platform",
-                merkleRoot: contentHash,
-                fileHash,
-                contentHash,
-                storageRef: "",
-                totalChunks: 1,
-                totalTokens: 0,
-                docType: documentType,
-              })
-            : await new ethers.Contract(LEGACY_REGISTRY_ADDRESS, DOC_ABI, wallet).registerDocument(
-                trackingId,
-                contentHash,
-                fileHash,
-                "",
-                "",
-                1,
-                documentType
-              );
+          let tx: any = null;
+          let issuerKeyId = "";
+          let issuerEcdsaAddr = "";
+          let issuerSig = "";
+          let pqcAlgorithm = "";
+          let pqcSigB64 = "";
+          let pqcSigHash = "";
+
+          if (TRUST_REGISTRY_ADDRESS) {
+            const v2Res = await anchorDocumentV2({
+              adminClient: admin,
+              contract: new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_V2_ABI, wallet),
+              provider,
+              contractAddress: TRUST_REGISTRY_ADDRESS,
+              kmsSecret: KMS_ENCRYPTION_KEY,
+              docId: trackingId,
+              orgId: orgRecord?.id || "platform",
+              actorUserId: callerUserId,
+              merkleRoot: contentHash,
+              fileHash,
+              contentHash,
+              storageRef: "",
+              totalChunks: 1,
+              totalTokens: 0,
+              docType: documentType,
+            });
+            tx = v2Res.tx;
+            issuerKeyId = v2Res.keyIdLabel;
+            issuerEcdsaAddr = v2Res.signerAddress;
+            issuerSig = v2Res.ecdsaSignature;
+            pqcAlgorithm = v2Res.pqcAlgorithm;
+            pqcSigB64 = v2Res.pqcSignatureB64;
+            pqcSigHash = v2Res.pqcSignatureHash;
+          } else {
+            tx = await new ethers.Contract(LEGACY_REGISTRY_ADDRESS, DOC_ABI, wallet).registerDocument(
+              trackingId,
+              contentHash,
+              fileHash,
+              "",
+              "",
+              1,
+              documentType
+            );
+          }
+
           const receipt = await tx.wait();
           txHash = tx.hash;
           blockHash = receipt?.blockHash ?? "";
@@ -939,7 +1097,15 @@ Deno.serve(async (req) => {
           await admin
             .from("verified_documents")
             .update({
+              status: "anchored",
+              document_state: "blockchain_anchored",
               anchor_status: "anchored",
+              issuer_key_id: issuerKeyId,
+              issuer_ecdsa_address: issuerEcdsaAddr,
+              issuer_signature: issuerSig,
+              pqc_algorithm: pqcAlgorithm,
+              pqc_signature_b64: pqcSigB64,
+              pqc_signature_hash: pqcSigHash,
               chain_tx_hash: txHash,
               chain_block_hash: blockHash,
               chain_block_number: blockNumber,
@@ -965,7 +1131,7 @@ Deno.serve(async (req) => {
           step_name: `Issued by ${verifierLabel}`,
           status: "completed",
           verified_by: verifierLabel,
-          notes: `Certificate ${trackingId} generated for ${recipientName || "recipient"}`,
+          notes: `Certificate ${trackingId} generated`,
           updated_at: nowIso,
         },
         {
@@ -1011,6 +1177,9 @@ Deno.serve(async (req) => {
 
     // 4b. Bulk Issue Certificates (up to 2,000 via Render Backend bridge or direct batch)
     if (action === "bulk_issue_certificates") {
+      if (!hasScope("issue")) {
+        return json({ error: "API key lacks 'issue' permission" }, 403);
+      }
       const orgId = String(body.orgId || callerOrg?.id || "").trim();
       const items = Array.isArray(body.items) ? body.items : [];
       const storageTier =
@@ -1027,9 +1196,10 @@ Deno.serve(async (req) => {
           .from("trust_organizations")
           .select("*")
           .eq("id", orgId)
-          .eq("user_id", callerUserId)
           .maybeSingle();
-        orgRecord = foundOrg;
+        if (foundOrg && (await hasOrgRole(foundOrg.id, foundOrg.user_id, ["issuer"]))) {
+          orgRecord = foundOrg;
+        }
       }
       if (!orgRecord || orgRecord.status !== "verified") {
         return json({ error: "Verified organization required for bulk issuance" }, 403);
@@ -1082,13 +1252,16 @@ Deno.serve(async (req) => {
             verified_by: verifier,
             last_updated: new Date().toISOString(),
             anchor_cost_coins: unitCost,
+            issuer_user_id: callerUserId,
+            issuer_name: orgRecord.org_name,
             extracted_data: {
-              recipient_name: item.recipientName || null,
               certificate_id: code,
               issued_by: verifier,
               completed_by: completer,
               storage_tier: storageTier,
             },
+            status: "pending",
+            document_state: "submitted",
             anchor_status: "pending",
           })
           .select("id")
@@ -1121,7 +1294,7 @@ Deno.serve(async (req) => {
           trackingId: code,
           documentId: ins?.id,
           verifyUrl: `${FRONTEND_BASE_URL}/verify/${encodeURIComponent(code)}`,
-          status: "issued",
+          status: "submitted",
         });
       }
 
@@ -1133,8 +1306,82 @@ Deno.serve(async (req) => {
       });
     }
 
+    // 4c. Approve a Pending-Approval Document (distinct approver enforced)
+    if (action === "approve_document") {
+      if (!hasScope("approve")) {
+        return json({ error: "API key lacks 'approve' permission" }, 403);
+      }
+      const documentId = String(body.documentId || "").trim();
+      if (!documentId) return json({ error: "documentId is required" }, 400);
+
+      const { data: doc } = await admin
+        .from("verified_documents")
+        .select("*")
+        .eq("id", documentId)
+        .maybeSingle();
+      if (!doc) return json({ error: "Document not found" }, 404);
+
+      if (doc.issuer_user_id && doc.issuer_user_id === callerUserId) {
+        return json({ error: "Issuer cannot approve their own document" }, 403);
+      }
+      const orgId = String(doc.org_id || callerOrg?.id || "").trim();
+      if (orgId) {
+        const { data: orgRow } = await admin
+          .from("trust_organizations")
+          .select("user_id")
+          .eq("id", orgId)
+          .maybeSingle();
+        const isApprover =
+          (await hasOrgRole(orgId, orgRow?.user_id, ["approver"])) ||
+          (await isUserAdmin(admin, callerUserId));
+        if (!isApprover) {
+          return json({ error: "Approver role required" }, 403);
+        }
+      }
+
+      let approveTxHash = "";
+      if (TRUST_REGISTRY_ADDRESS && RPC_URL && PRIVATE_KEY && doc.tracking_id) {
+        const provider = new ethers.JsonRpcProvider(RPC_URL);
+        const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
+        const appRes = await approveDocumentV2({
+          adminClient: admin,
+          contract: new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_V2_ABI, wallet),
+          provider,
+          contractAddress: TRUST_REGISTRY_ADDRESS,
+          kmsSecret: KMS_ENCRYPTION_KEY,
+          docId: doc.tracking_id,
+          orgId: orgId || "platform",
+          approverUserId: callerUserId,
+        });
+        await appRes.tx.wait();
+        approveTxHash = appRes.tx.hash;
+      }
+
+      const nowIso = new Date().toISOString();
+      await admin
+        .from("verified_documents")
+        .update({
+          document_state: "approved",
+          approved_by: callerUserId,
+          approved_at: nowIso,
+          last_updated: nowIso,
+        })
+        .eq("id", documentId);
+
+      return json({
+        success: true,
+        documentId,
+        documentState: "approved",
+        approveTxHash,
+        approvedAt: nowIso,
+      });
+    }
+
     // 5. Revoke an issued document/certificate (on-chain + database + audit step)
     if (action === "revoke_document") {
+      if (!hasScope("revoke")) {
+        return json({ error: "API key lacks 'revoke' permission" }, 403);
+      }
       const documentId = String(body.documentId || "").trim();
       const reason = String(body.reason || "Revoked by issuer").trim();
       if (!documentId) return json({ error: "documentId is required" }, 400);
@@ -1146,17 +1393,12 @@ Deno.serve(async (req) => {
         .maybeSingle();
       if (!doc) return json({ error: "Document not found" }, 404);
 
-      const { data: roleRow } = await admin
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", callerUserId)
-        .eq("role", "admin")
-        .maybeSingle();
-
-      const authorized =
-        doc.user_id === callerUserId ||
-        (callerOrg && doc.org_id === callerOrg.id) ||
-        !!roleRow;
+      const adminRole = await isUserAdmin(admin, callerUserId);
+      const docOrgId = String(doc.org_id || callerOrg?.id || "").trim();
+      const memberAuthorized = docOrgId
+        ? await hasOrgRole(docOrgId, callerOrg?.user_id, ["revoker"])
+        : false;
+      const authorized = doc.user_id === callerUserId || memberAuthorized || adminRole;
       if (!authorized) return json({ error: "Unauthorized to revoke this document" }, 403);
 
       let revokeTxHash = "";
@@ -1165,12 +1407,14 @@ Deno.serve(async (req) => {
           const provider = new ethers.JsonRpcProvider(RPC_URL);
           const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
           const tx = await revokeDocumentV2({
+            adminClient: admin,
             contract: new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_V2_ABI, wallet),
             provider,
             contractAddress: TRUST_REGISTRY_ADDRESS,
-            masterSecret: ISSUER_KEY_MASTER_SECRET || PRIVATE_KEY,
+            kmsSecret: KMS_ENCRYPTION_KEY,
             docId: doc.tracking_id,
             orgId: doc.org_id || callerOrg?.id || "platform",
+            actorUserId: callerUserId,
             reason,
           });
           await tx.wait();
@@ -1185,6 +1429,7 @@ Deno.serve(async (req) => {
         .from("verified_documents")
         .update({
           status: "revoked",
+          document_state: "revoked",
           revoked_at: nowIso,
           revoke_reason: reason,
           last_updated: nowIso,
@@ -1223,6 +1468,9 @@ Deno.serve(async (req) => {
 
     // 6. Append a custom process/verification step ("Issued", "Approved", "Completed", "Bought", "Delivered")
     if (action === "add_verification_step" || action === "add_process_step") {
+      if (!hasScope("process")) {
+        return json({ error: "API key lacks 'process' permission" }, 403);
+      }
       const identifier = String(body.documentId || body.trackingId || "").trim();
       const stepName = String(body.stage || body.stepName || "").trim();
       const status = String(body.status || "completed").trim();
@@ -1272,12 +1520,14 @@ Deno.serve(async (req) => {
           const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
           const evHash = await sha256Hex(`${doc.tracking_id}|${stepName}|${verifiedBy}|${nowIso}`);
           const tx = await recordProcessStepV2({
+            adminClient: admin,
             contract: new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_V2_ABI, wallet),
             provider,
             contractAddress: TRUST_REGISTRY_ADDRESS,
-            masterSecret: ISSUER_KEY_MASTER_SECRET || PRIVATE_KEY,
+            kmsSecret: KMS_ENCRYPTION_KEY,
             docId: doc.tracking_id,
             orgId: doc.org_id || callerOrg?.id || "platform",
+            actorUserId: callerUserId,
             stage: stepName,
             actorName: verifiedBy,
             actorRole: actorRole || "operator",

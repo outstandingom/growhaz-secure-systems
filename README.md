@@ -262,7 +262,7 @@ BACKEND_SHARED_SECRET=<32-byte-random-hex-shared-with-render>
 TRUST_REGISTRY_ADDRESS=0x...
 BLOCKCHAIN_RPC_URL=<your-quicknode-arbitrum-one-url>
 BLOCKCHAIN_PRIVATE_KEY=0x<brand-new-funded-arbitrum-relayer-key>
-ISSUER_KEY_MASTER_SECRET=<separate-64-char-hex-secret-shared-with-render>
+KMS_ENCRYPTION_KEY=<64-char-hex-aes-256-gcm-envelope-key-shared-across-workers>
 CHAIN_NETWORK=arbitrumOne
 
 # Payments & Email (configured per your Razorpay / email provider)
@@ -278,7 +278,8 @@ FRONTEND_BASE_URL=https://growhaz.com
 ALLOWED_ORIGINS=https://growhaz.com,https://www.growhaz.com,http://localhost:8080,http://localhost:5173
 QUICKNODE_RPC_URL=<your-quicknode-arbitrum-one-url>
 RELAYER_PRIVATE_KEY=0x<brand-new-funded-arbitrum-relayer-key>
-ISSUER_KEY_MASTER_SECRET=<same-secret-as-supabase-for-org-key-isolation>
+KMS_ENCRYPTION_KEY=<same-64-char-hex-key-for-wrapping-independent-issuer-keys>
+REQUIRE_ONCHAIN=true
 INITIAL_OWNER_ADDRESS=<optional-gnosis-safe-multisig-address>
 TRUST_REGISTRY_ADDRESS=0x<deployed-GrowhazTrustRegistry-address>
 CHAIN_NETWORK=arbitrumOne
@@ -289,9 +290,11 @@ SUPABASE_SERVICE_ROLE_KEY=<your-supabase-service-role-key>
 BACKEND_SHARED_SECRET=<same-secret-as-supabase>
 ```
 
+> **Security Architecture Note (V2 Hardened):** Every issuer and organization uses independently generated CSPRNG ECDSA secp256k1 + FIPS 204 **ML-DSA-65** signing keys stored wrapped under AES-256-GCM (`KMS_ENCRYPTION_KEY`) in `public.trust_issuer_keys` — never derived from a single shared secret. Encrypted documents use FIPS 203 **ML-KEM-768** + HKDF-SHA256 + AES-256-GCM. On-chain settlement signatures on Arbitrum One remain secp256k1 ECDSA per EVM consensus rules.
+
 ### 4. GitHub Actions Variables & Secrets
 - **`blockchain_backend` Repo Variable:** `RENDER_BACKEND_URL` (for the 5-minute `keep_alive.yml` ping)
-- **`growhaz-secure-systems` Repo Secrets:** `SUPABASE_URL`, `SUPABASE_KEY` / `SUPABASE_SERVICE_ROLE_KEY`, `TRUST_REGISTRY_ADDRESS`, `BLOCKCHAIN_RPC_URL`, `BLOCKCHAIN_PRIVATE_KEY`
+- **`growhaz-secure-systems` Repo Secrets:** `SUPABASE_URL`, `SUPABASE_KEY` / `SUPABASE_SERVICE_ROLE_KEY`, `TRUST_REGISTRY_ADDRESS`, `BLOCKCHAIN_RPC_URL`, `BLOCKCHAIN_PRIVATE_KEY`, `KMS_ENCRYPTION_KEY`
 
 ---
 
