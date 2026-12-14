@@ -60,13 +60,22 @@ const scanTiers = [
     comingSoon: false,
     requiresApproval: false,
     tests: [
-      "Everything in AlphaG5",
+      "Everything in AlphaG5 (All 12 Core Scans)",
       "Deep JS / SPA Crawling (Playwright)",
-      "WAF Detection & Bypass",
+      "DOM-Based XSS Detection",
+      "Command Injection Testing",
+      "SSTI (Template Injection)",
+      "XXE (XML External Entity)",
+      "Prototype Pollution Testing",
       "JWT Security Testing",
-      "GraphQL Introspection",
-      "SSTI & XXE Injection",
-      "Mass Assignment & Prototype Pollution",
+      "GraphQL Introspection & Abuse",
+      "Mass Assignment Vulnerability",
+      "Database / RLS Bypass Testing",
+      "Business Logic Flaw Testing",
+      "Race Condition Testing",
+      "Rate Limiting & Brute-Force Check",
+      "File Upload Vulnerability Testing",
+      "WAF Detection & Bypass Analysis",
       "Error Disclosure & Evidence Capture",
     ],
   },
@@ -379,12 +388,22 @@ export default function SecurityTools() {
                           </div>
 
                           <ul className="space-y-2">
-                            {tier.tests.map((test) => (
-                              <li key={test} className="flex items-start gap-2 text-xs text-muted-foreground">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />
-                                <span>{test}</span>
-                              </li>
-                            ))}
+                            {tier.tests.map((test) => {
+                              const isBaseSummary = test.startsWith("Everything in ");
+                              return (
+                                <li
+                                  key={test}
+                                  className={`flex items-start gap-2 text-xs ${
+                                    isBaseSummary
+                                      ? "text-foreground font-medium"
+                                      : "text-muted-foreground"
+                                  }`}
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />
+                                  <span>{test}</span>
+                                </li>
+                              );
+                            })}
                           </ul>
                         </div>
                       </button>
