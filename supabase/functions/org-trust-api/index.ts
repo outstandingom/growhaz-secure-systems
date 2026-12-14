@@ -3,6 +3,13 @@
 // and step-by-step verification timeline updates without requiring any user wallet.
 import { ethers } from "npm:ethers@6.13.4";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+import {
+  anchorDocumentV2,
+  recordProcessStepV2,
+  registerOrganizationV2,
+  revokeDocumentV2,
+  TRUST_V2_ABI,
+} from "../shared/trustV2.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,6 +20,7 @@ const corsHeaders = {
 const LEGACY_REGISTRY_ADDRESS = "0x358AA13c52544ECCEF6B0ADD0f801012ADAD5eE3";
 const LEGACY_USER_REGISTRY_ADDRESS = "0xd9145CCE52D386f254917e481eB44e9943F39138";
 const TRUST_REGISTRY_ADDRESS = Deno.env.get("TRUST_REGISTRY_ADDRESS") || "";
+const ISSUER_KEY_MASTER_SECRET = Deno.env.get("ISSUER_KEY_MASTER_SECRET") || "";
 const RENDER_BACKEND_URL = (Deno.env.get("RENDER_BACKEND_URL") || "").replace(/\/+$/, "");
 const BACKEND_SHARED_SECRET = Deno.env.get("BACKEND_SHARED_SECRET") || "";
 const FRONTEND_BASE_URL = (Deno.env.get("FRONTEND_BASE_URL") || "https://growhaz.com").replace(/\/+$/, "");
@@ -20,13 +28,6 @@ const NETWORK = Deno.env.get("CHAIN_NETWORK") || "arbitrumOne";
 const EXPLORER =
   Deno.env.get("CHAIN_EXPLORER_URL") ||
   (NETWORK === "arbitrumOne" ? "https://arbiscan.io" : "https://sepolia.etherscan.io");
-
-const TRUST_ABI = [
-  "function registerOrganization(string _orgId, string _orgName, string _orgType, string _metadataHash) public",
-  "function anchorDocument(string _docId, string _orgId, string _merkleRoot, string _fileHash, string _contentHash, string _ipfsCid, uint256 _totalChunks, uint256 _totalTokens, string _docType) public",
-  "function recordProcessStep(string _docId, string _stage, string _actorName, string _actorRole, string _evidenceHash, string _notes) public returns (uint256)",
-  "function revokeDocument(string _docId, string _reason) public",
-];
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -334,12 +335,12 @@ Deno.serve(async (req) => {
         const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
         relayerAddr = wallet.address;
         const tx = TRUST_REGISTRY_ADDRESS
-          ? await new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_ABI, wallet).registerOrganization(
-              orgRow.id,
-              orgRow.org_name,
-              orgRow.org_type,
-              metadataHash
-            )
+          ? await registerOrganizationV2({
+              contract: new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_V2_ABI, wallet),
+              orgId: orgRow.id,
+              metadataHash,
+              masterSecret: ISSUER_KEY_MASTER_SECRET || PRIVATE_KEY,
+            })
           : await new ethers.Contract(LEGACY_USER_REGISTRY_ADDRESS, ORG_ABI, wallet).registerUser(
               orgRow.org_name,
               orgRow.contact_email || orgRow.domain || orgRow.org_name,
@@ -458,12 +459,12 @@ Deno.serve(async (req) => {
           const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
           relayerAddr = wallet.address;
           const tx = TRUST_REGISTRY_ADDRESS
-            ? await new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_ABI, wallet).registerOrganization(
+            ? await registerOrganizationV2({
+                contract: new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_V2_ABI, wallet),
                 orgId,
-                orgName,
-                orgType,
-                metadataHash
-              )
+                metadataHash,
+                masterSecret: ISSUER_KEY_MASTER_SECRET || PRIVATE_KEY,
+              })
             : await new ethers.Contract(LEGACY_USER_REGISTRY_ADDRESS, ORG_ABI, wallet).registerUser(
                 orgName,
                 email,
@@ -905,17 +906,21 @@ Deno.serve(async (req) => {
           const provider = new ethers.JsonRpcProvider(RPC_URL);
           const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
           const tx = TRUST_REGISTRY_ADDRESS
-            ? await new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_ABI, wallet).anchorDocument(
-                trackingId,
-                orgRecord?.id || "platform",
-                contentHash,
+            ? await anchorDocumentV2({
+                contract: new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_V2_ABI, wallet),
+                provider,
+                contractAddress: TRUST_REGISTRY_ADDRESS,
+                masterSecret: ISSUER_KEY_MASTER_SECRET || PRIVATE_KEY,
+                docId: trackingId,
+                orgId: orgRecord?.id || "platform",
+                merkleRoot: contentHash,
                 fileHash,
                 contentHash,
-                "",
-                1,
-                0,
-                documentType
-              )
+                storageRef: "",
+                totalChunks: 1,
+                totalTokens: 0,
+                docType: documentType,
+              })
             : await new ethers.Contract(LEGACY_REGISTRY_ADDRESS, DOC_ABI, wallet).registerDocument(
                 trackingId,
                 contentHash,
@@ -1159,10 +1164,15 @@ Deno.serve(async (req) => {
         try {
           const provider = new ethers.JsonRpcProvider(RPC_URL);
           const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
-          const tx = await new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_ABI, wallet).revokeDocument(
-            doc.tracking_id,
-            reason
-          );
+          const tx = await revokeDocumentV2({
+            contract: new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_V2_ABI, wallet),
+            provider,
+            contractAddress: TRUST_REGISTRY_ADDRESS,
+            masterSecret: ISSUER_KEY_MASTER_SECRET || PRIVATE_KEY,
+            docId: doc.tracking_id,
+            orgId: doc.org_id || callerOrg?.id || "platform",
+            reason,
+          });
           await tx.wait();
           revokeTxHash = tx.hash;
         } catch (chainErr) {
@@ -1261,14 +1271,19 @@ Deno.serve(async (req) => {
           const provider = new ethers.JsonRpcProvider(RPC_URL);
           const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
           const evHash = await sha256Hex(`${doc.tracking_id}|${stepName}|${verifiedBy}|${nowIso}`);
-          const tx = await new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_ABI, wallet).recordProcessStep(
-            doc.tracking_id,
-            stepName,
-            verifiedBy,
-            actorRole || "operator",
-            evHash,
-            notes
-          );
+          const tx = await recordProcessStepV2({
+            contract: new ethers.Contract(TRUST_REGISTRY_ADDRESS, TRUST_V2_ABI, wallet),
+            provider,
+            contractAddress: TRUST_REGISTRY_ADDRESS,
+            masterSecret: ISSUER_KEY_MASTER_SECRET || PRIVATE_KEY,
+            docId: doc.tracking_id,
+            orgId: doc.org_id || callerOrg?.id || "platform",
+            stage: stepName,
+            actorName: verifiedBy,
+            actorRole: actorRole || "operator",
+            evidenceHash: evHash,
+            notes,
+          });
           await tx.wait();
           stepTxHash = tx.hash;
         } catch (chainErr) {

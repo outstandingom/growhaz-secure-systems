@@ -142,7 +142,7 @@ The repository includes **11 Solidity smart contracts**. For the production ente
 
 | # | Contract | Network Target | Purpose |
 |---|---|---|---|
-| **1** | **`GrowhazTrustRegistry.sol`** | **Arbitrum One** (`42161`) | **Unified production enterprise contract.** Gasless relayer registry supporting unlimited companies (`orgId`), document/Merkle/ArDrive anchoring (`docId`), revocations, reverse lookups (`lookupByMerkleRoot`, `lookupByFileHash`, `lookupByContentHash`), and unlimited append-only process timeline updates (`recordProcessStep`, `getProcessSteps`). |
+| **1** | **`GrowhazTrustRegistry.sol` (V2)** | **Arbitrum One** (`42161`) | **Zero-Trust Enterprise Contract.** Enforces per-organization scoped RBAC (`ORG_ADMIN`, `ISSUER`, `REVOKER`, `OPERATOR`, `APPROVER`), on-chain EIP-712 signature verification + nonces + deadlines, explicit `PLATFORM_ORG_ID` isolation, 2-step ownership transfer (with automatic privilege revocation), emergency `pause()`, `bytes32` privacy-first commitments (no plaintext PII), multi-doc paginated `fileHash`/`merkleRoot` lookup, chunked SHA-256 `verifyMerkleProof()`, enforced lifecycle state machine, document versioning, and hybrid PQC (`pqcPublicKeyHash` / `pqcSignatureHash`) support. |
 | 2 | `DocumentRegistry.sol` | Legacy / MetaMask | Basic V1 document hash storage |
 | 3 | `MerkleDocumentRegistry.sol` | Legacy / MetaMask | Dedicated chunked Merkle root storage |
 | 4 | `UserRegistry.sol` | Legacy / MetaMask | Wallet-keyed user IPFS profile registration |
@@ -185,9 +185,14 @@ Authentication: Organization `X-API-Key` header **or** trusted Supabase bridge `
 | `GET` | `/api/v1/certificates/bulk-status/:batchId` | Poll bulk batch progress & results |
 | `GET` | `/api/v1/certificates/:trackingId/qr` | Render QR code image (`?format=png` or `?format=svg`) |
 | `POST` | `/api/v1/processes/:trackingId/steps` | Append on-chain process lifecycle step (`recordProcessStep`) |
-| `POST` | `/api/v1/certificates/:trackingId/revoke` | Permanently revoke a certificate/document on-chain & in DB |
+| `POST` | `/api/v1/certificates/:trackingId/revoke` | Permanently revoke a certificate/document on-chain & in DB (EIP-712 scoped) |
+| `POST` | `/api/v1/certificates/:trackingId/approve` | 2-party approver signature endpoint (`ROLE_APPROVER`, separation of duties) |
+| `POST` | `/api/v1/org/issuer-keys` | Register/rotate an organization's scoped ECDSA + PQC issuer key |
+| `POST` | `/api/v1/org/issuer-keys/:keyLabel/revoke` | Revoke a compromised or rotated organization issuer key on-chain |
 | `GET` | `/api/v1/verify/:identifier` | Public lookup by Tracking ID (`GHZ-...`), UUID, `file_hash`, or `merkle_root` + on-chain state |
 | `POST` | `/api/v1/verify/crosscheck` | Multipart file upload or hash verification against Arbitrum One |
+| `POST` | `/api/v1/verify/merkle-proof` | Verify a document chunk's Merkle proof locally and on-chain (`verifyMerkleProof`) |
+| `GET` | `/api/v1/storage/check/:arweaveId` | Check ArDrive/Arweave gateway storage availability |
 | `GET` | `/api/v1/org/stats` | Organization issued docs, revocations, verification logs & coin balance |
 | `POST` | `/api/v1/org/keys/rotate` | Generate a new `X-API-Key` and invalidate the previous key hash |
 
@@ -257,6 +262,7 @@ BACKEND_SHARED_SECRET=<32-byte-random-hex-shared-with-render>
 TRUST_REGISTRY_ADDRESS=0x...
 BLOCKCHAIN_RPC_URL=<your-quicknode-arbitrum-one-url>
 BLOCKCHAIN_PRIVATE_KEY=0x<brand-new-funded-arbitrum-relayer-key>
+ISSUER_KEY_MASTER_SECRET=<separate-64-char-hex-secret-shared-with-render>
 CHAIN_NETWORK=arbitrumOne
 
 # Payments & Email (configured per your Razorpay / email provider)
@@ -272,6 +278,8 @@ FRONTEND_BASE_URL=https://growhaz.com
 ALLOWED_ORIGINS=https://growhaz.com,https://www.growhaz.com,http://localhost:8080,http://localhost:5173
 QUICKNODE_RPC_URL=<your-quicknode-arbitrum-one-url>
 RELAYER_PRIVATE_KEY=0x<brand-new-funded-arbitrum-relayer-key>
+ISSUER_KEY_MASTER_SECRET=<same-secret-as-supabase-for-org-key-isolation>
+INITIAL_OWNER_ADDRESS=<optional-gnosis-safe-multisig-address>
 TRUST_REGISTRY_ADDRESS=0x<deployed-GrowhazTrustRegistry-address>
 CHAIN_NETWORK=arbitrumOne
 CHAIN_EXPLORER_URL=https://arbiscan.io

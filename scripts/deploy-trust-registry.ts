@@ -18,7 +18,8 @@ async function main() {
   console.log("Deployer:", address);
   console.log("Balance :", balance.toString(), "wei");
 
-  const registry = await hre.viem.deployContract("GrowhazTrustRegistry");
+  const initialOwner = process.env.INITIAL_OWNER_ADDRESS || address;
+  const registry = await hre.viem.deployContract("GrowhazTrustRegistry", [initialOwner]);
   const isMainnet = hre.network.name === "arbitrumOne";
   const explorerUrl = isMainnet ? "https://arbiscan.io" : "https://sepolia.arbiscan.io";
 
