@@ -21,20 +21,18 @@ import {
   Palette,
   Bell,
   Wifi,
-  Gauge,
-  Cloud,
   LogIn,
   Coins,
   Clock,
   Users,
   Lock,
-  Crown,
-  Zap,
   Package,
   Apple,
   Upload,
   Link2,
   Image as ImageIcon,
+  ArrowRight,
+  PackageCheck,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useWallet } from "@/hooks/useWallet";
@@ -43,7 +41,7 @@ import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 
 // ---------- Tier definitions ----------
-type TierId = "basic" | "logo" | "advanced" | "pro";
+type TierId = "basic" | "logo";
 
 interface TierDef {
   id: TierId;
@@ -55,11 +53,7 @@ interface TierDef {
     customIcon: boolean;
     customColors: boolean;
     ios: boolean;
-    push: boolean;
     offline: boolean;
-    splashScreen: boolean;
-    aab: boolean;
-    admob: boolean;
   };
 }
 
@@ -70,48 +64,26 @@ const TIERS: TierDef[] = [
     id: "basic",
     name: "Basic",
     price: 49,
-    tagline: "Quick APK with GrowHaz branding",
+    tagline: "Quick APK with GrowHaz branding & in-app browser",
     icon: Smartphone,
     unlocks: {
-      customIcon: false, customColors: false, ios: false,
-      push: false, offline: false, splashScreen: false,
-      aab: false, admob: false,
+      customIcon: false,
+      customColors: false,
+      ios: false,
+      offline: false,
     },
   },
   {
     id: "logo",
     name: "Custom Branding",
     price: 99,
-    tagline: "Your own logo, colors & iOS build",
+    tagline: "Your own logo, colors & in-app browser",
     icon: Palette,
     unlocks: {
-      customIcon: true, customColors: true, ios: true,
-      push: false, offline: false, splashScreen: false,
-      aab: false, admob: false,
-    },
-  },
-  {
-    id: "advanced",
-    name: "Advanced",
-    price: 499,
-    tagline: "Splash screen, push & offline",
-    icon: Zap,
-    unlocks: {
-      customIcon: true, customColors: true, ios: true,
-      push: true, offline: true, splashScreen: true,
-      aab: false, admob: false,
-    },
-  },
-  {
-    id: "pro",
-    name: "Pro",
-    price: 999,
-    tagline: "AdMob + Play Store AAB",
-    icon: Crown,
-    unlocks: {
-      customIcon: true, customColors: true, ios: true,
-      push: true, offline: true, splashScreen: true,
-      aab: true, admob: true,
+      customIcon: true,
+      customColors: true,
+      ios: true,
+      offline: true,
     },
   },
 ];
@@ -404,8 +376,6 @@ export function ConverterModal({ isOpen, onClose }: ConverterModalProps) {
       const splashColor = u.customColors ? config.splashColor : "#FFFFFF";
       const statusBarColor = u.customColors ? config.statusBarColor : "#FFFFFF";
       const platform = u.ios ? config.platform : "android";
-      const buildAab = u.aab ? config.buildAab : false;
-      const pushEnabled = u.push ? config.enablePush : false;
 
       const requestBody = {
         website_url: websiteUrl,
@@ -414,15 +384,15 @@ export function ConverterModal({ isOpen, onClose }: ConverterModalProps) {
         icon_url: iconUrl,
         splash_color: splashColor,
         status_bar_color: statusBarColor,
-        enable_push: pushEnabled,
+        enable_push: false,
         enable_offline: u.offline ? config.enableOffline : false,
         offline_message: config.offlineMessage,
         enable_analytics: false,
         enable_cookies: config.enableCookies,
-        enable_admob: u.admob ? config.enableAdmob : false,
-        admob_banner_id: u.admob && config.enableAdmob ? (config.admobBannerId || null) : null,
-        admob_interstitial_id: u.admob && config.enableAdmob ? (config.admobInterstitialId || null) : null,
-        build_aab: buildAab,
+        enable_admob: false,
+        admob_banner_id: null,
+        admob_interstitial_id: null,
+        build_aab: false,
         platform,
         tier: tier.id,
         proxy_enabled: false,
@@ -702,11 +672,7 @@ export function ConverterModal({ isOpen, onClose }: ConverterModalProps) {
     onClose();
   };
 
-  const outputLabel = tier.unlocks.ios && config.platform === "ios"
-    ? "IPA"
-    : tier.unlocks.aab && config.buildAab
-    ? "AAB"
-    : "APK";
+  const outputLabel = tier.unlocks.ios && config.platform === "ios" ? "IPA" : "APK";
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
@@ -899,143 +865,114 @@ export function ConverterModal({ isOpen, onClose }: ConverterModalProps) {
                 />
               </div>
               {tier.unlocks.ios && (
-                <div className="space-y-2">
-                  <Label className="flex items-center gap-2">
-                    <Apple className="w-3.5 h-3.5" /> Target Platform
-                  </Label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => patch({ platform: "android" })}
-                      className={`px-3 py-2 rounded-xl border text-sm flex items-center justify-center gap-2 ${
-                        config.platform === "android"
-                          ? "border-primary bg-primary/10 text-primary"
-                          : "border-border"
-                      }`}
-                    >
-                      <Smartphone className="w-4 h-4" /> Android
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => patch({ platform: "ios" })}
-                      className={`px-3 py-2 rounded-xl border text-sm flex items-center justify-center gap-2 ${
-                        config.platform === "ios"
-                          ? "border-primary bg-primary/10 text-primary"
-                          : "border-border"
-                      }`}
-                    >
-                      <Apple className="w-4 h-4" /> iOS
-                    </button>
-                  </div>
-                </div>
-              )}
-            </UpgradeSection>
-
-            {/* ---- Advanced (₹499) ---- */}
-            <UpgradeSection
-              title="Advanced: splash, push & offline"
-              icon={Zap}
-              unlocked={tier.unlocks.push}
-              upgradePrice={499}
-              onUpgrade={() =>
-                setSelectedTier((t) => (t === "basic" || t === "logo" ? "advanced" : t))
-              }
-            >
-              <div className="flex flex-wrap gap-4">
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={config.enablePush}
-                    onChange={(e) => patch({ enablePush: e.target.checked })}
-                    className="rounded"
-                  />
-                  <Bell className="w-3.5 h-3.5" /> Push Notifications
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={config.enableOffline}
-                    onChange={(e) => patch({ enableOffline: e.target.checked })}
-                    className="rounded"
-                  />
-                  <Wifi className="w-3.5 h-3.5" /> Offline Support
-                </label>
-              </div>
-              {config.enableOffline && (
-                <Input
-                  placeholder="Offline message"
-                  value={config.offlineMessage}
-                  onChange={(e) => patch({ offlineMessage: e.target.value })}
-                  className="rounded-xl text-xs"
-                />
-              )}
-              {config.enablePush && (
-                <div className="space-y-3 pt-1">
-                  <div className="flex items-start gap-2.5 px-3.5 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                    <div className="space-y-1 text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed">
-                      <p className="font-semibold text-emerald-950 dark:text-emerald-100 flex items-center gap-1.5">
-                        Zero-Setup Native Push Engine
-                      </p>
-                      <p className="text-[11px] text-muted-foreground dark:text-muted-foreground/90">
-                        <strong>100% Private & Autonomous:</strong> You do NOT need to create a Firebase account or upload any sensitive private keys. GrowHaz bakes an automated native notification channel directly into your APK, allowing your mobile app to display alerts on the user's phone with zero setup!
-                      </p>
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <Apple className="w-3.5 h-3.5" /> Target Platform
+                    </Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => patch({ platform: "android" })}
+                        className={`px-3 py-2 rounded-xl border text-sm flex items-center justify-center gap-2 ${
+                          config.platform === "android"
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border"
+                        }`}
+                      >
+                        <Smartphone className="w-4 h-4" /> Android
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => patch({ platform: "ios" })}
+                        className={`px-3 py-2 rounded-xl border text-sm flex items-center justify-center gap-2 ${
+                          config.platform === "ios"
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border"
+                        }`}
+                      >
+                        <Apple className="w-4 h-4" /> iOS
+                      </button>
                     </div>
                   </div>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={config.enableOffline}
+                      onChange={(e) => patch({ enableOffline: e.target.checked })}
+                      className="rounded"
+                    />
+                    <Wifi className="w-3.5 h-3.5" /> Offline Support
+                  </label>
+                  {config.enableOffline && (
+                    <Input
+                      placeholder="Offline message"
+                      value={config.offlineMessage}
+                      onChange={(e) => patch({ offlineMessage: e.target.value })}
+                      className="rounded-xl text-xs"
+                    />
+                  )}
                 </div>
               )}
             </UpgradeSection>
 
-            {/* ---- Pro (₹999) ---- */}
-            <UpgradeSection
-              title="Pro: AdMob & Play Store bundle"
-              icon={Crown}
-              unlocked={tier.unlocks.aab}
-              upgradePrice={999}
-              onUpgrade={() => setSelectedTier("pro")}
-            >
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={config.buildAab}
-                  onChange={(e) => patch({ buildAab: e.target.checked })}
-                  className="rounded"
-                />
-                <Gauge className="w-3.5 h-3.5" /> Build AAB (Play Store)
-              </label>
-
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={config.enableAdmob}
-                  onChange={(e) => patch({ enableAdmob: e.target.checked })}
-                  className="rounded"
-                />
-                <Cloud className="w-3.5 h-3.5" /> Enable AdMob Monetization
-              </label>
-              {config.enableAdmob && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div className="space-y-1">
-                    <Label className="text-[11px]">Banner Ad Unit ID</Label>
-                    <Input
-                      placeholder="ca-app-pub-xxx/xxx"
-                      value={config.admobBannerId}
-                      onChange={(e) => patch({ admobBannerId: e.target.value })}
-                      className="rounded-xl text-xs font-mono"
-                    />
+            {/* ---- Managed Add-On Services (Contact Us) ---- */}
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-3 p-4 rounded-xl border border-border/60 bg-muted/20">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-sm font-semibold">
+                    <Bell className="w-4 h-4 text-primary shrink-0" />
+                    <span>Push Notifications Integration</span>
+                    <span className="text-xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
+                      ₹4,999
+                    </span>
                   </div>
-                  <div className="space-y-1">
-                    <Label className="text-[11px]">Interstitial Ad Unit ID</Label>
-                    <Input
-                      placeholder="ca-app-pub-xxx/xxx"
-                      value={config.admobInterstitialId}
-                      onChange={(e) => patch({ admobInterstitialId: e.target.value })}
-                      className="rounded-xl text-xs font-mono"
-                    />
-                  </div>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    Needs Firebase setup &amp; a custom bridge between your app and website/backend server so your app receives push notifications.
+                  </p>
                 </div>
-              )}
-            </UpgradeSection>
+                <Button
+                  type="button"
+                  size="sm"
+                  className="shrink-0 rounded-lg gap-1"
+                  onClick={() => {
+                    onClose();
+                    navigate("/contact?service=push-notifications");
+                  }}
+                >
+                  Contact Us
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+
+              <div className="flex items-start justify-between gap-3 p-4 rounded-xl border border-border/60 bg-muted/20">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-sm font-semibold">
+                    <PackageCheck className="w-4 h-4 text-amber-500 shrink-0" />
+                    <span>Play Store Publishing &amp; Signed Release</span>
+                    <span className="text-xs font-semibold text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-full">
+                      ₹9,999
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    Play Store-ready signed AAB build, policy compliance &amp; publishing assistance.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="shrink-0 rounded-lg gap-1"
+                  onClick={() => {
+                    onClose();
+                    navigate("/contact?service=play-store");
+                  }}
+                >
+                  Contact Us
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            </div>
 
             {/* Balance & payment summary */}
             <div className="p-3 rounded-xl bg-muted/30 border border-border/40 text-xs space-y-1">

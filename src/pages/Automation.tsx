@@ -49,7 +49,7 @@ const tools: Tool[] = [
     id: "web-to-apk",
     name: "Website to App Converter",
     description:
-      "Turn any website into a native Android APK or iOS IPA. Customise with your own branding, splash screen, and features.",
+      "Turn any website into an Android APK with your custom logo & in-app browser. Need Push Notifications (₹4,999) or Play Store publishing (₹9,999)? Contact our team.",
     icon: Smartphone,
     price: "Paid (starts 49)",
     category: "automation",
