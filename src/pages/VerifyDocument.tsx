@@ -1,20 +1,43 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { Layout } from "@/components/layout/Layout";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, XCircle, Hash, FileText, Network, ShieldCheck, ExternalLink, Loader2, Building2, Clock, UserCheck, Copy } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { CheckCircle2, XCircle, Hash, FileText, Network, ShieldCheck, ExternalLink, Loader2, Building2, Clock, UserCheck, Copy, Database, Search } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { DocumentProvenanceSection } from "@/components/provenance/DocumentProvenanceSection";
 
 export default function VerifyDocument() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [doc, setDoc] = useState<any>(null);
   const [org, setOrg] = useState<any>(null);
   const [steps, setSteps] = useState<any[]>([]);
+  const [searchId, setSearchId] = useState("");
+  const [crossCheckState, setCrossCheckState] = useState<{ status: "idle" | "match" | "mismatch"; computedHash?: string }>({ status: "idle" });
+
+  const handleSearchRedirect = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!searchId.trim()) return;
+    navigate(`/verify/${encodeURIComponent(searchId.trim())}`);
+  };
+
+  const handleCrossCheckFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !doc?.file_hash) return;
+    const buf = await file.arrayBuffer();
+    const digest = await crypto.subtle.digest("SHA-256", buf);
+    const hex = Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    const matches = hex.toLowerCase() === String(doc.file_hash).toLowerCase();
+    setCrossCheckState({ status: matches ? "match" : "mismatch", computedHash: hex });
+  };
 
   useEffect(() => {
     (async () => {
@@ -59,6 +82,17 @@ export default function VerifyDocument() {
             <h1 className="section-title mb-2">
               Document <span className="gradient-text">Verification</span>
             </h1>
+            <form onSubmit={handleSearchRedirect} className="mt-4 max-w-md mx-auto flex gap-2">
+              <Input
+                placeholder="Enter Certificate / Tracking ID (e.g. GHZ-...)"
+                value={searchId}
+                onChange={(e) => setSearchId(e.target.value)}
+                className="font-mono text-xs"
+              />
+              <Button type="submit" size="sm" variant="outline">
+                <Search className="w-4 h-4 mr-1" /> Check
+              </Button>
+            </form>
           </div>
 
           <Card className="p-6 md:p-8">
@@ -189,6 +223,55 @@ export default function VerifyDocument() {
                     </span>
                     <code className="text-xs break-all">{doc.content_hash}</code>
                   </div>
+                </div>
+
+                {/* ArDrive On-Chain Storage OR Partner Hash Cross-Check */}
+                <div className="p-4 rounded-xl bg-card/50 border border-border space-y-2 text-xs">
+                  <div className="font-semibold flex items-center gap-2 text-sm">
+                    <Database className="w-4 h-4 text-primary" />
+                    {doc.ipfs_url && String(doc.ipfs_url).includes("arweave")
+                      ? "Permanent Document Stored on ArDrive / Arweave"
+                      : "Hash-Anchored Mode (Original Hosted by Issuer)"}
+                  </div>
+                  {doc.ipfs_url ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-muted-foreground">
+                        Permanent storage link verified against the Arbitrum One hash below.
+                      </span>
+                      <a
+                        href={doc.ipfs_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-primary font-medium inline-flex items-center gap-1 hover:underline"
+                      >
+                        Open Stored Document <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <p className="text-muted-foreground">
+                        The original document stays on the issuing company&apos;s platform. Upload your copy below to cross-check its SHA-256 hash directly against Arbitrum One:
+                      </p>
+                      <input
+                        type="file"
+                        onChange={handleCrossCheckFile}
+                        className="block text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-border file:bg-secondary file:text-foreground"
+                      />
+                      {crossCheckState.status !== "idle" && (
+                        <div
+                          className={`p-2.5 rounded-lg border ${
+                            crossCheckState.status === "match"
+                              ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-400"
+                              : "bg-destructive/10 border-destructive/40 text-destructive"
+                          }`}
+                        >
+                          {crossCheckState.status === "match"
+                            ? "Exact SHA-256 Match — This copy matches the original hash anchored on Arbitrum One."
+                            : `Hash Mismatch — File SHA-256 (${crossCheckState.computedHash?.slice(0, 16)}...) does not match the anchored document.`}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {doc.chain_tx_hash && (

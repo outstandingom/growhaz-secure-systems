@@ -23,6 +23,7 @@ const Blog = lazy(() => import("./pages/Blog"));
 const BlogPost = lazy(() => import("./pages/BlogPost"));
 const Mentorship = lazy(() => import("./pages/Mentorship"));
 const Blockchain = lazy(() => import("./pages/Blockchain"));
+const EnterpriseBlockchain = lazy(() => import("./pages/EnterpriseBlockchain"));
 const VerifyDocument = lazy(() => import("./pages/VerifyDocument"));
 const LearningRequests = lazy(() => import("./pages/LearningRequests"));
 const Terms = lazy(() => import("./pages/Terms"));
@@ -64,6 +65,7 @@ const App = () => (
               <Route path="/blog/:slug" element={<BlogPost />} />
               <Route path="/mentorship" element={<Mentorship />} />
               <Route path="/blockchain" element={<Blockchain />} />
+              <Route path="/blockchain-enterprise" element={<EnterpriseBlockchain />} />
               <Route path="/verify/:id" element={<VerifyDocument />} />
               <Route path="/learning-requests" element={<LearningRequests />} />
               <Route path="/terms" element={<Terms />} />

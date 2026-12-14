@@ -322,7 +322,8 @@ class RLSDetector(BaseDetector):
 
         # 2. Test Firebase open rules
         for db_url in list(db_urls):
-            if "firebaseio.com" in db_url:
+            db_host = (urlparse(db_url).hostname or "").rstrip(".").lower()
+            if db_host == "firebaseio.com" or db_host.endswith(".firebaseio.com"):
                 tested += 1
                 fb_probe_url = f"{db_url}/.json?shallow=true"
                 resp = engine.get(fb_probe_url)

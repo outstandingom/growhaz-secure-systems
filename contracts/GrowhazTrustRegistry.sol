@@ -3,15 +3,16 @@ pragma solidity ^0.8.20;
 
 /**
  * @title GrowhazTrustRegistry
- * @notice Gasless-relayer registry for multi-organization trust and document verification
- *         on Arbitrum One / Arbitrum Sepolia.
+ * @notice Gasless-relayer registry for multi-organization trust, document verification,
+ *         ArDrive/IPFS anchoring, and end-to-end process lifecycle tracking on Arbitrum One.
  *
  * Key properties:
  * - Organizations are keyed by `orgId` (UUID string) rather than `msg.sender`, so a single
- *   backend platform relayer wallet can register and manage unlimited organizations without
- *   collisions or overwrites.
+ *   backend platform relayer wallet can register and manage unlimited organizations.
  * - Documents are keyed by `docId` (tracking ID / UUID) with reverse lookups by
  *   `merkleRoot`, `fileHash`, and `contentHash`.
+ * - Each document supports an immutable on-chain process lifecycle trail (`recordProcessStep`)
+ *   recording issued, approved, completed, bought, delivered, and verified actors + timestamps.
  * - Relayer addresses are managed by `owner` via `setRelayer` for safe key rotation.
  */
 contract GrowhazTrustRegistry {
@@ -46,10 +47,22 @@ contract GrowhazTrustRegistry {
         bool exists;
     }
 
+    struct ProcessStep {
+        uint256 stepIndex;
+        string stage;
+        string actorName;
+        string actorRole;
+        string evidenceHash;
+        string notes;
+        uint256 timestamp;
+        address relayer;
+    }
+
     mapping(string => Organization) private organizations;
     string[] public allOrgIds;
 
     mapping(string => DocumentRecord) private documents;
+    mapping(string => ProcessStep[]) private documentSteps;
     mapping(string => string) private docIdByMerkleRoot;
     mapping(string => string) private docIdByFileHash;
     mapping(string => string) private docIdByContentHash;
@@ -90,6 +103,17 @@ contract GrowhazTrustRegistry {
         string indexed docKey,
         string docId,
         string reason,
+        address indexed relayer,
+        uint256 timestamp
+    );
+    event ProcessStepRecorded(
+        string indexed docKey,
+        string docId,
+        uint256 indexed stepIndex,
+        string stage,
+        string actorName,
+        string actorRole,
+        string evidenceHash,
         address indexed relayer,
         uint256 timestamp
     );
@@ -252,6 +276,49 @@ contract GrowhazTrustRegistry {
             msg.sender,
             block.timestamp
         );
+    }
+
+    function recordProcessStep(
+        string calldata _docId,
+        string calldata _stage,
+        string calldata _actorName,
+        string calldata _actorRole,
+        string calldata _evidenceHash,
+        string calldata _notes
+    ) external onlyRelayer returns (uint256 stepIndex) {
+        require(documents[_docId].exists, "Document not found");
+        require(!documents[_docId].revoked, "Document is revoked");
+        require(bytes(_stage).length > 0, "stage required");
+
+        stepIndex = documentSteps[_docId].length + 1;
+        documentSteps[_docId].push(
+            ProcessStep({
+                stepIndex: stepIndex,
+                stage: _stage,
+                actorName: _actorName,
+                actorRole: _actorRole,
+                evidenceHash: _evidenceHash,
+                notes: _notes,
+                timestamp: block.timestamp,
+                relayer: msg.sender
+            })
+        );
+
+        emit ProcessStepRecorded(
+            _docId,
+            _docId,
+            stepIndex,
+            _stage,
+            _actorName,
+            _actorRole,
+            _evidenceHash,
+            msg.sender,
+            block.timestamp
+        );
+    }
+
+    function getProcessSteps(string calldata _docId) external view returns (ProcessStep[] memory) {
+        return documentSteps[_docId];
     }
 
     function revokeDocument(string calldata _docId, string calldata _reason) external onlyRelayer {

@@ -397,10 +397,15 @@ export default function Profile() {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              {verifiedOrg && (
+              {verifiedOrg ? (
                 <Button variant="hero" size="sm" onClick={() => navigate("/org-dashboard")} className="gap-1.5">
                   <Building2 className="w-4 h-4" />
                   Organization Dashboard
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" onClick={() => navigate("/blockchain-enterprise")} className="gap-1.5">
+                  <Building2 className="w-4 h-4" />
+                  Blockchain Layer API
                 </Button>
               )}
               {walletAddress && (
