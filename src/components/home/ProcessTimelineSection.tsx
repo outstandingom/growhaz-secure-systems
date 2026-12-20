@@ -65,10 +65,9 @@ export function ProcessTimelineSection() {
   const stepperRef = useRef<HTMLDivElement | null>(null);
   const stepRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const titleRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const [marker, setMarker] = useState<{ left: number; top: number; width: number }>({
-    left: 0,
+  const [marker, setMarker] = useState<{ top: number; fillWidth: number }>({
     top: 0,
-    width: 0,
+    fillWidth: 0,
   });
 
   useEffect(() => {
@@ -82,10 +81,16 @@ export function ProcessTimelineSection() {
       const stepRect = stepEl.getBoundingClientRect();
       const titleRect = titleEl.getBoundingClientRect();
 
+      // Fill the progress line from left edge (0) through the hovered/active milestone
+      // On the last milestone, complete 100% of the track width
+      const isLast = activeIndex === TIMELINE_STEPS.length - 1;
+      const fillWidth = isLast
+        ? stepperRect.width
+        : stepRect.left - stepperRect.left + stepRect.width / 2;
+
       setMarker({
-        left: stepRect.left - stepperRect.left,
         top: titleRect.top - stepperRect.top,
-        width: stepRect.width,
+        fillWidth,
       });
     };
 
@@ -188,7 +193,7 @@ export function ProcessTimelineSection() {
             From Idea to <span className="text-[#DB0D75]">Secure Launch</span>
           </h2>
           <p className="section-subtitle mx-auto text-base sm:text-lg">
-            Click any milestone below to explore our end-to-end engineering workflow.
+            Hover or click any milestone below to explore our end-to-end engineering workflow.
           </p>
         </div>
 
@@ -197,21 +202,21 @@ export function ProcessTimelineSection() {
           ref={stepperRef}
           className="relative grid grid-cols-3 md:grid-cols-6 gap-y-6 md:gap-0 mb-10 md:mb-12"
         >
-          {/* Sliding active bar on desktop */}
-          {marker.width > 0 && (
+          {/* Progressive completing gradient line on desktop */}
+          {marker.fillWidth > 0 && (
             <div
-              className="hidden md:block absolute left-0 h-[3px] pointer-events-none transition-all duration-300 ease-out rounded-full"
+              className="hidden md:block absolute left-0 h-[3px] pointer-events-none transition-all duration-300 ease-out rounded-full z-[5]"
               style={{
                 top: `${marker.top}px`,
-                width: `${marker.width}px`,
-                transform: `translateX(${marker.left}px)`,
-                background: "linear-gradient(122deg, #134371 0%, #DB0D75 100%)",
+                width: `${marker.fillWidth}px`,
+                background: "linear-gradient(90deg, #134371 0%, #DB0D75 100%)",
               }}
             />
           )}
 
           {TIMELINE_STEPS.map((step, idx) => {
             const isActive = idx === activeIndex;
+            const isCompleted = idx < activeIndex;
             return (
               <button
                 key={step.id}
@@ -219,12 +224,14 @@ export function ProcessTimelineSection() {
                   stepRefs.current[idx] = el;
                 }}
                 type="button"
+                onMouseEnter={() => setActiveIndex(idx)}
+                onFocus={() => setActiveIndex(idx)}
                 onClick={() => setActiveIndex(idx)}
                 className="group relative flex flex-col items-center w-full focus:outline-none cursor-pointer"
                 aria-current={isActive ? "step" : undefined}
               >
                 {/* Default + Gradient Active Icon */}
-                <div className="relative w-11 h-11 md:w-14 md:h-14 mb-2 md:mb-7">
+                <div className="relative w-11 h-11 md:w-14 md:h-14 mb-2 md:mb-7 transition-transform duration-200 group-hover:-translate-y-1">
                   <svg
                     className={cn(
                       "w-full h-full fill-[#134371]/65 transition-opacity duration-200",
@@ -250,33 +257,38 @@ export function ProcessTimelineSection() {
                     titleRefs.current[idx] = el;
                   }}
                   className={cn(
-                    "relative w-full pt-2 md:pt-7 text-center text-xs md:text-sm leading-snug md:border-t-[3px] border-[#134371]/20 transition-colors",
-                    isActive ? "font-bold text-[#134371]" : "font-medium text-[#546E8A] group-hover:text-[#134371]"
+                    "relative w-full pt-2 md:pt-7 text-center text-xs md:text-sm leading-snug md:border-t-[3px] border-[#134371]/20 transition-colors duration-200",
+                    isActive
+                      ? "font-bold text-[#134371]"
+                      : isCompleted
+                      ? "font-semibold text-[#134371]/80"
+                      : "font-medium text-[#546E8A] group-hover:text-[#134371]"
                   )}
                 >
                   {/* Dot on track (desktop) */}
                   <span
                     className={cn(
-                      "hidden md:block absolute -top-[7px] left-1/2 -translate-x-1/2 w-3 h-3 rounded-full border-2 z-10 transition-colors duration-200",
+                      "hidden md:block absolute -top-[7px] left-1/2 -translate-x-1/2 w-3 h-3 rounded-full border-2 z-10 transition-all duration-200",
                       isActive
-                        ? "bg-[#DB0D75] border-[#DB0D75]"
+                        ? "bg-[#DB0D75] border-[#DB0D75] scale-125"
+                        : isCompleted
+                        ? "bg-[#134371] border-[#134371]"
                         : "bg-white border-[#134371]/35 group-hover:border-[#134371]"
                     )}
                   />
                   {/* Soft halo ring around active dot */}
                   <span
                     className={cn(
-                      "hidden md:block absolute -top-[13px] left-1/2 -translate-x-1/2 w-6 h-6 rounded-full transition-transform duration-200 pointer-events-none",
-                      isActive ? "scale-100 opacity-30" : "scale-0 opacity-0"
+                      "hidden md:block absolute -top-[13px] left-1/2 -translate-x-1/2 w-6 h-6 rounded-full transition-transform duration-200 pointer-events-none z-[6]",
+                      isActive ? "scale-100 opacity-35" : "scale-0 opacity-0"
                     )}
                     style={{
                       background: "linear-gradient(122deg, #134371 0%, #DB0D75 100%)",
                     }}
                   />
-                  {step.shortTitle.map((line, i) => (
+                  {step.shortTitle.map((line) => (
                     <span key={line} className="block">
                       {line}
-                      {i === 0 && step.shortTitle.length > 1 ? "" : ""}
                     </span>
                   ))}
                 </span>
@@ -291,10 +303,7 @@ export function ProcessTimelineSection() {
             className="absolute inset-0 translate-y-3 rounded-xl opacity-20 blur-xl pointer-events-none -z-10"
             style={{ background: "linear-gradient(122deg, #134371 0%, #DB0D75 100%)" }}
           />
-          <div
-            key={activeStep.id}
-            className="tech-corner-card p-6 sm:p-8 md:p-10 text-left animate-fade-in"
-          >
+          <div className="tech-corner-card p-6 sm:p-8 md:p-10 text-left transition-all duration-200">
             <div className="flex items-center justify-between gap-4 mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-[#DB0D75]">
                 Step 0{activeIndex + 1} / 0{TIMELINE_STEPS.length}
@@ -304,11 +313,16 @@ export function ProcessTimelineSection() {
                   <button
                     key={s.id}
                     type="button"
+                    onMouseEnter={() => setActiveIndex(i)}
                     onClick={() => setActiveIndex(i)}
                     aria-label={`Go to ${s.title}`}
                     className={cn(
-                      "h-1.5 rounded-full transition-all",
-                      i === activeIndex ? "w-6 bg-[#DB0D75]" : "w-1.5 bg-[#134371]/25 hover:bg-[#134371]/50"
+                      "h-1.5 rounded-full transition-all duration-200 cursor-pointer",
+                      i === activeIndex
+                        ? "w-6 bg-[#DB0D75]"
+                        : i < activeIndex
+                        ? "w-2.5 bg-[#134371]/60"
+                        : "w-1.5 bg-[#134371]/25 hover:bg-[#134371]/50"
                     )}
                   />
                 ))}

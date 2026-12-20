@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
-import { NeuralCathedralBg } from "./NeuralCathedralBg";
 
 declare global {
   interface Window {
@@ -76,24 +75,42 @@ function ensureAmChartsLoaded(): Promise<void> {
   return amChartsLoadPromise;
 }
 
-type BgScene = "home" | "automation" | "minimal";
+type BgScene = "home" | "security" | "blockchain" | "automation" | "inner";
+
+function getSceneStyle(scene: BgScene): { opacity: number; transform: string } {
+  switch (scene) {
+    case "home":
+      return { opacity: 0.78, transform: "translateY(-50%) scale(1)" };
+    case "security":
+      return { opacity: 0.42, transform: "translateY(-50%) translateX(24px) scale(0.95)" };
+    case "blockchain":
+      return { opacity: 0.48, transform: "translateY(-50%) translateX(16px) scale(0.96)" };
+    case "automation":
+      return { opacity: 0.44, transform: "translateY(-50%) translateX(20px) scale(0.95)" };
+    default:
+      return { opacity: 0.36, transform: "translateY(-50%) translateX(32px) scale(0.92)" };
+  }
+}
 
 /**
  * Persistent background mounted once above <Routes> in App.tsx:
- * - On `/` (Home): amCharts 5 3D World Globe on the right side.
- * - On `/automation`: smoothly transitions into the 3D Bioelectric Neural Cathedral
- *   showing incoming work (dendrites) -> AI Core (soma) -> multiplied outputs (axons)
- *   in GrowHaz's light-mode palette (#D8E2EB / #134371 / #DB0D75).
- * - On other routes: clean Ice Blue #D8E2EB + subtle grid.
+ * Keeps the amCharts 5 3D World Globe smoothly alive across all pages so it
+ * never disappears during navigation, subtly adjusting opacity/scale per route.
  */
 export function NeuralBackground() {
   const location = useLocation();
+  const pathname = location.pathname;
   const scene: BgScene =
-    location.pathname === "/"
+    pathname === "/"
       ? "home"
-      : location.pathname.startsWith("/automation")
+      : pathname.startsWith("/security-tools")
+      ? "security"
+      : pathname.startsWith("/blockchain") || pathname.startsWith("/verify")
+      ? "blockchain"
+      : pathname.startsWith("/automation")
       ? "automation"
-      : "minimal";
+      : "inner";
+  const globeStyle = getSceneStyle(scene);
 
   const globeRef = useRef<HTMLDivElement | null>(null);
 
@@ -294,21 +311,12 @@ export function NeuralBackground() {
     >
       <div className="absolute inset-0 grid-pattern opacity-45" />
 
-      {/* Home Page: Persistent amCharts 5 3D World Globe */}
+      {/* Persistent amCharts 5 3D World Globe (stays alive across route switches) */}
       <div
         ref={globeRef}
-        className="absolute top-1/2 -translate-y-1/2 -right-24 sm:-right-20 lg:-right-10 w-[520px] h-[520px] sm:w-[680px] sm:h-[680px] lg:w-[820px] lg:h-[820px] transition-all duration-700 ease-in-out"
-        style={{
-          opacity: scene === "home" ? 0.78 : 0,
-          transform:
-            scene === "home"
-              ? "translateY(-50%) scale(1)"
-              : "translateY(-50%) scale(0.92)",
-        }}
+        className="absolute top-1/2 -right-24 sm:-right-20 lg:-right-10 w-[520px] h-[520px] sm:w-[680px] sm:h-[680px] lg:w-[820px] lg:h-[820px] transition-all duration-500 ease-out"
+        style={globeStyle}
       />
-
-      {/* Automation Page: Persistent 3D Neural Cathedral AI Engine */}
-      <NeuralCathedralBg visible={scene === "automation"} />
     </div>
   );
 }

@@ -127,7 +127,7 @@ export default function Automation() {
       />
       {/* Hero Section – mobile-first padding & text sizing */}
       <section className="section-container px-4 sm:px-6">
-        <div className="max-w-4xl mx-auto text-center rounded-2xl bg-[#D8E2EB]/72 backdrop-blur-md px-5 py-8 sm:px-10 sm:py-10 border border-[#134371]/15 shadow-sm">
+        <div className="max-w-4xl mx-auto text-center">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#134371] border border-[#DB0D75]/70 text-white mb-4 sm:mb-6">
             <span className="w-2 h-2 rounded-full bg-[#DB0D75]" />
             <Zap className="w-3.5 h-3.5 text-white" />

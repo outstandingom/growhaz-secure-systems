@@ -1,19 +1,13 @@
 import { ReactNode } from "react";
-import { Navbar } from "./Navbar";
-import { Footer } from "./Footer";
 
 interface LayoutProps {
   children: ReactNode;
 }
 
+/**
+ * Lightweight page wrapper. Navbar, Footer, and NeuralBackground are mounted
+ * persistently in App.tsx so route switches never flicker or unmount the shell.
+ */
 export function Layout({ children }: LayoutProps) {
-  return (
-    <div className="min-h-screen flex flex-col relative z-10">
-      <Navbar />
-      <main className="flex-1 pt-16 md:pt-20 relative">
-        <div className="relative z-10">{children}</div>
-      </main>
-      <Footer />
-    </div>
-  );
+  return <div className="w-full">{children}</div>;
 }
