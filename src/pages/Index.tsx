@@ -3,11 +3,11 @@ import { Layout } from "@/components/layout/Layout";
 import { HeroSection } from "@/components/home/HeroSection";
 import { TrustProofBar } from "@/components/home/TrustProofBar";
 import { ServicesOverview } from "@/components/home/ServicesOverview";
+import { SystemIntegrationSection } from "@/components/home/SystemIntegrationSection";
 import { SecurityHighlight } from "@/components/home/SecurityHighlight";
 import { ProjectsPreview } from "@/components/home/ProjectsPreview";
 import { ProcessTimelineSection } from "@/components/home/ProcessTimelineSection";
 import { WhyGrowhazSection } from "@/components/home/WhyGrowhazSection";
-import { TestimonialsSection } from "@/components/home/TestimonialsSection";
 import { FaqSection, homeFaq } from "@/components/home/FaqSection";
 import { CTASection } from "@/components/home/CTASection";
 
@@ -23,11 +23,11 @@ const Index = () => {
       <HeroSection />
       <TrustProofBar />
       <ServicesOverview />
+      <SystemIntegrationSection />
       <SecurityHighlight />
       <ProjectsPreview />
       <ProcessTimelineSection />
       <WhyGrowhazSection />
-      <TestimonialsSection />
       <FaqSection />
       <CTASection />
     </Layout>
