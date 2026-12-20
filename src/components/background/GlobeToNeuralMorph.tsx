@@ -67,9 +67,12 @@ function buildNetwork(w: number, h: number): { nodes: NeuronNode[]; edges: Edge[
   const nodes: NeuronNode[] = [];
   const edges: Edge[] = [];
 
-  const padX = Math.max(w * 0.08, 48);
-  const usableW = Math.max(w - padX * 2, 240);
-  const topY = Math.max(h * 0.14, 96);
+  // Position strictly on the right half-side of the screen, matching the Home page 3D Globe zone
+  const isDesktop = w >= 1024;
+  const startX = isDesktop ? w * 0.52 : w * 0.44;
+  const endX = w - Math.max(w * 0.03, 24);
+  const usableW = Math.max(endX - startX, 180);
+  const topY = Math.max(h * 0.14, 92);
   const bottomY = h * 0.86;
   const usableH = Math.max(bottomY - topY, 260);
 
@@ -77,19 +80,19 @@ function buildNetwork(w: number, h: number): { nodes: NeuronNode[]; edges: Edge[
 
   LAYER_COUNTS.forEach((count, layerIdx) => {
     layerStartIndices.push(nodes.length);
-    const x = padX + (usableW * layerIdx) / (LAYER_COUNTS.length - 1);
+    const x = startX + (usableW * layerIdx) / (LAYER_COUNTS.length - 1);
     const stepY = usableH / (count + 1);
 
     for (let i = 0; i < count; i++) {
       // Gentle wave offset so the network feels organic and architectural
-      const y = topY + stepY * (i + 1) + Math.sin(layerIdx * 1.1 + i) * 6;
+      const y = topY + stepY * (i + 1) + Math.sin(layerIdx * 1.1 + i) * 5;
       nodes.push({
         layer: layerIdx,
         index: i,
         x,
         y,
-        activation: 0.15,
-        baseRadius: layerIdx === 0 || layerIdx === LAYER_COUNTS.length - 1 ? 6.5 : 5.5,
+        activation: 0.2,
+        baseRadius: layerIdx === 0 || layerIdx === LAYER_COUNTS.length - 1 ? 7 : 6,
       });
     }
   });
@@ -103,9 +106,9 @@ function buildNetwork(w: number, h: number): { nodes: NeuronNode[]; edges: Edge[
 
     for (let i = 0; i < countA; i++) {
       for (let j = 0; j < countB; j++) {
-        // Keep ~68% of connections so the mesh stays crisp & readable on light mode
+        // Rich Brain-Freeze-style synaptic connectivity (~75% of pairs)
         const hash = Math.sin((l + 1) * 31.7 + i * 17.3 + j * 11.9);
-        if (hash > -0.35 || i === j) {
+        if (hash > -0.48 || i === j) {
           edges.push({
             from: startA + i,
             to: startB + j,
@@ -311,9 +314,9 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
           ctx.moveTo(a.x, a.y);
           ctx.bezierCurveTo(midX, a.y, midX, b.y, b.x, b.y);
           ctx.strokeStyle = isHigh
-            ? `rgba(219, 13, 117, ${0.14 * netAlpha})`
-            : `rgba(19, 67, 113, ${0.11 * netAlpha})`;
-          ctx.lineWidth = isHigh ? 1.25 : 0.9;
+            ? `rgba(219, 13, 117, ${0.24 * netAlpha})`
+            : `rgba(19, 67, 113, ${0.18 * netAlpha})`;
+          ctx.lineWidth = isHigh ? 1.6 : 1.05;
           ctx.stroke();
         }
         ctx.restore();
@@ -427,40 +430,24 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
           // Pure white core + Deep Blue / Fuchsia stroke
           ctx.beginPath();
           ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255, 255, 255, ${0.92 * netAlpha})`;
+          ctx.fillStyle = `rgba(255, 255, 255, ${0.95 * netAlpha})`;
           ctx.fill();
-          ctx.lineWidth = 1.8;
+          ctx.lineWidth = 2;
           ctx.strokeStyle =
             n.activation > 0.55
-              ? `rgba(219, 13, 117, ${0.9 * netAlpha})`
-              : `rgba(19, 67, 113, ${0.55 * netAlpha})`;
+              ? `rgba(219, 13, 117, ${0.95 * netAlpha})`
+              : `rgba(19, 67, 113, ${0.7 * netAlpha})`;
           ctx.stroke();
 
           // Inner activation dot
           ctx.beginPath();
-          ctx.arc(n.x, n.y, 2.2, 0, Math.PI * 2);
+          ctx.arc(n.x, n.y, 2.5, 0, Math.PI * 2);
           ctx.fillStyle =
             n.activation > 0.45
-              ? `rgba(219, 13, 117, ${0.9 * netAlpha})`
-              : `rgba(19, 67, 113, ${0.45 * netAlpha})`;
+              ? `rgba(219, 13, 117, ${0.95 * netAlpha})`
+              : `rgba(19, 67, 113, ${0.55 * netAlpha})`;
           ctx.fill();
         }
-      }
-
-      // Subtle center readability wash behind hero title so text stays razor-sharp
-      if (netAlpha > 0.1) {
-        const grad = ctx.createRadialGradient(
-          width * 0.5,
-          height * 0.34,
-          40,
-          width * 0.5,
-          height * 0.34,
-          Math.min(width * 0.42, 420)
-        );
-        grad.addColorStop(0, `rgba(216, 226, 235, ${0.68 * netAlpha})`);
-        grad.addColorStop(1, "rgba(216, 226, 235, 0)");
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, width, height);
       }
 
       rafId = requestAnimationFrame(tick);

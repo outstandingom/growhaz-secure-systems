@@ -125,9 +125,9 @@ export default function Automation() {
         description={"Convert any website into an Android APK for free (custom branding from ₹99), run forensic file scans, and use AI automation tools built by GrowHaz."}
         path="/automation"
       />
-      {/* Hero Section – mobile-first padding & text sizing */}
+      {/* Hero Section – left-aligned on desktop so right half-screen Neural Network has a clean stage like Home */}
       <section className="section-container px-4 sm:px-6">
-        <div className="max-w-4xl mx-auto text-center">
+        <div className="max-w-2xl mx-auto lg:mx-0 text-center lg:text-left">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#134371] border border-[#DB0D75]/70 text-white mb-4 sm:mb-6">
             <span className="w-2 h-2 rounded-full bg-[#DB0D75]" />
             <Zap className="w-3.5 h-3.5 text-white" />
@@ -141,14 +141,14 @@ export default function Automation() {
             <span className="text-[#DB0D75]">Automated Tools</span>
           </h1>
 
-          <p className="text-sm sm:text-base font-medium text-[#2B4563] max-w-2xl mx-auto px-2">
+          <p className="text-sm sm:text-base font-medium text-[#2B4563] max-w-xl mx-auto lg:mx-0 px-2 lg:px-0">
             Explore a curated collection of automation tools, AI workflows, and
             intelligent agents. Find the perfect solution to supercharge your
             productivity – or list your own and start earning.
           </p>
 
           {/* Search Bar – full width on mobile */}
-          <div className="mt-6 sm:mt-8 max-w-md mx-auto relative px-2 sm:px-0">
+          <div className="mt-6 sm:mt-8 max-w-md mx-auto lg:mx-0 relative px-2 sm:px-0">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               type="text"
