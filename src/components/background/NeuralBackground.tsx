@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useLocation } from "react-router-dom";
 
 declare global {
   interface Window {
@@ -80,9 +81,12 @@ function ensureAmChartsLoaded(): Promise<void> {
  * and animated #DB0D75 Fuchsia Pink security/verification flows.
  */
 export function NeuralBackground() {
+  const location = useLocation();
+  const isHomePage = location.pathname === "/";
   const globeRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (!isHomePage) return;
     let disposed = false;
     let root: any = null;
     const timers: number[] = [];
@@ -270,7 +274,7 @@ export function NeuralBackground() {
         root = null;
       }
     };
-  }, []);
+  }, [isHomePage]);
 
   return (
     <div
@@ -282,11 +286,13 @@ export function NeuralBackground() {
       aria-hidden="true"
     >
       <div className="absolute inset-0 grid-pattern opacity-45" />
-      {/* Background amCharts 5 3D World Globe positioned on the right side */}
-      <div
-        ref={globeRef}
-        className="absolute top-1/2 -translate-y-1/2 -right-24 sm:-right-20 lg:-right-10 w-[520px] h-[520px] sm:w-[680px] sm:h-[680px] lg:w-[820px] lg:h-[820px] opacity-65 sm:opacity-75"
-      />
+      {/* Background amCharts 5 3D World Globe ONLY on the Home page */}
+      {isHomePage && (
+        <div
+          ref={globeRef}
+          className="absolute top-1/2 -translate-y-1/2 -right-24 sm:-right-20 lg:-right-10 w-[520px] h-[520px] sm:w-[680px] sm:h-[680px] lg:w-[820px] lg:h-[820px] opacity-65 sm:opacity-75"
+        />
+      )}
     </div>
   );
 }
