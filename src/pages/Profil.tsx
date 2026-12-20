@@ -396,9 +396,9 @@ export default function Profile() {
 
   const getRiskColor = (level: string) => {
     switch (level.toLowerCase()) {
-      case "low": return "text-emerald-400";
-      case "medium": return "text-amber-400";
-      case "high": return "text-red-400";
+      case "low": return "text-emerald-700";
+      case "medium": return "text-amber-700";
+      case "high": return "text-red-700";
       case "critical": return "text-red-500";
       default: return "text-muted-foreground";
     }
@@ -406,9 +406,9 @@ export default function Profile() {
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
-      case "active": return "bg-emerald-500/20 text-emerald-400 border-emerald-500/30";
-      case "expired": return "bg-red-500/20 text-red-400 border-red-500/30";
-      case "pending": return "bg-amber-500/20 text-amber-400 border-amber-500/30";
+      case "active": return "bg-emerald-500/20 text-emerald-700 border-emerald-500/30";
+      case "expired": return "bg-red-500/20 text-red-700 border-red-500/30";
+      case "pending": return "bg-amber-500/20 text-amber-700 border-amber-500/30";
       default: return "bg-muted text-muted-foreground border-border";
     }
   };
@@ -475,7 +475,7 @@ export default function Profile() {
                       {walletType === "metamask" ? "MetaMask" : "Phantom"}
                     </Badge>
                     {onChainUser?.exists && (
-                      <Badge className="text-[10px] px-1.5 py-0 bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
+                      <Badge className="text-[10px] px-1.5 py-0 bg-emerald-500/20 text-emerald-700 border-emerald-500/30">
                         On-Chain ✓
                       </Badge>
                     )}
@@ -498,7 +498,7 @@ export default function Profile() {
 
           {/* Blockchain Profile Section */}
           {loadingOnChain && walletAddress ? (
-            <div className="mb-8 p-4 rounded-xl border border-primary/20 bg-card/50 flex items-center justify-center gap-3">
+            <div className="mb-8 p-4 rounded-xl border border-primary/20 bg-white/95 flex items-center justify-center gap-3">
               <Loader2 className="w-4 h-4 animate-spin text-primary" />
               <span className="text-sm text-muted-foreground">Fetching blockchain profile...</span>
             </div>
@@ -507,7 +507,7 @@ export default function Profile() {
             <div className="mb-8 p-5 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/5 via-card to-primary/5">
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-9 h-9 shrink-0 rounded-xl bg-amber-500/20 flex items-center justify-center">
-                  <AlertTriangle className="w-4 h-4 text-amber-400" />
+                  <AlertTriangle className="w-4 h-4 text-amber-700" />
                 </div>
                 <div>
                   <h3 className="text-sm font-bold">Complete Blockchain Registration</h3>
@@ -548,7 +548,7 @@ export default function Profile() {
             </div>
           ) : loginMethod === "traditional" && !walletAddress && !onChainUser?.exists ? (
             !showBlockchainForm ? (
-              <div className="mb-6 flex items-center justify-between gap-3 p-3 rounded-xl border border-border bg-card/40">
+              <div className="mb-6 flex items-center justify-between gap-3 p-3 rounded-xl border border-border bg-white/95">
                 <div className="flex items-center gap-2">
                   <Wallet className="w-4 h-4 text-primary" />
                   <span className="text-xs text-muted-foreground">Want a blockchain profile?</span>
@@ -558,7 +558,7 @@ export default function Profile() {
                 </Button>
               </div>
             ) : (
-              <div className="mb-6 p-4 rounded-xl border border-primary/20 bg-card/50 space-y-3">
+              <div className="mb-6 p-4 rounded-xl border border-primary/20 bg-white/95 space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="text-sm font-semibold flex items-center gap-2">
                     <Wallet className="w-4 h-4 text-primary" /> Connect Wallet to Register
@@ -582,10 +582,10 @@ export default function Profile() {
               </div>
             )
           ) : loginMethod === "traditional" && walletAddress && !onChainUser?.exists ? (
-            <div className="mb-6 p-4 rounded-xl border border-primary/20 bg-card/50 space-y-3">
+            <div className="mb-6 p-4 rounded-xl border border-primary/20 bg-white/95 space-y-3">
               <div className="flex items-center justify-between">
                 <h4 className="text-sm font-semibold flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" /> Wallet Connected
+                  <CheckCircle2 className="w-4 h-4 text-emerald-700" /> Wallet Connected
                 </h4>
                 <code className="text-[10px] text-primary font-mono">{walletAddress.slice(0, 6)}...{walletAddress.slice(-4)}</code>
               </div>
@@ -633,7 +633,7 @@ export default function Profile() {
               <div className="relative z-10">
                 <div className="flex items-center justify-between mb-5">
                   <h2 className="text-xl font-semibold flex items-center gap-2">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                    <CheckCircle2 className="w-5 h-5 text-emerald-700" />
                     Your Blockchain Profile
                   </h2>
                   <div className="flex items-center gap-2">
@@ -647,24 +647,24 @@ export default function Profile() {
                 </div>
 
                 <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5 mb-4">
-                  <div className="p-3 rounded-xl bg-card/60 border border-border">
-                    <span className="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold flex items-center gap-1 mb-1"><User className="w-3 h-3" /> Name</span>
+                  <div className="p-3 rounded-xl bg-white/95 border border-border">
+                    <span className="text-[10px] uppercase tracking-wider text-emerald-700 font-semibold flex items-center gap-1 mb-1"><User className="w-3 h-3" /> Name</span>
                     <p className="font-medium text-sm">{onChainUser.name}</p>
                   </div>
-                  <div className="p-3 rounded-xl bg-card/60 border border-border">
-                    <span className="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold flex items-center gap-1 mb-1"><Shield className="w-3 h-3" /> Profession</span>
+                  <div className="p-3 rounded-xl bg-white/95 border border-border">
+                    <span className="text-[10px] uppercase tracking-wider text-emerald-700 font-semibold flex items-center gap-1 mb-1"><Shield className="w-3 h-3" /> Profession</span>
                     <p className="font-medium text-sm">{onChainUser.profession}</p>
                   </div>
-                  <div className="p-3 rounded-xl bg-card/60 border border-border">
-                    <span className="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold flex items-center gap-1 mb-1">Age</span>
+                  <div className="p-3 rounded-xl bg-white/95 border border-border">
+                    <span className="text-[10px] uppercase tracking-wider text-emerald-700 font-semibold flex items-center gap-1 mb-1">Age</span>
                     <p className="font-medium text-sm">{onChainUser.age}</p>
                   </div>
-                  <div className="p-3 rounded-xl bg-card/60 border border-border">
-                    <span className="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold flex items-center gap-1 mb-1"><Clock className="w-3 h-3" /> Registered</span>
+                  <div className="p-3 rounded-xl bg-white/95 border border-border">
+                    <span className="text-[10px] uppercase tracking-wider text-emerald-700 font-semibold flex items-center gap-1 mb-1"><Clock className="w-3 h-3" /> Registered</span>
                     <p className="font-medium text-sm">{new Date(onChainUser.registeredAt * 1000).toLocaleDateString()}</p>
                   </div>
-                  <div className="p-3 rounded-xl bg-card/60 border border-border">
-                    <span className="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold flex items-center gap-1 mb-1"><Wallet className="w-3 h-3" /> Wallet</span>
+                  <div className="p-3 rounded-xl bg-white/95 border border-border">
+                    <span className="text-[10px] uppercase tracking-wider text-emerald-700 font-semibold flex items-center gap-1 mb-1"><Wallet className="w-3 h-3" /> Wallet</span>
                     <div className="flex items-center gap-1">
                       <code className="font-mono text-xs truncate">{walletAddress?.slice(0, 10)}...{walletAddress?.slice(-6)}</code>
                       <button onClick={() => copyToClipboard(walletAddress!)} className="text-muted-foreground hover:text-primary shrink-0"><Copy className="w-3 h-3" /></button>
@@ -672,7 +672,7 @@ export default function Profile() {
                   </div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-card/60 border border-border mb-4">
+                <div className="p-3 rounded-xl bg-white/95 border border-border mb-4">
                   <span className="text-[10px] uppercase tracking-wider text-primary font-semibold flex items-center gap-1 mb-1"><Link2 className="w-3 h-3" /> IPFS Content Identifier (CID)</span>
                   <div className="flex items-center gap-2">
                     <code className="font-mono text-xs break-all flex-1">{onChainUser.ipfsCid}</code>
@@ -686,7 +686,7 @@ export default function Profile() {
                     <span className="text-sm text-muted-foreground">Fetching profile from IPFS...</span>
                   </div>
                 ) : ipfsProfileData && (
-                  <div className="p-4 rounded-xl bg-card/60 border border-border mb-4">
+                  <div className="p-4 rounded-xl bg-white/95 border border-border mb-4">
                     <h4 className="text-sm font-semibold mb-3 flex items-center gap-2">
                       <FileText className="w-4 h-4 text-primary" /> Full Profile Data (from IPFS)
                     </h4>
@@ -816,7 +816,7 @@ export default function Profile() {
           {/* Profile Tab */}
           {activeTab === "profile" && (
             <div className="space-y-6">
-              <div className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border">
+              <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
                 <div className="flex items-center justify-between mb-6">
                   <h2 className="text-xl font-semibold">Personal Information</h2>
                   {!isEditing ? (
@@ -892,18 +892,18 @@ export default function Profile() {
                 </div>
               </div>
               <div className="grid gap-4 md:grid-cols-3">
-                <div className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border text-center">
+                <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border text-center">
                   <Package className="w-8 h-8 text-primary mx-auto mb-2" />
                   <p className="text-3xl font-bold">{purchases.length}</p>
                   <p className="text-sm text-muted-foreground">Services Purchased</p>
                 </div>
-                <div className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border text-center">
+                <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border text-center">
                   <Shield className="w-8 h-8 text-primary mx-auto mb-2" />
                   <p className="text-3xl font-bold">{reports.length}</p>
                   <p className="text-sm text-muted-foreground">Security Reports</p>
                 </div>
-                <div className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border text-center">
-                  <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
+                <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border text-center">
+                  <CheckCircle2 className="w-8 h-8 text-emerald-700 mx-auto mb-2" />
                   <p className="text-3xl font-bold">
                     {purchases.filter(p => p.status === "active").length}
                   </p>
@@ -934,7 +934,7 @@ export default function Profile() {
           {activeTab === "services" && (
             <div className="space-y-4">
               {purchases.length === 0 ? (
-                <div className="text-center py-16 rounded-2xl bg-card/80 backdrop-blur-sm border border-border">
+                <div className="text-center py-16 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
                   <Package className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
                   <h3 className="text-lg font-semibold mb-2">No services yet</h3>
                   <p className="text-muted-foreground mb-6">
@@ -949,7 +949,7 @@ export default function Profile() {
                   {purchases.map((purchase) => (
                     <div
                       key={purchase.id}
-                      className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border card-hover"
+                      className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border card-hover"
                     >
                       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                         <div className="flex items-start gap-4">
@@ -987,7 +987,7 @@ export default function Profile() {
           {activeTab === "reports" && (
             <div className="space-y-4">
               {reports.length === 0 ? (
-                <div className="text-center py-16 rounded-2xl bg-card/80 backdrop-blur-sm border border-border">
+                <div className="text-center py-16 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
                   <Shield className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
                   <h3 className="text-lg font-semibold mb-2">No security reports</h3>
                   <p className="text-muted-foreground mb-6">
@@ -1002,7 +1002,7 @@ export default function Profile() {
                   {reports.map((report) => (
                     <div
                       key={report.id}
-                      className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border"
+                      className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border"
                     >
                       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
                         <div className="flex items-start gap-4">
@@ -1013,12 +1013,12 @@ export default function Profile() {
                           }`}>
                             {isReportReady(report.report_status) ? (
                               isDetailedScan(report.scan_type) ? (
-                                <Zap className="w-6 h-6 text-purple-400" />
+                                <Zap className="w-6 h-6 text-[#134371]" />
                               ) : (
-                                <CheckCircle2 className="w-6 h-6 text-emerald-400" />
+                                <CheckCircle2 className="w-6 h-6 text-emerald-700" />
                               )
                             ) : (
-                              <Clock className="w-6 h-6 text-amber-400" />
+                              <Clock className="w-6 h-6 text-amber-700" />
                             )}
                           </div>
                           <div>
@@ -1036,7 +1036,7 @@ export default function Profile() {
                             <p className="text-sm text-muted-foreground capitalize flex items-center gap-1">
                               {isDetailedScan(report.scan_type) ? (
                                 <>
-                                  <Zap className="w-3 h-3 text-purple-400" />
+                                  <Zap className="w-3 h-3 text-[#134371]" />
                                   {scanLabel(report.scan_type)}
                                 </>
                               ) : (
@@ -1049,18 +1049,18 @@ export default function Profile() {
                             <div className="flex items-center gap-2 mt-2">
                               {isReportReady(report.report_status) ? (
                                 <Badge className={isDetailedScan(report.scan_type) ? 
-                                  "bg-purple-500/20 text-purple-400 border-purple-500/30" : 
-                                  "bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                                  "bg-purple-500/20 text-[#134371] border-purple-500/30" : 
+                                  "bg-emerald-500/20 text-emerald-700 border-emerald-500/30"
                                 }>
                                   Report Ready
                                 </Badge>
                               ) : (
-                                <Badge className="bg-amber-500/20 text-amber-400 border-amber-500/30">
+                                <Badge className="bg-amber-500/20 text-amber-700 border-amber-500/30">
                                   <Clock className="w-3 h-3 mr-1" /> Waiting for Report
                                 </Badge>
                               )}
                               {isDetailedScan(report.scan_type) && isReportReady(report.report_status) && (
-                                <Badge variant="outline" className="border-purple-500/30 text-purple-400">
+                                <Badge variant="outline" className="border-purple-500/30 text-[#134371]">
                                   CVSS Scored
                                 </Badge>
                               )}

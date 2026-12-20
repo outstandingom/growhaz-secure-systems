@@ -193,7 +193,7 @@ export function ForensicLayer(props: Props) {
     value?: string;
     match?: boolean;
   }) => (
-    <div className="flex flex-col gap-1 p-3 rounded-xl bg-card/60 border border-border">
+    <div className="flex flex-col gap-1 p-3 rounded-xl bg-white/95 border border-border">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-primary flex items-center gap-1">
           <Hash className="w-3 h-3" /> {label}
@@ -225,7 +225,7 @@ export function ForensicLayer(props: Props) {
         </div>
 
         {/* Forensic scan card */}
-        <div className="p-5 rounded-2xl bg-card/80 border border-border">
+        <div className="p-5 rounded-2xl bg-white/95 border border-border">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
@@ -316,7 +316,7 @@ export function ForensicLayer(props: Props) {
 
         {/* Hash-generation layer */}
         {(fileHash || contentHash || merkleRoot) && (
-          <div className="p-5 rounded-2xl bg-card/80 border border-border space-y-3">
+          <div className="p-5 rounded-2xl bg-white/95 border border-border space-y-3">
             <div className="flex items-center gap-2">
               <Hash className="w-4 h-4 text-primary" />
               <p className="font-semibold text-sm">Hash Generation Layer</p>

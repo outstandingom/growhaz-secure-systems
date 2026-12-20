@@ -251,7 +251,7 @@ export default function Blockchain() {
             {features.map((item, idx) => (
               <div
                 key={idx}
-                className="flex flex-col items-center gap-2 p-3 sm:p-4 rounded-xl bg-card/50 border border-border"
+                className="flex flex-col items-center gap-2 p-3 sm:p-4 rounded-xl bg-white/95 border border-border"
               >
                 <item.icon className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
                 <span className="text-xs sm:text-sm font-medium text-center">{item.label}</span>
@@ -270,30 +270,30 @@ export default function Blockchain() {
               Genesis Block & Network Stats
             </h2>
             <div className="grid gap-3 md:grid-cols-4">
-              <div className="p-3 rounded-xl bg-card/60 border border-border">
+              <div className="p-3 rounded-xl bg-white/95 border border-border">
                 <span className="text-[10px] uppercase tracking-wider text-primary font-semibold">Network</span>
                 <p className="font-medium text-sm">Arbitrum One (Gasless Relayer)</p>
               </div>
-              <div className="p-3 rounded-xl bg-card/60 border border-border">
+              <div className="p-3 rounded-xl bg-white/95 border border-border">
                 <span className="text-[10px] uppercase tracking-wider text-primary font-semibold">Wallet Required</span>
                 <p className="font-medium text-sm">None (Coin Billing)</p>
               </div>
-              <div className="p-3 rounded-xl bg-card/60 border border-border col-span-2">
+              <div className="p-3 rounded-xl bg-white/95 border border-border col-span-2">
                 <span className="text-[10px] uppercase tracking-wider text-primary font-semibold">Organization &amp; Trust Relayer</span>
                 <a href={`${ARBITRUM_EXPLORER}/address/${USER_REGISTRY_ADDRESS}`} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-primary hover:underline break-all block">{USER_REGISTRY_ADDRESS}</a>
               </div>
             </div>
             {genesisHash && (
-              <div className="mt-3 p-3 rounded-xl bg-card/60 border border-border">
-                <span className="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold">Genesis Block Hash</span>
+              <div className="mt-3 p-3 rounded-xl bg-white/95 border border-border">
+                <span className="text-[10px] uppercase tracking-wider text-emerald-700 font-semibold">Genesis Block Hash</span>
                 <code className="font-mono text-xs break-all block mt-1">{genesisHash}</code>
               </div>
             )}
-            <div className="mt-3 p-3 rounded-xl bg-card/60 border border-border">
+            <div className="mt-3 p-3 rounded-xl bg-white/95 border border-border">
               <span className="text-[10px] uppercase tracking-wider text-primary font-semibold">Document Registry Contract</span>
               <a href={`${ARBITRUM_EXPLORER}/address/${DOCUMENT_REGISTRY_ADDRESS}`} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-primary hover:underline break-all block">{DOCUMENT_REGISTRY_ADDRESS}</a>
             </div>
-            <div className="mt-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 flex items-center gap-2">
+            <div className="mt-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-700 flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 shrink-0" />
               <span>
                 Gasless Server-Side Anchoring on Arbitrum One — Pay with Platform Coins, No Wallet or Gas Needed.
@@ -309,7 +309,7 @@ export default function Blockchain() {
           <div className="grid grid-cols-4 gap-2 sm:gap-3 mb-6">
             <button
               onClick={() => { setMode("issue"); setResult(null); clearLookup(); }}
-              className={`flex flex-col items-center gap-1.5 sm:gap-2 p-3 sm:p-4 rounded-xl border transition ${mode === "issue" ? "bg-primary/10 border-primary text-primary" : "bg-card/50 border-border hover:border-primary/40"
+              className={`flex flex-col items-center gap-1.5 sm:gap-2 p-3 sm:p-4 rounded-xl border transition ${mode === "issue" ? "bg-primary/10 border-primary text-primary" : "bg-white/95 border-border hover:border-primary/40"
                 }`}
             >
               <FileText className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -317,7 +317,7 @@ export default function Blockchain() {
             </button>
             <button
               onClick={() => { setMode("bulk"); setResult(null); clearLookup(); }}
-              className={`flex flex-col items-center gap-1.5 sm:gap-2 p-3 sm:p-4 rounded-xl border transition ${mode === "bulk" ? "bg-primary/10 border-primary text-primary" : "bg-card/50 border-border hover:border-primary/40"
+              className={`flex flex-col items-center gap-1.5 sm:gap-2 p-3 sm:p-4 rounded-xl border transition ${mode === "bulk" ? "bg-primary/10 border-primary text-primary" : "bg-white/95 border-border hover:border-primary/40"
                 }`}
             >
               <Upload className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -325,7 +325,7 @@ export default function Blockchain() {
             </button>
             <button
               onClick={() => { setMode("verify"); setResult(null); clearLookup(); }}
-              className={`flex flex-col items-center gap-1.5 sm:gap-2 p-3 sm:p-4 rounded-xl border transition ${mode === "verify" ? "bg-primary/10 border-primary text-primary" : "bg-card/50 border-border hover:border-primary/40"
+              className={`flex flex-col items-center gap-1.5 sm:gap-2 p-3 sm:p-4 rounded-xl border transition ${mode === "verify" ? "bg-primary/10 border-primary text-primary" : "bg-white/95 border-border hover:border-primary/40"
                 }`}
             >
               <Search className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -333,7 +333,7 @@ export default function Blockchain() {
             </button>
             <button
               onClick={() => { setMode("lookup"); setResult(null); }}
-              className={`flex flex-col items-center gap-1.5 sm:gap-2 p-3 sm:p-4 rounded-xl border transition ${mode === "lookup" ? "bg-primary/10 border-primary text-primary" : "bg-card/50 border-border hover:border-primary/40"
+              className={`flex flex-col items-center gap-1.5 sm:gap-2 p-3 sm:p-4 rounded-xl border transition ${mode === "lookup" ? "bg-primary/10 border-primary text-primary" : "bg-white/95 border-border hover:border-primary/40"
                 }`}
             >
               <Link2 className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -402,7 +402,7 @@ export default function Blockchain() {
                   )}
 
                   {lookupResult.ipfsProfileData && (
-                    <div className="p-4 rounded-xl border border-border bg-card/50 space-y-2">
+                    <div className="p-4 rounded-xl border border-border bg-white/95 space-y-2">
                       <div className="flex items-center gap-2 text-sm font-semibold">
                         <Database className="w-4 h-4 text-primary" />
                         IPFS Profile Data
@@ -439,7 +439,7 @@ export default function Blockchain() {
                   )}
 
                   {lookupResult.ipfsDocumentData && (
-                    <div className="p-4 rounded-xl border border-border bg-card/50 space-y-2">
+                    <div className="p-4 rounded-xl border border-border bg-white/95 space-y-2">
                       <div className="flex items-center gap-2 text-sm font-semibold">
                         <Database className="w-4 h-4 text-primary" />
                         IPFS Document Data
@@ -456,7 +456,7 @@ export default function Blockchain() {
                   )}
 
                   {lookupResult.userRegistrations.length > 0 && (
-                    <div className="p-4 rounded-xl border border-border bg-card/50 space-y-2">
+                    <div className="p-4 rounded-xl border border-border bg-white/95 space-y-2">
                       <div className="text-sm font-semibold flex items-center gap-2"><Hash className="w-4 h-4 text-primary" />Index: User Registrations ({lookupResult.userRegistrations.length})</div>
                       {lookupResult.userRegistrations.map((r: any, i: number) => (
                         <div key={i} className="text-xs space-y-1 p-2 rounded-lg bg-background/50 border border-border">
@@ -468,7 +468,7 @@ export default function Blockchain() {
                   )}
 
                   {lookupResult.documentRegistrations.length > 0 && (
-                    <div className="p-4 rounded-xl border border-border bg-card/50 space-y-2">
+                    <div className="p-4 rounded-xl border border-border bg-white/95 space-y-2">
                       <div className="text-sm font-semibold flex items-center gap-2"><FileText className="w-4 h-4 text-primary" />Index: Documents ({lookupResult.documentRegistrations.length})</div>
                       {lookupResult.documentRegistrations.map((d: any, i: number) => (
                         <div key={i} className="text-xs space-y-1 p-2 rounded-lg bg-background/50 border border-border">
@@ -546,7 +546,7 @@ export default function Blockchain() {
                   <div className="text-sm font-medium">Selected files:</div>
                   <div className="max-h-40 overflow-y-auto space-y-1">
                     {bulkFiles.map((f, i) => (
-                      <div key={i} className="text-xs p-2 rounded bg-card/50 border border-border">{f.name}</div>
+                      <div key={i} className="text-xs p-2 rounded bg-white/95 border border-border">{f.name}</div>
                     ))}
                   </div>
                 </div>
@@ -629,7 +629,7 @@ export default function Blockchain() {
       )}
 
       {/* How it works */}
-      <section className="section-container bg-card/50">
+      <section className="section-container bg-white/95">
         <div className="text-center mb-12">
           <h2 className="section-title mb-4">
             How It <span className="gradient-text">Works</span>
@@ -642,7 +642,7 @@ export default function Blockchain() {
           {flow.map((s, i) => (
             <div
               key={i}
-              className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card/50 border border-border"
+              className="flex flex-col items-center gap-2 p-4 rounded-xl bg-white/95 border border-border"
             >
               <s.icon className="w-6 h-6 text-primary" />
               <span className="text-xs font-medium text-center">{s.label}</span>
@@ -667,7 +667,7 @@ export default function Blockchain() {
           ].map((item, i) => (
             <div
               key={i}
-              className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card/50 border border-border"
+              className="flex flex-col items-center gap-2 p-4 rounded-xl bg-white/95 border border-border"
             >
               <item.icon className="w-6 h-6 text-primary" />
               <span className="text-sm font-medium text-center">{item.label}</span>
@@ -676,7 +676,7 @@ export default function Blockchain() {
         </div>
       </section>
       <section className="section-container space-y-8">
-        <Card className="p-6 border-primary/30 bg-card/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <Card className="p-6 border-primary/30 bg-white/95 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <h2 className="text-lg font-semibold flex items-center gap-2">
               <Building2 className="w-5 h-5 text-primary" />

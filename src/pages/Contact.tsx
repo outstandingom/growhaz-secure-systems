@@ -103,7 +103,7 @@ export default function Contact() {
           {submitted ? (
             <div className="text-center p-12 rounded-2xl bg-card border border-border">
               <div className="w-16 h-16 rounded-full bg-emerald-500/20 flex items-center justify-center mx-auto mb-6">
-                <CheckCircle2 className="w-8 h-8 text-emerald-400" />
+                <CheckCircle2 className="w-8 h-8 text-emerald-700" />
               </div>
               <h2 className="text-2xl font-bold mb-4">Message Sent!</h2>
               <p className="text-muted-foreground mb-8">
@@ -233,7 +233,7 @@ export default function Contact() {
       </section>
 
       {/* Contact Info */}
-      <section className="section-container bg-card/50">
+      <section className="section-container bg-white/95">
         <div className="max-w-2xl mx-auto text-center">
           <h2 className="text-2xl font-bold mb-4">Other Ways to Reach Us</h2>
           <p className="text-muted-foreground mb-6">

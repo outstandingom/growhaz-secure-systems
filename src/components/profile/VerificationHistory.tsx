@@ -45,7 +45,7 @@ export function VerificationHistory({ userId }: { userId: string }) {
 
   if (logs.length === 0) {
     return (
-      <div className="text-center py-16 rounded-2xl bg-card/80 backdrop-blur-sm border border-border">
+      <div className="text-center py-16 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
         <Search className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
         <h3 className="text-lg font-semibold mb-2">No verifications yet</h3>
         <p className="text-muted-foreground mb-6">
@@ -60,10 +60,10 @@ export function VerificationHistory({ userId }: { userId: string }) {
 
   const StatusBadge = ({ status }: { status: string }) => {
     const map: Record<string, { cls: string; Icon: typeof CheckCircle2 }> = {
-      authentic: { cls: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30", Icon: CheckCircle2 },
-      valid: { cls: "bg-blue-500/20 text-blue-400 border-blue-500/30", Icon: CheckCircle2 },
-      suspicious: { cls: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30", Icon: AlertTriangle },
-      tampered: { cls: "bg-red-500/20 text-red-400 border-red-500/30", Icon: XCircle },
+      authentic: { cls: "bg-emerald-500/20 text-emerald-700 border-emerald-500/30", Icon: CheckCircle2 },
+      valid: { cls: "bg-blue-500/20 text-[#134371] border-blue-500/30", Icon: CheckCircle2 },
+      suspicious: { cls: "bg-yellow-500/20 text-amber-700 border-yellow-500/30", Icon: AlertTriangle },
+      tampered: { cls: "bg-red-500/20 text-red-700 border-red-500/30", Icon: XCircle },
     };
     const { cls, Icon } = map[status] || map.tampered;
     return (
@@ -78,7 +78,7 @@ export function VerificationHistory({ userId }: { userId: string }) {
       {logs.map((l) => (
         <div
           key={l.id}
-          className="p-4 rounded-2xl bg-card/80 backdrop-blur-sm border border-border"
+          className="p-4 rounded-2xl bg-white/95 backdrop-blur-sm border border-border"
         >
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div className="min-w-0 flex-1">
@@ -87,11 +87,11 @@ export function VerificationHistory({ userId }: { userId: string }) {
                 <StatusBadge status={l.status} />
               </div>
               <div className="flex flex-wrap gap-3 mt-2 text-xs">
-                <span className={`flex items-center gap-1 ${l.file_hash_match ? "text-emerald-400" : "text-muted-foreground"}`}>
+                <span className={`flex items-center gap-1 ${l.file_hash_match ? "text-emerald-700" : "text-muted-foreground"}`}>
                   {l.file_hash_match ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
                   File hash {l.file_hash_match ? "matched" : "differs"}
                 </span>
-                <span className={`flex items-center gap-1 ${l.content_hash_match ? "text-emerald-400" : "text-muted-foreground"}`}>
+                <span className={`flex items-center gap-1 ${l.content_hash_match ? "text-emerald-700" : "text-muted-foreground"}`}>
                   {l.content_hash_match ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
                   Content hash {l.content_hash_match ? "matched 100%" : "differs"}
                 </span>

@@ -73,7 +73,7 @@ export function DocumentNumberLookup() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl bg-card/50 border border-border p-4 space-y-3">
+      <div className="rounded-xl bg-white/95 border border-border p-4 space-y-3">
         <div className="flex items-center gap-2">
           <FileSearch className="w-4 h-4 text-primary" />
           <h3 className="font-semibold text-sm">Lookup by Document Number</h3>
@@ -92,7 +92,7 @@ export function DocumentNumberLookup() {
 
       {searched && (
         <>
-          <div className="rounded-xl bg-card/50 border border-border p-4 space-y-3">
+          <div className="rounded-xl bg-white/95 border border-border p-4 space-y-3">
             <h4 className="font-semibold text-sm">Status</h4>
             <div className="flex items-center gap-2 text-xs">
               <Hash className="w-3 h-3" />
@@ -103,7 +103,7 @@ export function DocumentNumberLookup() {
             </div>
           </div>
 
-          <div className="rounded-xl bg-card/50 border border-border p-4 space-y-3">
+          <div className="rounded-xl bg-white/95 border border-border p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="font-semibold text-sm">Workflow Steps ({steps.length})</h4>
               {instanceExists === false && <Badge variant="outline" className="text-[10px]">no instance</Badge>}

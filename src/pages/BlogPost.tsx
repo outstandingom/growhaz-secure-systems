@@ -511,7 +511,7 @@ export default function BlogPostPage() {
           </div>
 
           {/* Share CTA */}
-          <div className="mt-10 sm:mt-12 p-5 sm:p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border text-center">
+          <div className="mt-10 sm:mt-12 p-5 sm:p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border text-center">
             <h3 className="text-base sm:text-lg font-semibold mb-2">Found this article helpful?</h3>
             <p className="text-sm sm:text-base text-muted-foreground mb-4">Share it with your network!</p>
             <Button variant="hero" onClick={handleShare} className="w-full sm:w-auto">
@@ -529,7 +529,7 @@ export default function BlogPostPage() {
                   <Link
                     key={related.id}
                     to={`/blog/${related.slug}`}
-                    className="group rounded-xl bg-card/80 backdrop-blur-sm border border-border p-4 card-hover min-w-0"
+                    className="group rounded-xl bg-white/95 backdrop-blur-sm border border-border p-4 card-hover min-w-0"
                   >
                     <div className="flex gap-2 mb-2">
                       {(related.tags || []).slice(0, 1).map(tag => (

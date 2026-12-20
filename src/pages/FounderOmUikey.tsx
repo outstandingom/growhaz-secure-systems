@@ -308,7 +308,7 @@ export default function FounderOmUikey() {
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl mx-auto">
           {coreSkills.map((s) => (
-            <div key={s.title} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card/50 border border-border text-center">
+            <div key={s.title} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-white/95 border border-border text-center">
               <s.icon className="w-6 h-6 text-primary" />
               <span className="text-sm font-semibold">{s.title}</span>
               <span className="text-sm text-muted-foreground">{s.text}</span>
@@ -324,7 +324,7 @@ export default function FounderOmUikey() {
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl mx-auto">
           {whatIBuild.map((b) => (
-            <div key={b.title} className="flex flex-col gap-2 p-4 rounded-xl bg-card/50 border border-border">
+            <div key={b.title} className="flex flex-col gap-2 p-4 rounded-xl bg-white/95 border border-border">
               <div className="flex items-center gap-2">
                 <Code2 className="w-5 h-5 text-primary shrink-0" />
                 <span className="text-sm font-semibold">{b.title}</span>
@@ -374,7 +374,7 @@ export default function FounderOmUikey() {
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl mx-auto">
           {techStack.map((g) => (
-            <div key={g.group} className="p-4 rounded-xl bg-card/50 border border-border">
+            <div key={g.group} className="p-4 rounded-xl bg-white/95 border border-border">
               <h3 className="text-sm font-semibold mb-3">{g.group}</h3>
               <div className="flex flex-wrap gap-2">
                 {g.items.map((i) => (

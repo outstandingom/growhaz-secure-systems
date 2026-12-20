@@ -123,25 +123,25 @@ export function ProfileViewer({ open, onOpenChange, userId }: ProfileViewerProps
             {/* Stats */}
             <div className="grid grid-cols-2 gap-3">
               {profile.experience_years != null && (
-                <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-card/50 border border-border">
+                <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-white/95 border border-border">
                   <Clock className="w-5 h-5 text-primary" />
                   <span className="text-sm font-medium">{profile.experience_years}+ years</span>
                 </div>
               )}
               {profile.hourly_rate != null && (
-                <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-card/50 border border-border">
+                <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-white/95 border border-border">
                   <Coins className="w-5 h-5 text-primary" />
                   <span className="text-sm font-medium">{profile.hourly_rate} coins/hr</span>
                 </div>
               )}
               {sessionCount > 0 && (
-                <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-card/50 border border-border">
+                <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-white/95 border border-border">
                   <BookOpen className="w-5 h-5 text-primary" />
                   <span className="text-sm font-medium">{sessionCount} sessions</span>
                 </div>
               )}
               {avgRating && (
-                <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-card/50 border border-border">
+                <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-white/95 border border-border">
                   <Star className="w-5 h-5 text-primary fill-primary/20" />
                   <span className="text-sm font-medium">{avgRating} ★ ({reviews.length})</span>
                 </div>
@@ -166,7 +166,7 @@ export function ProfileViewer({ open, onOpenChange, userId }: ProfileViewerProps
                 <h4 className="text-sm font-medium text-muted-foreground mb-2">Certificates</h4>
                 <div className="space-y-2">
                   {profile.certificates.map((cert: any, i: number) => (
-                    <div key={i} className="flex items-center gap-2 p-2 rounded-lg bg-card/50 border border-border">
+                    <div key={i} className="flex items-center gap-2 p-2 rounded-lg bg-white/95 border border-border">
                       <Award className="w-4 h-4 text-primary shrink-0" />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{cert.name}</p>
@@ -189,7 +189,7 @@ export function ProfileViewer({ open, onOpenChange, userId }: ProfileViewerProps
                 <h4 className="text-sm font-medium text-muted-foreground mb-2">Recent Reviews</h4>
                 <div className="space-y-2">
                   {reviews.slice(0, 5).map((r, i) => (
-                    <div key={i} className="p-3 rounded-xl bg-card/50 border border-border">
+                    <div key={i} className="p-3 rounded-xl bg-white/95 border border-border">
                       <div className="flex items-center gap-1 mb-1">
                         {[1, 2, 3, 4, 5].map(s => (
                           <Star key={s} className={`w-3 h-3 ${s <= r.rating ? "text-primary fill-primary" : "text-muted-foreground"}`} />

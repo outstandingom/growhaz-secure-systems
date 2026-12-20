@@ -83,14 +83,14 @@ export function UserRegistryPanel() {
 
   if (!isUserRegistryV2Deployed()) {
     return (
-      <div className="rounded-xl bg-card/50 border border-border p-4 text-sm text-muted-foreground">
+      <div className="rounded-xl bg-white/95 border border-border p-4 text-sm text-muted-foreground">
         UserRegistry not configured. Set <code>VITE_USER_REGISTRY_V2_ADDRESS</code> in .env.
       </div>
     );
   }
 
   return (
-    <div className="rounded-xl bg-card/50 border border-border p-4 space-y-3">
+    <div className="rounded-xl bg-white/95 border border-border p-4 space-y-3">
       <div className="flex items-center gap-2">
         <UserPlus className="w-4 h-4 text-primary" />
         <h3 className="font-semibold text-sm">On-Chain User Registry</h3>

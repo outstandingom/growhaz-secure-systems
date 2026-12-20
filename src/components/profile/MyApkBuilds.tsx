@@ -107,10 +107,10 @@ export function MyApkBuilds({ userId }: Props) {
 
   const statusBadge = (s: string) => {
     const map: Record<string, string> = {
-      completed: "bg-green-500/20 text-green-400 border-green-500/30",
-      failed: "bg-red-500/20 text-red-400 border-red-500/30",
-      building: "bg-blue-500/20 text-blue-400 border-blue-500/30",
-      pending: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
+      completed: "bg-green-500/20 text-emerald-700 border-green-500/30",
+      failed: "bg-red-500/20 text-red-700 border-red-500/30",
+      building: "bg-blue-500/20 text-[#134371] border-blue-500/30",
+      pending: "bg-yellow-500/20 text-amber-700 border-yellow-500/30",
     };
     return map[s] || "bg-muted text-muted-foreground";
   };
@@ -125,7 +125,7 @@ export function MyApkBuilds({ userId }: Props) {
 
   if (builds.length === 0) {
     return (
-      <div className="text-center py-16 rounded-2xl bg-card/50 border border-border">
+      <div className="text-center py-16 rounded-2xl bg-white/95 border border-border">
         <Package className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
         <h3 className="text-lg font-semibold mb-2">No APK builds yet</h3>
         <p className="text-muted-foreground">
@@ -148,7 +148,7 @@ export function MyApkBuilds({ userId }: Props) {
         {builds.map((b) => (
           <div
             key={b.id}
-            className="flex flex-col md:flex-row md:items-center gap-4 p-4 rounded-xl bg-card/50 border border-border"
+            className="flex flex-col md:flex-row md:items-center gap-4 p-4 rounded-xl bg-white/95 border border-border"
           >
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap mb-1">
@@ -175,7 +175,7 @@ export function MyApkBuilds({ userId }: Props) {
                 {format(new Date(b.created_at), "PPp")}
               </p>
               {b.status === "failed" && b.error_message && (
-                <p className="text-xs text-red-400 mt-2">{b.error_message}</p>
+                <p className="text-xs text-red-700 mt-2">{b.error_message}</p>
               )}
             </div>
 

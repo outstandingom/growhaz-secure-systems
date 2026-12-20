@@ -194,7 +194,7 @@ export function DnaGraphitiLab() {
   return (
     <div className="space-y-6">
       {/* Top Banner & Backend Config */}
-      <Card className="border-primary/20 bg-card/60 backdrop-blur-sm">
+      <Card className="border-primary/20 bg-white/95 backdrop-blur-sm">
         <CardHeader className="p-4 sm:p-6 pb-3 sm:pb-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
             <div className="min-w-0">
@@ -272,10 +272,10 @@ export function DnaGraphitiLab() {
           <CardHeader className="pb-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <Layers className="w-4 h-4 text-cyan-500" />
+                <Layers className="w-4 h-4 text-[#134371]" />
                 DNA Sharding Engine
               </CardTitle>
-              <Badge variant="outline" className="bg-cyan-500/10 text-cyan-400 border-cyan-500/30">
+              <Badge variant="outline" className="bg-[#134371]/10 text-[#134371] border-[#134371]/25">
                 {shardingStats?.num_shards ?? 4} Shards Active
               </Badge>
             </div>
@@ -314,7 +314,7 @@ export function DnaGraphitiLab() {
           <CardContent className="space-y-3 pt-2">
             {syncResult && (
               <div className="p-2 rounded bg-muted/60 text-xs space-y-1">
-                <div className="flex items-center gap-1 text-emerald-400 font-medium">
+                <div className="flex items-center gap-1 text-emerald-700 font-medium">
                   <CheckCircle2 className="w-3.5 h-3.5" /> Synced in {syncResult.duration_ms} ms
                 </div>
                 <div>Entities: {syncResult.entities_synced} | Relations: {syncResult.relations_synced}</div>
@@ -377,14 +377,14 @@ export function DnaGraphitiLab() {
           {(dnaTestResult || graphitiTestResult) && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3">
               {/* Left Column: DNA Modal Output */}
-              <Card className="border-cyan-500/30 bg-cyan-950/10 min-w-0">
+              <Card className="border-[#134371]/25 bg-cyan-950/10 min-w-0">
                 <CardHeader className="pb-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <CardTitle className="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+                    <CardTitle className="text-xs font-bold uppercase tracking-wider text-[#134371] flex items-center gap-1.5">
                       <Dna className="w-4 h-4" /> DNA Modal (Sharded Tenant Shard)
                     </CardTitle>
                     {dnaTestResult && (
-                      <Badge variant="outline" className="text-xs border-cyan-500/40 text-cyan-300">
+                      <Badge variant="outline" className="text-xs border-[#134371]/25 text-[#134371]">
                         {dnaTestResult.routed_shard}
                       </Badge>
                     )}
@@ -395,7 +395,7 @@ export function DnaGraphitiLab() {
                     <>
                       <div>
                         <span className="text-muted-foreground">Active User Facts:</span>
-                        <pre className="mt-1 p-2 rounded bg-black/40 overflow-x-auto text-[11px] font-mono text-cyan-200">
+                        <pre className="mt-1 p-2 rounded bg-[#F4F7FA] overflow-x-auto text-[11px] font-mono text-[#134371]">
                           {JSON.stringify(dnaTestResult.federated_query?.user_profile || {}, null, 2)}
                         </pre>
                       </div>
@@ -416,11 +416,11 @@ export function DnaGraphitiLab() {
               <Card className="border-emerald-500/30 bg-emerald-950/10 min-w-0">
                 <CardHeader className="pb-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <CardTitle className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                    <CardTitle className="text-xs font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
                       <Network className="w-4 h-4" /> Graphiti / Neo4j Temporal Extraction
                     </CardTitle>
                     {graphitiTestResult && (
-                      <Badge variant="outline" className="text-xs border-emerald-500/40 text-emerald-300">
+                      <Badge variant="outline" className="text-xs border-emerald-500/40 text-emerald-700">
                         Episode: {graphitiTestResult.episode_id?.slice(0, 10)}...
                       </Badge>
                     )}
@@ -441,7 +441,7 @@ export function DnaGraphitiLab() {
                       </div>
                       <div>
                         <span className="text-muted-foreground">Extracted Temporal Relationships:</span>
-                        <pre className="mt-1 p-2 rounded bg-black/40 overflow-x-auto text-[11px] font-mono text-emerald-200">
+                        <pre className="mt-1 p-2 rounded bg-[#F4F7FA] overflow-x-auto text-[11px] font-mono text-emerald-700">
                           {JSON.stringify(graphitiTestResult.extracted_relations || [], null, 2)}
                         </pre>
                       </div>

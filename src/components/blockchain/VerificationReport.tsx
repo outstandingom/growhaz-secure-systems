@@ -66,9 +66,9 @@ export function VerificationReport({ result }: VerificationReportProps) {
               <Badge
                 className={
                   result.verification_score >= 88
-                    ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40"
+                    ? "bg-emerald-500/20 text-emerald-700 border-emerald-500/40"
                     : result.verification_score >= 65
-                    ? "bg-amber-500/20 text-amber-400 border-amber-500/40"
+                    ? "bg-amber-500/20 text-amber-700 border-amber-500/40"
                     : "bg-destructive/20 text-destructive border-destructive/40"
                 }
               >
@@ -84,7 +84,7 @@ export function VerificationReport({ result }: VerificationReportProps) {
 
       {/* Verification Score Breakdown Card */}
       {result.verification_score !== undefined && result.score_breakdown && (
-        <div className="p-4 rounded-xl bg-card/60 border border-border space-y-3">
+        <div className="p-4 rounded-xl bg-white/95 border border-border space-y-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-primary" />
@@ -133,7 +133,7 @@ export function VerificationReport({ result }: VerificationReportProps) {
             </div>
             <div className="p-2.5 rounded-lg bg-background/60 border border-border">
               <span className="text-[10px] uppercase text-muted-foreground block">Critical Fields</span>
-              <strong className={`text-sm ${result.score_breakdown.critical_fields_match ? "text-emerald-400" : "text-destructive"}`}>
+              <strong className={`text-sm ${result.score_breakdown.critical_fields_match ? "text-emerald-700" : "text-destructive"}`}>
                 {result.score_breakdown.critical_fields_match ? "Intact" : "Tampered"}
               </strong>
             </div>
@@ -158,7 +158,7 @@ export function VerificationReport({ result }: VerificationReportProps) {
                   <div key={i} className="text-[11px] font-mono">
                     <span className="uppercase text-primary mr-1">[{d.type}]</span>
                     {d.expected && <span className="line-through text-destructive mr-2">{d.expected}</span>}
-                    {d.actual && <span className="text-emerald-400">{d.actual}</span>}
+                    {d.actual && <span className="text-emerald-700">{d.actual}</span>}
                   </div>
                 ))}
               </div>
@@ -214,7 +214,7 @@ export function VerificationReport({ result }: VerificationReportProps) {
         <div className="rounded-xl border border-border overflow-hidden">
           <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-0">
             {/* Uploaded */}
-            <div className="p-4 bg-card/50">
+            <div className="p-4 bg-white/95">
               <div className="text-xs font-semibold text-muted-foreground mb-2">UPLOADED FILE</div>
               <div className="space-y-3">
                 <div>
@@ -253,7 +253,7 @@ export function VerificationReport({ result }: VerificationReportProps) {
             </div>
 
             {/* Original */}
-            <div className="p-4 bg-card/50">
+            <div className="p-4 bg-white/95">
               <div className="text-xs font-semibold text-muted-foreground mb-2">ORIGINAL ON LEDGER</div>
               <div className="space-y-3">
                 <div>
@@ -278,15 +278,15 @@ export function VerificationReport({ result }: VerificationReportProps) {
               <div className="flex flex-col gap-1">
                 <span className="text-[10px] text-center text-muted-foreground">Uploaded</span>
                 {result.uploadedPreview && (
-                  <img src={result.uploadedPreview} alt="Uploaded document" className="w-full h-48 object-contain rounded-lg bg-card/50 border border-border" />
+                  <img src={result.uploadedPreview} alt="Uploaded document" className="w-full h-48 object-contain rounded-lg bg-white/95 border border-border" />
                 )}
               </div>
               <div className="flex flex-col gap-1">
                 <span className="text-[10px] text-center text-muted-foreground">Original</span>
                 {result.originalPreview ? (
-                  <img src={result.originalPreview} alt="Original document" className="w-full h-48 object-contain rounded-lg bg-card/50 border border-border" />
+                  <img src={result.originalPreview} alt="Original document" className="w-full h-48 object-contain rounded-lg bg-white/95 border border-border" />
                 ) : (
-                  <div className="w-full h-48 flex items-center justify-center rounded-lg bg-card/50 border border-border text-xs text-muted-foreground">
+                  <div className="w-full h-48 flex items-center justify-center rounded-lg bg-white/95 border border-border text-xs text-muted-foreground">
                     Preview unavailable
                   </div>
                 )}
@@ -297,14 +297,14 @@ export function VerificationReport({ result }: VerificationReportProps) {
       ) : (
         /* Hash display for non‑verify mode (e.g., issue) */
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div className="flex flex-col gap-2 p-4 rounded-xl bg-card/50 border border-border">
+          <div className="flex flex-col gap-2 p-4 rounded-xl bg-white/95 border border-border">
             <span className="text-xs font-medium text-primary flex items-center gap-1">
               <Hash className="w-3 h-3" /> File Hash
             </span>
             <code className="text-xs break-all">{result.file_hash}</code>
             <span className="text-[10px] text-muted-foreground">Detects any byte-level change (resize, re-save, format).</span>
           </div>
-          <div className="flex flex-col gap-2 p-4 rounded-xl bg-card/50 border border-border">
+          <div className="flex flex-col gap-2 p-4 rounded-xl bg-white/95 border border-border">
             <span className="text-xs font-medium text-primary flex items-center gap-1">
               <Hash className="w-3 h-3" /> Content Hash
             </span>
@@ -321,32 +321,32 @@ export function VerificationReport({ result }: VerificationReportProps) {
             <Network className="w-4 h-4 text-primary" />
             Merkle Tree Verification
             {result.merkleRootMatch ? (
-              <Badge className="ml-auto bg-emerald-500/20 text-emerald-400 border-emerald-500/30">✓ On-Chain Match</Badge>
+              <Badge className="ml-auto bg-emerald-500/20 text-emerald-700 border-emerald-500/30">✓ On-Chain Match</Badge>
             ) : (
               <Badge className="ml-auto" variant="outline">Local Only</Badge>
             )}
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
-            <div className="p-2 rounded-lg bg-card/60 border border-border">
+            <div className="p-2 rounded-lg bg-white/95 border border-border">
               <span className="text-[10px] uppercase tracking-wider text-primary font-semibold">Tokens</span>
               <p className="font-medium text-lg">{result.merkle.totalTokens.toLocaleString()}</p>
             </div>
-            <div className="p-2 rounded-lg bg-card/60 border border-border">
+            <div className="p-2 rounded-lg bg-white/95 border border-border">
               <span className="text-[10px] uppercase tracking-wider text-primary font-semibold">Chunks</span>
               <p className="font-medium text-lg">{result.merkle.totalChunks}</p>
             </div>
-            <div className="p-2 rounded-lg bg-card/60 border border-border">
+            <div className="p-2 rounded-lg bg-white/95 border border-border">
               <span className="text-[10px] uppercase tracking-wider text-primary font-semibold">Tree Levels</span>
               <p className="font-medium text-lg">{result.merkle.tree.length}</p>
             </div>
-            <div className="p-2 rounded-lg bg-card/60 border border-border">
+            <div className="p-2 rounded-lg bg-white/95 border border-border">
               <span className="text-[10px] uppercase tracking-wider text-primary font-semibold">Leaf Hashes</span>
               <p className="font-medium text-lg">{result.merkle.chunkHashes.length}</p>
             </div>
           </div>
 
-          <div className="p-3 rounded-lg bg-card/60 border border-border">
+          <div className="p-3 rounded-lg bg-white/95 border border-border">
             <span className="text-[10px] uppercase tracking-wider text-primary font-semibold">Merkle Root</span>
             <div className="flex items-center gap-2 mt-1">
               <code className="text-[10px] break-all flex-1 font-mono">{result.merkle.merkleRoot}</code>
@@ -367,7 +367,7 @@ export function VerificationReport({ result }: VerificationReportProps) {
               <summary className="cursor-pointer text-muted-foreground hover:text-primary">
                 Show {result.merkle.chunkHashes.length} chunk hashes
               </summary>
-              <div className="mt-2 max-h-40 overflow-y-auto space-y-1 p-2 rounded-lg bg-card/60 border border-border">
+              <div className="mt-2 max-h-40 overflow-y-auto space-y-1 p-2 rounded-lg bg-white/95 border border-border">
                 {result.merkle.chunkHashes.map((ch) => (
                   <div key={ch.index} className="flex gap-2 font-mono text-[10px]">
                     <span className="text-primary w-8 shrink-0">#{ch.index}</span>
@@ -384,9 +384,9 @@ export function VerificationReport({ result }: VerificationReportProps) {
       {result.onChainDoc?.exists && (
         <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 space-y-3">
           <div className="flex items-center gap-2 text-sm font-semibold">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            <ShieldCheck className="w-4 h-4 text-emerald-700" />
             On-Chain Verified Record
-            <Badge className="ml-auto bg-emerald-500/20 text-emerald-400 border-emerald-500/30">Live from Smart Contract</Badge>
+            <Badge className="ml-auto bg-emerald-500/20 text-emerald-700 border-emerald-500/30">Live from Smart Contract</Badge>
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div>
@@ -458,7 +458,7 @@ export function VerificationReport({ result }: VerificationReportProps) {
       {!result.matched?.chain_tx_hash && result.chain_tx_hash && (
         <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 space-y-2">
           <div className="text-sm font-semibold flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            <ShieldCheck className="w-4 h-4 text-emerald-700" />
             Anchored on {result.chain_network || "Arbitrum One"}
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs">
@@ -485,7 +485,7 @@ export function VerificationReport({ result }: VerificationReportProps) {
 
       {/* Blockchain Index Record (Supabase) */}
       {result.matched?.chain_tx_hash && (
-        <div className="p-4 rounded-xl border border-border bg-card/50 space-y-2">
+        <div className="p-4 rounded-xl border border-border bg-white/95 space-y-2">
           <div className="text-sm font-semibold flex items-center gap-2">
             <Database className="w-4 h-4 text-primary" /> Blockchain Index Record
           </div>
@@ -538,7 +538,7 @@ export function VerificationReport({ result }: VerificationReportProps) {
 
       {/* Raw extracted data */}
       {result.extracted_data && Object.keys(result.extracted_data).length > 0 && (
-        <div className="p-4 rounded-xl bg-card/50 border border-border">
+        <div className="p-4 rounded-xl bg-white/95 border border-border">
           <div className="text-sm font-semibold mb-3 flex items-center gap-2">
             <FileText className="w-4 h-4 text-primary" />
             Extracted Information

@@ -77,7 +77,7 @@ export default function About() {
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {mission.map((item) => (
-                <div key={item} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card/50 border border-border">
+                <div key={item} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-white/95 border border-border">
                   <CheckCircle2 className="w-6 h-6 text-primary" />
                   <span className="text-sm font-medium text-center">{item}</span>
                 </div>
@@ -121,7 +121,7 @@ export default function About() {
 
 
       {/* Values */}
-      <section className="section-container bg-card/50">
+      <section className="section-container bg-white/95">
         <div className="text-center mb-12">
           <h2 className="text-2xl md:text-3xl font-bold mb-4">
             What We <span className="gradient-text">Stand For</span>
@@ -132,7 +132,7 @@ export default function About() {
           {values.map((value, index) => (
             <div
               key={value.title}
-              className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card/50 border border-border animate-fade-in"
+              className="flex flex-col items-center gap-2 p-4 rounded-xl bg-white/95 border border-border animate-fade-in"
               style={{ animationDelay: `${index * 0.1}s` }}
             >
               <value.icon className="w-6 h-6 text-primary" />
@@ -146,7 +146,7 @@ export default function About() {
       <section className="section-container">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {stats.map((stat) => (
-            <div key={stat.label} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card/50 border border-border">
+            <div key={stat.label} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-white/95 border border-border">
               <span className="text-2xl md:text-3xl font-bold gradient-text">{stat.value}</span>
               <span className="text-sm font-medium text-muted-foreground">{stat.label}</span>
             </div>

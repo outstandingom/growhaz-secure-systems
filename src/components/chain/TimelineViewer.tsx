@@ -74,7 +74,7 @@ export function TimelineViewer({
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [entityType, entityId]);
 
   return (
-    <div className="rounded-xl bg-card/50 border border-border p-4 space-y-3">
+    <div className="rounded-xl bg-white/95 border border-border p-4 space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Clock className="w-4 h-4 text-primary" />
@@ -85,7 +85,7 @@ export function TimelineViewer({
           {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : "Refresh"}
         </Button>
       </div>
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && <p className="text-xs text-red-700">{error}</p>}
       {!loading && entries.length === 0 && !error && (
         <p className="text-xs text-muted-foreground">No timeline entries yet.</p>
       )}

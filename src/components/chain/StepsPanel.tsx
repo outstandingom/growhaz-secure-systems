@@ -32,10 +32,10 @@ import {
 
 const STATUS_COLOR: Record<string, string> = {
   Pending: "bg-muted text-muted-foreground",
-  InProgress: "bg-blue-500/20 text-blue-300",
-  Completed: "bg-amber-500/20 text-amber-300",
-  Verified: "bg-emerald-500/20 text-emerald-300",
-  Rejected: "bg-red-500/20 text-red-300",
+  InProgress: "bg-blue-500/20 text-[#134371]",
+  Completed: "bg-amber-500/20 text-amber-700",
+  Verified: "bg-emerald-500/20 text-emerald-700",
+  Rejected: "bg-red-500/20 text-red-700",
 };
 
 type StepView = {
@@ -186,7 +186,7 @@ export function StepsPanel() {
 
   if (!isStepManagerDeployed()) {
     return (
-      <div className="rounded-xl bg-card/50 border border-border p-4 text-sm text-muted-foreground">
+      <div className="rounded-xl bg-white/95 border border-border p-4 text-sm text-muted-foreground">
         <Workflow className="w-4 h-4 inline mr-2 text-primary" />
         StepManager contract not configured. Run{" "}
         <code className="px-1 rounded bg-muted">npm run contracts:deploy:amoy</code>{" "}
@@ -198,7 +198,7 @@ export function StepsPanel() {
   return (
     <div className="space-y-4">
       {/* ── Instance ──────────────────────────────── */}
-      <div className="rounded-xl bg-card/50 border border-border p-4 space-y-3">
+      <div className="rounded-xl bg-white/95 border border-border p-4 space-y-3">
         <div className="flex items-center gap-2">
           <Workflow className="w-4 h-4 text-primary" />
           <h3 className="font-semibold text-sm">Step Instance</h3>
@@ -240,7 +240,7 @@ export function StepsPanel() {
       </div>
 
       {/* ── Add step ──────────────────────────────── */}
-      <div className="rounded-xl bg-card/50 border border-border p-4 space-y-3">
+      <div className="rounded-xl bg-white/95 border border-border p-4 space-y-3">
         <h3 className="font-semibold text-sm flex items-center gap-2"><Plus className="w-4 h-4 text-primary" /> Add a Step</h3>
         <div className="grid sm:grid-cols-2 gap-3">
           <div className="sm:col-span-2">
@@ -263,7 +263,7 @@ export function StepsPanel() {
       </div>
 
       {/* ── Action a step ─────────────────────────── */}
-      <div className="rounded-xl bg-card/50 border border-border p-4 space-y-3">
+      <div className="rounded-xl bg-white/95 border border-border p-4 space-y-3">
         <h3 className="font-semibold text-sm flex items-center gap-2"><Play className="w-4 h-4 text-primary" /> Action a Step</h3>
         <div className="grid sm:grid-cols-3 gap-3">
           <div>
@@ -289,7 +289,7 @@ export function StepsPanel() {
       </div>
 
       {/* ── Steps list ───────────────────────────── */}
-      <div className="rounded-xl bg-card/50 border border-border p-4 space-y-3">
+      <div className="rounded-xl bg-white/95 border border-border p-4 space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="font-semibold text-sm">Steps ({steps.length})</h3>
           <Button size="sm" variant="ghost" onClick={refresh} disabled={busy || !key}>

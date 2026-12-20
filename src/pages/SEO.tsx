@@ -107,13 +107,13 @@ export default function SEO() {
         <div className="grid md:grid-cols-2 gap-8">
           {/* On-Page SEO */}
           <div className="p-8 rounded-2xl bg-card border border-border">
-            <div className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card/50 border border-border mb-6">
+            <div className="flex flex-col items-center gap-2 p-4 rounded-xl bg-white/95 border border-border mb-6">
               <FileText className="w-6 h-6 text-primary" />
               <span className="text-sm font-medium">On-Page SEO</span>
             </div>
             <div className="grid grid-cols-1 gap-3">
               {onPageSEO.map((item) => (
-                <div key={item} className="flex flex-col items-center gap-2 p-3 rounded-xl bg-card/50 border border-border">
+                <div key={item} className="flex flex-col items-center gap-2 p-3 rounded-xl bg-white/95 border border-border">
                   <CheckCircle2 className="w-5 h-5 text-primary" />
                   <span className="text-sm font-medium text-center">{item}</span>
                 </div>
@@ -123,13 +123,13 @@ export default function SEO() {
 
           {/* Off-Page SEO */}
           <div className="p-8 rounded-2xl bg-card border border-border">
-            <div className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card/50 border border-border mb-6">
+            <div className="flex flex-col items-center gap-2 p-4 rounded-xl bg-white/95 border border-border mb-6">
               <LinkIcon className="w-6 h-6 text-primary" />
               <span className="text-sm font-medium">Off-Page SEO</span>
             </div>
             <div className="grid grid-cols-1 gap-3">
               {offPageSEO.map((item) => (
-                <div key={item} className="flex flex-col items-center gap-2 p-3 rounded-xl bg-card/50 border border-border">
+                <div key={item} className="flex flex-col items-center gap-2 p-3 rounded-xl bg-white/95 border border-border">
                   <CheckCircle2 className="w-5 h-5 text-primary" />
                   <span className="text-sm font-medium text-center">{item}</span>
                 </div>
@@ -140,7 +140,7 @@ export default function SEO() {
       </section>
 
       {/* Real SEO Projects */}
-      <section className="section-container bg-card/50">
+      <section className="section-container bg-white/95">
         <div className="text-center mb-12">
           <h2 className="text-2xl md:text-3xl font-bold mb-4">
             📊 Real SEO <span className="gradient-text">Projects</span>
@@ -154,7 +154,7 @@ export default function SEO() {
           {projects.map((project, index) => (
             <div
               key={project.title}
-              className="flex flex-col items-center gap-3 p-4 rounded-xl bg-card/50 border border-border animate-fade-in"
+              className="flex flex-col items-center gap-3 p-4 rounded-xl bg-white/95 border border-border animate-fade-in"
               style={{ animationDelay: `${index * 0.1}s` }}
             >
               <Globe className="w-6 h-6 text-primary" />

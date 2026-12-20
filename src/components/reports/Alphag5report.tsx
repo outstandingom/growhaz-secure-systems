@@ -150,9 +150,9 @@ const SecurityReportComponent: React.FC<SecurityReportProps> = ({ report, scanTy
 
   const getRiskColor = (level: string) => {
     switch (level?.toLowerCase()) {
-      case "low": return "text-emerald-400";
-      case "medium": return "text-amber-400";
-      case "high": return "text-red-400";
+      case "low": return "text-emerald-700";
+      case "medium": return "text-amber-700";
+      case "high": return "text-red-700";
       case "critical": return "text-red-500";
       default: return "text-muted-foreground";
     }
@@ -164,13 +164,13 @@ const SecurityReportComponent: React.FC<SecurityReportProps> = ({ report, scanTy
         return <Badge variant="destructive" className="gap-1"><XCircle className="w-3 h-3" /> Vulnerable</Badge>;
       case "SECURE":
       case "PASS":
-        return <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 gap-1"><CheckCircle className="w-3 h-3" /> Secure</Badge>;
+        return <Badge className="bg-emerald-500/20 text-emerald-700 border-emerald-500/30 gap-1"><CheckCircle className="w-3 h-3" /> Secure</Badge>;
       case "BLOCKED":
         return <Badge variant="secondary" className="gap-1"><Shield className="w-3 h-3" /> Blocked</Badge>;
       case "ERROR":
         return <Badge variant="outline" className="text-destructive border-destructive/30 gap-1"><AlertTriangle className="w-3 h-3" /> Error</Badge>;
       case "INCONCLUSIVE":
-        return <Badge className="bg-amber-500/20 text-amber-400 border-amber-500/30 gap-1"><AlertCircle className="w-3 h-3" /> Inconclusive</Badge>;
+        return <Badge className="bg-amber-500/20 text-amber-700 border-amber-500/30 gap-1"><AlertCircle className="w-3 h-3" /> Inconclusive</Badge>;
       case "NOT_APPLICABLE":
         return <Badge variant="outline" className="gap-1">N/A</Badge>;
       case "NOT_TESTED":
@@ -846,7 +846,7 @@ const SecurityReportComponent: React.FC<SecurityReportProps> = ({ report, scanTy
                       onClick={() => setExpandedVuln(showDetails ? null : idx)}
                     >
                       <div className="flex items-start gap-2">
-                        <AlertTriangle className="w-4 h-4 text-red-400 mt-0.5 flex-shrink-0" />
+                        <AlertTriangle className="w-4 h-4 text-red-700 mt-0.5 flex-shrink-0" />
                         <div>
                           <span className="font-medium">{vuln.vulnerability}</span>
                           <div className="text-xs text-muted-foreground mt-1">{vuln.endpoint}</div>
@@ -863,7 +863,7 @@ const SecurityReportComponent: React.FC<SecurityReportProps> = ({ report, scanTy
                     {/* Static print header */}
                     <div className="hidden print:block mb-2">
                       <div className="flex items-start gap-2">
-                        <AlertTriangle className="w-4 h-4 text-red-400 mt-0.5" />
+                        <AlertTriangle className="w-4 h-4 text-red-700 mt-0.5" />
                         <div>
                           <span className="font-bold">{vuln.vulnerability}</span>
                           <div className="text-xs text-gray-600">{vuln.endpoint}</div>
@@ -912,7 +912,7 @@ const SecurityReportComponent: React.FC<SecurityReportProps> = ({ report, scanTy
                             {vuln.raw_request && (
                               <div>
                                 <p className="text-sm text-muted-foreground mb-1">Request:</p>
-                                <pre className="bg-gray-900 text-gray-100 p-3 rounded-lg text-xs overflow-x-auto print:bg-gray-100 print:text-gray-900">
+                                <pre className="bg-[#F4F7FA] text-[#134371] border border-[#134371]/15 p-3 rounded-lg text-xs overflow-x-auto print:bg-gray-100 print:text-gray-900">
                                   {JSON.stringify(vuln.raw_request, null, 2)}
                                 </pre>
                               </div>
@@ -920,7 +920,7 @@ const SecurityReportComponent: React.FC<SecurityReportProps> = ({ report, scanTy
                             {vuln.raw_response && (
                               <div>
                                 <p className="text-sm text-muted-foreground mb-1">Response:</p>
-                                <pre className="bg-gray-900 text-gray-100 p-3 rounded-lg text-xs overflow-x-auto print:bg-gray-100 print:text-gray-900">
+                                <pre className="bg-[#F4F7FA] text-[#134371] border border-[#134371]/15 p-3 rounded-lg text-xs overflow-x-auto print:bg-gray-100 print:text-gray-900">
                                   {JSON.stringify(vuln.raw_response, null, 2)}
                                 </pre>
                               </div>
@@ -936,7 +936,7 @@ const SecurityReportComponent: React.FC<SecurityReportProps> = ({ report, scanTy
           </div>
         ) : (
           <div className="flex items-center justify-center py-8 text-muted-foreground">
-            <CheckCircle className="w-8 h-8 mr-2 text-emerald-400" />
+            <CheckCircle className="w-8 h-8 mr-2 text-emerald-700" />
             <span>No vulnerabilities found</span>
           </div>
         )}

@@ -288,7 +288,7 @@ export default function Mentorship() {
               { icon: HelpCircle, label: "Post Learning Requests" },
               { icon: Users, label: "Community Mentors" }
             ].map((item, idx) => (
-              <div key={idx} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card/50 border border-border">
+              <div key={idx} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-white/95 border border-border">
                 <item.icon className="w-6 h-6 text-primary" />
                 <span className="text-sm font-medium">{item.label}</span>
               </div>
@@ -315,7 +315,7 @@ export default function Mentorship() {
               "mb-8 rounded-2xl border p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-all",
               isMetaSetupTopic
                 ? "border-emerald-500 bg-emerald-950/30 shadow-lg shadow-emerald-500/10 ring-2 ring-emerald-500/40"
-                : "border-indigo-500/30 bg-card/80"
+                : "border-indigo-500/30 bg-white/95"
             )}
           >
             <div className="space-y-1.5 max-w-2xl">
@@ -324,12 +324,12 @@ export default function Mentorship() {
                   <Sparkles className="w-3.5 h-3.5 mr-1" />
                   Hire a Mentor or Setup Consultant
                 </Badge>
-                <Badge variant="outline" className="border-indigo-500/40 text-indigo-300">
+                <Badge variant="outline" className="border-indigo-500/40 text-[#134371]">
                   1-on-1 Learning &amp; Live Setup Assistance
                 </Badge>
               </div>
               <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
-                <Headphones className="w-5 h-5 text-emerald-400 shrink-0" />
+                <Headphones className="w-5 h-5 text-emerald-700 shrink-0" />
                 <span>Choose a Mentor Based on Your Service or Learning Goal</span>
               </h2>
               <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">

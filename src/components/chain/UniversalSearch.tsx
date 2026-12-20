@@ -58,7 +58,7 @@ export function UniversalSearch({ defaultQuery = "" }: { defaultQuery?: string }
     (result?.inputType === "wallet" ? q : undefined);
 
   return (
-    <div className="rounded-xl bg-card/50 border border-border p-4 space-y-3">
+    <div className="rounded-xl bg-white/95 border border-border p-4 space-y-3">
       <form onSubmit={submit} className="flex gap-2">
         <Input value={q} onChange={(e) => setQ(e.target.value)}
           placeholder="Document ID / wallet 0x… / tx hash / file SHA-256" />

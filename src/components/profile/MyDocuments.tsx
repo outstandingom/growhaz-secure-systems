@@ -62,7 +62,7 @@ export function MyDocuments({ userId }: { userId: string }) {
 
   if (docs.length === 0) {
     return (
-      <div className="text-center py-16 rounded-2xl bg-card/80 backdrop-blur-sm border border-border">
+      <div className="text-center py-16 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
         <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
         <h3 className="text-lg font-semibold mb-2">No verified documents</h3>
         <p className="text-muted-foreground mb-6">
@@ -81,7 +81,7 @@ export function MyDocuments({ userId }: { userId: string }) {
         {docs.map((d) => (
           <div
             key={d.id}
-            className="p-5 rounded-2xl bg-card/80 backdrop-blur-sm border border-border"
+            className="p-5 rounded-2xl bg-white/95 backdrop-blur-sm border border-border"
           >
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div className="flex items-start gap-3 flex-1 min-w-0">
@@ -92,7 +92,7 @@ export function MyDocuments({ userId }: { userId: string }) {
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="font-semibold truncate">{d.document_name}</h3>
                     {d.document_type && <Badge variant="outline">{d.document_type}</Badge>}
-                    <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
+                    <Badge className="bg-emerald-500/20 text-emerald-700 border-emerald-500/30">
                       {d.status}
                     </Badge>
                     {d.anchor_status === "anchored" && (

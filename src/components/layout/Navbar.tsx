@@ -117,39 +117,45 @@ export function Navbar() {
   }, [user]);
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border">
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-[#D8E2EB]/90 backdrop-blur-xl border-b border-[#134371]/15 shadow-[0_2px_12px_rgba(19,67,113,0.06)]">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 md:h-20">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 group">
-            <div className="w-10 h-10 rounded-lg overflow-hidden">
+          <Link to="/" className="flex items-center gap-2.5 group">
+            <div className="w-10 h-10 rounded-lg overflow-hidden border border-[#134371]/20 bg-white shadow-sm">
               <img
                 src="/favicon.png"
                 alt="GROWHAZ Logo"
                 className="w-full h-full object-cover"
               />
             </div>
-            <span className="text-xl font-bold tracking-tight">
-              GROW<span className="gradient-text">HAZ</span>
+            <span className="text-xl font-extrabold tracking-tight text-[#134371]">
+              GROW<span className="text-[#DB0D75]">HAZ</span>
             </span>
           </Link>
 
           {/* Desktop Navigation */}
           <div className="hidden lg:flex items-center gap-1">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                to={item.href}
-                className={cn(
-                  "px-4 py-2 text-sm font-medium rounded-lg transition-colors",
-                  location.pathname === item.href
-                    ? "text-primary bg-primary/10"
-                    : "text-muted-foreground hover:text-foreground hover:bg-secondary"
-                )}
-              >
-                {item.label}
-              </Link>
-            ))}
+            {navItems.map((item) => {
+              const active = location.pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  to={item.href}
+                  className={cn(
+                    "relative px-4 py-2 text-sm font-semibold rounded-lg transition-colors",
+                    active
+                      ? "text-[#134371] bg-white/85 shadow-sm"
+                      : "text-[#134371]/80 hover:text-[#134371] hover:bg-white/50"
+                  )}
+                >
+                  {item.label}
+                  {active && (
+                    <span className="absolute left-4 right-4 bottom-0.5 h-[2px] rounded-full bg-[#DB0D75]" />
+                  )}
+                </Link>
+              );
+            })}
           </div>
 
           {/* CTA Buttons */}
@@ -157,15 +163,15 @@ export function Navbar() {
             {user && (
               <>
                 <Link to="/wallet">
-                  <Button variant="outline" size="default" className="gap-2">
-                    <Coins className="w-4 h-4 text-primary" />
+                  <Button variant="outline" size="default" className="gap-2 bg-white/80">
+                    <Coins className="w-4 h-4 text-[#DB0D75]" />
                     <span className="font-semibold">{coinBalance}</span>
                   </Button>
                 </Link>
                 {hasOrgAccess && (
                   <Link to="/org-dashboard">
-                    <Button variant="outline" size="default" className="gap-1.5 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10">
-                      <Building2 className="w-4 h-4" />
+                    <Button variant="outline" size="default" className="gap-1.5 bg-white/80">
+                      <Building2 className="w-4 h-4 text-[#DB0D75]" />
                       Org Dashboard
                     </Button>
                   </Link>
@@ -173,7 +179,7 @@ export function Navbar() {
                 {isAdmin && (
                   <Link to="/admin">
                     <Button variant="ghost" size="icon" title="Admin Dashboard">
-                      <ShieldCheck className="w-5 h-5 text-primary" />
+                      <ShieldCheck className="w-5 h-5 text-[#134371]" />
                     </Button>
                   </Link>
                 )}
@@ -181,14 +187,14 @@ export function Navbar() {
             )}
             {user ? (
               <Link to="/profile">
-                <Button variant="outline" size="default" className="gap-2">
+                <Button variant="outline" size="default" className="gap-2 bg-white/80">
                   <User className="w-4 h-4" />
                   Profile
                 </Button>
               </Link>
             ) : (
               <Link to="/auth">
-                <Button variant="outline" size="default">
+                <Button variant="outline" size="default" className="bg-white/80">
                   Sign In
                 </Button>
               </Link>
@@ -203,56 +209,63 @@ export function Navbar() {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="lg:hidden p-2 rounded-lg hover:bg-secondary"
+            className="lg:hidden relative p-2 rounded-lg text-[#134371] hover:bg-white/60 transition-colors"
               aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={isOpen}
               aria-controls="mobile-navigation"
           >
             {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            {!isOpen && (
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#DB0D75]" />
+            )}
           </button>
         </div>
       </div>
 
       {/* Mobile Navigation */}
       {isOpen && (
-        <div id="mobile-navigation" className="lg:hidden bg-background border-b border-border">
-          <div className="container mx-auto px-4 py-4 space-y-2">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                to={item.href}
-                onClick={() => setIsOpen(false)}
-                className={cn(
-                  "block px-4 py-3 text-sm font-medium rounded-lg transition-colors",
-                  location.pathname === item.href
-                    ? "text-primary bg-primary/10"
-                    : "text-muted-foreground hover:text-foreground hover:bg-secondary"
-                )}
-              >
-                {item.label}
-              </Link>
-            ))}
-            <div className="pt-4 border-t border-border space-y-2">
+        <div id="mobile-navigation" className="lg:hidden bg-[#F4F7FA] border-b border-[#134371]/15 shadow-lg">
+          <div className="container mx-auto px-4 py-4 space-y-1.5">
+            {navItems.map((item) => {
+              const active = location.pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  to={item.href}
+                  onClick={() => setIsOpen(false)}
+                  className={cn(
+                    "flex items-center justify-between px-4 py-3 text-sm font-semibold rounded-lg transition-colors",
+                    active
+                      ? "text-[#134371] bg-white border border-[#134371]/15 shadow-sm"
+                      : "text-[#2B4563] hover:text-[#134371] hover:bg-white/70"
+                  )}
+                >
+                  <span>{item.label}</span>
+                  {active && <span className="w-2 h-2 rounded-full bg-[#DB0D75]" />}
+                </Link>
+              );
+            })}
+            <div className="pt-4 border-t border-[#134371]/15 space-y-2">
               {user && (
                 <>
                   <Link to="/wallet" onClick={() => setIsOpen(false)}>
-                    <Button variant="outline" size="lg" className="w-full gap-2">
-                      <Coins className="w-4 h-4 text-primary" />
+                    <Button variant="outline" size="lg" className="w-full gap-2 bg-white">
+                      <Coins className="w-4 h-4 text-[#DB0D75]" />
                       <span className="font-semibold">{coinBalance} Coins</span>
                     </Button>
                   </Link>
                   {hasOrgAccess && (
                     <Link to="/org-dashboard" onClick={() => setIsOpen(false)}>
-                      <Button variant="outline" size="lg" className="w-full gap-2 border-emerald-500/40 text-emerald-400">
-                        <Building2 className="w-4 h-4" />
+                      <Button variant="outline" size="lg" className="w-full gap-2 bg-white">
+                        <Building2 className="w-4 h-4 text-[#DB0D75]" />
                         Organization Dashboard
                       </Button>
                     </Link>
                   )}
                   {isAdmin && (
                     <Link to="/admin" onClick={() => setIsOpen(false)}>
-                      <Button variant="outline" size="lg" className="w-full gap-2">
-                        <ShieldCheck className="w-4 h-4 text-primary" />
+                      <Button variant="outline" size="lg" className="w-full gap-2 bg-white">
+                        <ShieldCheck className="w-4 h-4 text-[#134371]" />
                         Admin Dashboard
                       </Button>
                     </Link>
@@ -261,14 +274,14 @@ export function Navbar() {
               )}
               {user ? (
                 <Link to="/profile" onClick={() => setIsOpen(false)}>
-                  <Button variant="outline" size="lg" className="w-full gap-2">
+                  <Button variant="outline" size="lg" className="w-full gap-2 bg-white">
                     <User className="w-4 h-4" />
                     My Profile
                   </Button>
                 </Link>
               ) : (
                 <Link to="/auth" onClick={() => setIsOpen(false)}>
-                  <Button variant="outline" size="lg" className="w-full">
+                  <Button variant="outline" size="lg" className="w-full bg-white">
                     Sign In
                   </Button>
                 </Link>

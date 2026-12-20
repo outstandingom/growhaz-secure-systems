@@ -58,7 +58,7 @@ export default function Marketing() {
           {services.map((service, index) => (
             <div
               key={service.title}
-              className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card/50 border border-border animate-fade-in"
+              className="flex flex-col items-center gap-2 p-4 rounded-xl bg-white/95 border border-border animate-fade-in"
               style={{ animationDelay: `${index * 0.1}s` }}
             >
               <service.icon className="w-6 h-6 text-primary" />
@@ -69,14 +69,14 @@ export default function Marketing() {
       </section>
 
       {/* Approach */}
-      <section className="section-container bg-card/50">
+      <section className="section-container bg-white/95">
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="text-2xl md:text-3xl font-bold mb-6">
             Our <span className="gradient-text">Approach</span>
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {approach.map((item) => (
-              <div key={item} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card/50 border border-border">
+              <div key={item} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-white/95 border border-border">
                 <CheckCircle2 className="w-6 h-6 text-primary" />
                 <span className="text-sm font-medium text-center">{item}</span>
               </div>

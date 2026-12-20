@@ -52,7 +52,7 @@ interface Props {
 
 function CopyRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col gap-1 p-3 rounded-xl bg-card/50 border border-border">
+    <div className="flex flex-col gap-1 p-3 rounded-xl bg-white/95 border border-border">
       <span className="text-xs font-medium text-primary">{label}</span>
       <div className="flex items-start gap-2">
         <code className="text-xs break-all flex-1">{value}</code>
@@ -140,7 +140,7 @@ export function AnchorOnChain({
     <>
       {anchored ? (
         <Button variant="outline" size={size} onClick={() => setReceiptOpen(true)}>
-          <ShieldCheck className="w-4 h-4 mr-1 text-emerald-400" /> Proof
+          <ShieldCheck className="w-4 h-4 mr-1 text-emerald-700" /> Proof
         </Button>
       ) : (
         <Button variant="hero" size={size} onClick={() => setConfirmOpen(true)}>
@@ -159,7 +159,7 @@ export function AnchorOnChain({
           </DialogDescription>
 
           <div className="space-y-3 pt-1">
-            <div className="p-4 rounded-xl bg-card/50 border border-border space-y-2 text-sm">
+            <div className="p-4 rounded-xl bg-white/95 border border-border space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">What is stored</span>
                 <span className="font-medium">Hashes only</span>
@@ -181,7 +181,7 @@ export function AnchorOnChain({
             </div>
 
             <p className="text-xs text-muted-foreground flex gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
+              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700" />
               Your file never leaves your account — only its fingerprints are published.
               This record cannot be deleted once written.
             </p>
@@ -213,7 +213,7 @@ export function AnchorOnChain({
       <Dialog open={receiptOpen} onOpenChange={setReceiptOpen}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogTitle className="flex items-center gap-2">
-            <CheckCircle2 className="w-5 h-5 text-emerald-400" /> Blockchain proof
+            <CheckCircle2 className="w-5 h-5 text-emerald-700" /> Blockchain proof
           </DialogTitle>
           <DialogDescription>
             Share this proof or the QR code — anyone can check it independently.
@@ -230,7 +230,7 @@ export function AnchorOnChain({
             )}
             <CopyRow label="Public verification link" value={shareUrl} />
 
-            <div className="flex flex-col items-center gap-3 p-4 rounded-xl bg-card/50 border border-border">
+            <div className="flex flex-col items-center gap-3 p-4 rounded-xl bg-white/95 border border-border">
               <div className="p-3 rounded-xl bg-white">
                 <QRCodeSVG value={shareUrl} size={180} />
               </div>

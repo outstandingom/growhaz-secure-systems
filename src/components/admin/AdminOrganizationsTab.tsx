@@ -225,7 +225,7 @@ export function AdminOrganizationsTab() {
 
           {generatedApiKey && (
             <div className="p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/40 space-y-2">
-              <div className="text-xs font-semibold text-emerald-400">
+              <div className="text-xs font-semibold text-emerald-700">
                 API Key generated for {grantedEmail} (shown once — they can also rotate it inside their Org Dashboard):
               </div>
               <div className="flex items-center gap-2">
@@ -242,7 +242,7 @@ export function AdminOrganizationsTab() {
                     setTimeout(() => setCopied(false), 2000);
                   }}
                 >
-                  {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                  {copied ? <Check className="w-4 h-4 text-emerald-700" /> : <Copy className="w-4 h-4" />}
                 </Button>
               </div>
             </div>
@@ -309,10 +309,10 @@ export function AdminOrganizationsTab() {
                         <Badge
                           className={
                             o.status === "verified"
-                              ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40"
+                              ? "bg-emerald-500/20 text-emerald-700 border-emerald-500/40"
                               : o.status === "suspended"
                               ? "bg-destructive/20 text-destructive border-destructive/40"
-                              : "bg-amber-500/20 text-amber-400 border-amber-500/40"
+                              : "bg-amber-500/20 text-amber-700 border-amber-500/40"
                           }
                         >
                           {o.status === "verified"
@@ -334,7 +334,7 @@ export function AdminOrganizationsTab() {
                             href={o.onchain_explorer_url}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-emerald-400 hover:underline inline-flex items-center gap-1"
+                            className="text-emerald-700 hover:underline inline-flex items-center gap-1"
                           >
                             Arbiscan <ExternalLink className="w-3 h-3" />
                           </a>

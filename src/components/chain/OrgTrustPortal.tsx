@@ -194,10 +194,10 @@ export function OrgTrustPortal() {
   -d '{"action":"issue_certificate","documentName":"B.Tech Degree Certificate","recipientName":"Aarav Sharma","certificateCode":"CERT-2026-001","verifiedBy":"Registrar Office"}'`;
 
   return (
-    <Card className="p-5 sm:p-6 border-primary/30 bg-card/60 space-y-6">
+    <Card className="p-5 sm:p-6 border-primary/30 bg-white/95 space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-medium">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 text-xs font-medium">
             <Sparkles className="w-3.5 h-3.5" />
             Zero Wallet / Gasless Backend Relayer
           </div>
@@ -288,7 +288,7 @@ export function OrgTrustPortal() {
 
           {newApiKey && (
             <div className="p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/40 space-y-2">
-              <div className="text-xs font-semibold text-emerald-400">
+              <div className="text-xs font-semibold text-emerald-700">
                 Save your Organization API Key now (shown once):
               </div>
               <div className="flex items-center gap-2">
@@ -296,7 +296,7 @@ export function OrgTrustPortal() {
                   {newApiKey}
                 </code>
                 <Button type="button" size="sm" variant="outline" onClick={copyApiKey}>
-                  {copiedKey ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                  {copiedKey ? <Check className="w-4 h-4 text-emerald-700" /> : <Copy className="w-4 h-4" />}
                 </Button>
               </div>
             </div>
@@ -313,7 +313,7 @@ export function OrgTrustPortal() {
               </div>
               <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                 {orgs.map((o) => (
-                  <div key={o.id} className="p-3 rounded-lg border border-border bg-card/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <div key={o.id} className="p-3 rounded-lg border border-border bg-white/95 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                     <div>
                       <div className="font-semibold flex items-center gap-2 flex-wrap">
                         {o.org_name}
@@ -324,10 +324,10 @@ export function OrgTrustPortal() {
                         <Badge
                           className={`text-[10px] ${
                             o.status === "verified"
-                              ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40"
+                              ? "bg-emerald-500/20 text-emerald-700 border-emerald-500/40"
                               : o.status === "suspended"
                               ? "bg-destructive/20 text-destructive border-destructive/40"
-                              : "bg-amber-500/20 text-amber-400 border-amber-500/40"
+                              : "bg-amber-500/20 text-amber-700 border-amber-500/40"
                           }`}
                         >
                           {o.status === "verified"
@@ -455,7 +455,7 @@ export function OrgTrustPortal() {
                       href={issuedResult.explorerUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-emerald-400 font-medium inline-flex items-center gap-1 hover:underline"
+                      className="text-emerald-700 font-medium inline-flex items-center gap-1 hover:underline"
                     >
                       View on Blockchain Explorer <ExternalLink className="w-3 h-3" />
                     </a>
@@ -476,7 +476,7 @@ export function OrgTrustPortal() {
           </span>
           <Badge variant="secondary" className="text-[10px]">POST /functions/v1/org-trust-api</Badge>
         </div>
-        <pre className="text-[11px] overflow-x-auto p-3 rounded-lg bg-black/50 text-emerald-300 border border-border/60">
+        <pre className="text-[11px] overflow-x-auto p-3 rounded-lg bg-[#F4F7FA] text-emerald-700 border border-border/60">
           {curlSnippet}
         </pre>
       </div>

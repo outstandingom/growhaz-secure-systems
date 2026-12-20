@@ -406,7 +406,7 @@ export function BulkMessageModal({
           <div className="space-y-2">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-amber-400 shrink-0" /> Step 2: Customize Message
+                <Sparkles className="w-4 h-4 text-amber-700 shrink-0" /> Step 2: Customize Message
               </Label>
               <div className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
                 <span>Tags:</span>
@@ -457,7 +457,7 @@ export function BulkMessageModal({
 
                   <label
                     className={`flex items-center gap-2 p-2 rounded border text-xs cursor-pointer transition-colors ${
-                      channel === "whatsapp" ? "border-emerald-500 bg-emerald-500/10 text-emerald-400" : "border-border/60"
+                      channel === "whatsapp" ? "border-emerald-500 bg-emerald-500/10 text-emerald-700" : "border-border/60"
                     }`}
                     onClick={() => setChannel("whatsapp")}
                   >
@@ -483,7 +483,7 @@ export function BulkMessageModal({
               <CardHeader className="pb-2">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                    <Eye className="w-4 h-4 text-cyan-400 shrink-0" /> Sample Preview
+                    <Eye className="w-4 h-4 text-[#134371] shrink-0" /> Sample Preview
                   </CardTitle>
                   <span className="text-[10px] text-muted-foreground font-mono truncate">Sample: {previewUser.full_name}</span>
                 </div>

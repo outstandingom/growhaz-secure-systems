@@ -36,7 +36,7 @@ function Row({ label, value }: { label: string; value?: string | number | null }
 export function BlockchainProofPanel({ version }: { version?: ProofVersion | null }) {
   if (!version || !version.tx_hash) {
     return (
-      <div className="p-4 rounded-xl bg-card/50 border border-border flex items-start gap-3">
+      <div className="p-4 rounded-xl bg-white/95 border border-border flex items-start gap-3">
         <AlertTriangle className="w-4 h-4 text-muted-foreground mt-0.5" />
         <div>
           <div className="text-sm font-semibold">Blockchain Proof</div>

@@ -122,7 +122,7 @@ export function ProcessManagerCard({ archiveToFilecoin = true }: { archiveToFile
   };
 
   return (
-    <div className="rounded-xl bg-card/50 border border-border p-4 space-y-3">
+    <div className="rounded-xl bg-white/95 border border-border p-4 space-y-3">
       <div className="flex items-center gap-2">
         <Workflow className="w-4 h-4 text-primary" />
         <h3 className="font-semibold text-sm">Process Manager</h3>

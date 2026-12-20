@@ -20,7 +20,7 @@ export default function PrivacyPolicy() {
           {/* Content */}
           <div className="space-y-8">
             {/* Introduction */}
-            <div className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border">
+            <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
               <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
                 <Shield className="w-5 h-5 text-primary" />
                 Introduction
@@ -33,7 +33,7 @@ export default function PrivacyPolicy() {
             </div>
 
             {/* Information We Collect */}
-            <div className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border">
+            <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
               <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
                 <Database className="w-5 h-5 text-primary" />
                 Information We Collect
@@ -69,7 +69,7 @@ export default function PrivacyPolicy() {
             </div>
 
             {/* How We Use Your Information */}
-            <div className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border">
+            <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
               <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
                 <Eye className="w-5 h-5 text-primary" />
                 How We Use Your Information
@@ -86,7 +86,7 @@ export default function PrivacyPolicy() {
             </div>
 
             {/* Data Security */}
-            <div className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border">
+            <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
               <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
                 <Lock className="w-5 h-5 text-primary" />
                 Data Security
@@ -104,7 +104,7 @@ export default function PrivacyPolicy() {
             </div>
 
             {/* Data Sharing */}
-            <div className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border">
+            <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
               <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
                 <Globe className="w-5 h-5 text-primary" />
                 Data Sharing and Disclosure
@@ -121,7 +121,7 @@ export default function PrivacyPolicy() {
             </div>
 
             {/* Your Rights */}
-            <div className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border">
+            <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
               <h2 className="text-xl font-semibold mb-4">Your Rights</h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
                 You have the following rights regarding your personal data:
@@ -137,7 +137,7 @@ export default function PrivacyPolicy() {
             </div>
 
             {/* Cookies */}
-            <div className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border">
+            <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
               <h2 className="text-xl font-semibold mb-4">Cookies Policy</h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
                 We use cookies and similar technologies to enhance your experience:
@@ -153,7 +153,7 @@ export default function PrivacyPolicy() {
             </div>
 
             {/* Contact */}
-            <div className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border">
+            <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
               <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
                 <Mail className="w-5 h-5 text-primary" />
                 Contact Us
@@ -161,14 +161,14 @@ export default function PrivacyPolicy() {
               <p className="text-muted-foreground leading-relaxed">
                 If you have any questions about this Privacy Policy or our data practices, please contact us at:
               </p>
-              <div className="mt-4 p-4 rounded-xl bg-secondary/50">
+              <div className="mt-4 p-4 rounded-xl bg-[#F4F7FA]">
                 <p className="font-medium">GROWHAZ</p>
                 <p className="text-muted-foreground">Email: contact@growhaz.com</p>
               </div>
             </div>
 
             {/* Updates */}
-            <div className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border">
+            <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
               <h2 className="text-xl font-semibold mb-4">Policy Updates</h2>
               <p className="text-muted-foreground leading-relaxed">
                 We may update this Privacy Policy from time to time. We will notify you of any changes by posting the new 

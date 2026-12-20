@@ -297,9 +297,9 @@ export default function Profile() {
 
   const getRiskColor = (level: string) => {
     switch (level.toLowerCase()) {
-      case "low": return "text-emerald-400";
-      case "medium": return "text-amber-400";
-      case "high": return "text-red-400";
+      case "low": return "text-emerald-700";
+      case "medium": return "text-amber-700";
+      case "high": return "text-red-700";
       case "critical": return "text-red-500";
       default: return "text-muted-foreground";
     }
@@ -307,9 +307,9 @@ export default function Profile() {
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
-      case "active": return "bg-emerald-500/20 text-emerald-400 border-emerald-500/30";
-      case "expired": return "bg-red-500/20 text-red-400 border-red-500/30";
-      case "pending": return "bg-amber-500/20 text-amber-400 border-amber-500/30";
+      case "active": return "bg-emerald-500/20 text-emerald-700 border-emerald-500/30";
+      case "expired": return "bg-red-500/20 text-red-700 border-red-500/30";
+      case "pending": return "bg-amber-500/20 text-amber-700 border-amber-500/30";
       default: return "bg-muted text-muted-foreground border-border";
     }
   };
@@ -367,7 +367,7 @@ export default function Profile() {
                 </h1>
                 {verifiedOrg && (
                   <div className="mt-1">
-                    <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/40">
+                    <Badge className="bg-emerald-500/20 text-emerald-700 border-emerald-500/40">
                       Approved Organization • {verifiedOrg.org_name}
                     </Badge>
                   </div>
@@ -388,7 +388,7 @@ export default function Profile() {
                       {walletType === "metamask" ? "MetaMask" : "Phantom"}
                     </Badge>
                     {onChainUser?.exists && (
-                      <Badge className="text-[10px] px-1.5 py-0 bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
+                      <Badge className="text-[10px] px-1.5 py-0 bg-emerald-500/20 text-emerald-700 border-emerald-500/30">
                         On-Chain ✓
                       </Badge>
                     )}
@@ -477,7 +477,7 @@ export default function Profile() {
               {/* Profile Tab */}
               {activeTab === "profile" && (
             <div className="space-y-6">
-              <div className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border">
+              <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
                 <div className="flex items-center justify-between mb-6">
                   <h2 className="text-xl font-semibold">Personal Information</h2>
                   {!isEditing ? (
@@ -553,18 +553,18 @@ export default function Profile() {
                 </div>
               </div>
               <div className="grid gap-4 md:grid-cols-3">
-                <div className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border text-center">
+                <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border text-center">
                   <Package className="w-8 h-8 text-primary mx-auto mb-2" />
                   <p className="text-3xl font-bold">{purchases.length}</p>
                   <p className="text-sm text-muted-foreground">Services Purchased</p>
                 </div>
-                <div className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border text-center">
+                <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border text-center">
                   <Shield className="w-8 h-8 text-primary mx-auto mb-2" />
                   <p className="text-3xl font-bold">{reports.length}</p>
                   <p className="text-sm text-muted-foreground">Security Reports</p>
                 </div>
-                <div className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border text-center">
-                  <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
+                <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border text-center">
+                  <CheckCircle2 className="w-8 h-8 text-emerald-700 mx-auto mb-2" />
                   <p className="text-3xl font-bold">
                     {purchases.filter(p => p.status === "active").length}
                   </p>
@@ -595,7 +595,7 @@ export default function Profile() {
               {activeTab === "services" && (
             <div className="space-y-4">
               {purchases.length === 0 ? (
-                <div className="text-center py-16 rounded-2xl bg-card/80 backdrop-blur-sm border border-border">
+                <div className="text-center py-16 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
                   <Package className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
                   <h3 className="text-lg font-semibold mb-2">No services yet</h3>
                   <p className="text-muted-foreground mb-6">
@@ -610,7 +610,7 @@ export default function Profile() {
                   {purchases.map((purchase) => (
                     <div
                       key={purchase.id}
-                      className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border card-hover"
+                      className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border card-hover"
                     >
                       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                         <div className="flex items-start gap-4">
@@ -648,7 +648,7 @@ export default function Profile() {
               {activeTab === "reports" && (
             <div className="space-y-4">
               {reports.length === 0 ? (
-                <div className="text-center py-16 rounded-2xl bg-card/80 backdrop-blur-sm border border-border">
+                <div className="text-center py-16 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
                   <Shield className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
                   <h3 className="text-lg font-semibold mb-2">No security reports</h3>
                   <p className="text-muted-foreground mb-6">
@@ -663,7 +663,7 @@ export default function Profile() {
                   {reports.map((report) => (
                     <div
                       key={report.id}
-                      className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border"
+                      className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border"
                     >
                       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
                         <div className="flex items-start gap-4">
@@ -674,12 +674,12 @@ export default function Profile() {
                           }`}>
                             {isReportReady(report.report_status, report.report_data) ? (
                               (report.scan_type === "alpha-g5-pro" || report.scan_type === "alpha-g2") ? (
-                                <Zap className="w-6 h-6 text-purple-400" />
+                                <Zap className="w-6 h-6 text-[#134371]" />
                               ) : (
-                                <CheckCircle2 className="w-6 h-6 text-emerald-400" />
+                                <CheckCircle2 className="w-6 h-6 text-emerald-700" />
                               )
                             ) : (
-                              <Clock className="w-6 h-6 text-amber-400" />
+                              <Clock className="w-6 h-6 text-amber-700" />
                             )}
                           </div>
                           <div>
@@ -697,7 +697,7 @@ export default function Profile() {
                             <p className="text-sm text-muted-foreground capitalize flex items-center gap-1">
                               {(report.scan_type === "alpha-g5-pro" || report.scan_type === "alpha-g2") ? (
                                 <>
-                                  <Zap className="w-3 h-3 text-purple-400" />
+                                  <Zap className="w-3 h-3 text-[#134371]" />
                                   {report.scan_type === "alpha-g5-pro" ? "AlphaG5 Pro Elite Scan" : "AlphaG5 Pro Professional Scan"}
                                 </>
                               ) : (
@@ -710,18 +710,18 @@ export default function Profile() {
                             <div className="flex items-center gap-2 mt-2">
                               {isReportReady(report.report_status, report.report_data) ? (
                                 <Badge className={(report.scan_type === "alpha-g5-pro" || report.scan_type === "alpha-g2") ? 
-                                  "bg-purple-500/20 text-purple-400 border-purple-500/30" : 
-                                  "bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                                  "bg-purple-500/20 text-[#134371] border-purple-500/30" : 
+                                  "bg-emerald-500/20 text-emerald-700 border-emerald-500/30"
                                 }>
                                   Report Ready
                                 </Badge>
                               ) : (
-                                <Badge className="bg-amber-500/20 text-amber-400 border-amber-500/30">
+                                <Badge className="bg-amber-500/20 text-amber-700 border-amber-500/30">
                                   <Clock className="w-3 h-3 mr-1" /> Waiting for Report
                                 </Badge>
                               )}
                               {(report.scan_type === "alpha-g5" || report.scan_type === "alpha-g5-pro" || report.scan_type === "alpha-g2") && isReportReady(report.report_status, report.report_data) && (
-                                <Badge variant="outline" className="border-purple-500/30 text-purple-400">
+                                <Badge variant="outline" className="border-purple-500/30 text-[#134371]">
                                   CVSS Scored
                                 </Badge>
                               )}

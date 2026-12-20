@@ -110,11 +110,11 @@ export function WhatsAppAutomationShowcase({
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-3 max-w-2xl">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/30">
+                <Badge className="bg-emerald-500/20 text-emerald-700 border-emerald-500/30 hover:bg-emerald-500/30">
                   <MessageSquare className="w-3.5 h-3.5 mr-1.5" />
                   WhatsApp AI SaaS
                 </Badge>
-                <Badge variant="outline" className="border-amber-500/40 text-amber-300">
+                <Badge variant="outline" className="border-amber-500/40 text-amber-700">
                   <Gift className="w-3.5 h-3.5 mr-1.5" />
                   3 Free Demos Included
                 </Badge>
@@ -140,7 +140,7 @@ export function WhatsAppAutomationShowcase({
                 size="lg"
                 onClick={handleLaunchWorkspace}
                 disabled={launching}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                className="bg-[#DB0D75] hover:bg-[#B80A62] text-white font-semibold"
               >
                 {launching ? (
                   <>
@@ -157,7 +157,7 @@ export function WhatsAppAutomationShowcase({
               </Button>
               <Button size="lg" variant="outline" asChild>
                 <Link to="/wallet">
-                  <Coins className="w-4 h-4 mr-2 text-amber-400" />
+                  <Coins className="w-4 h-4 mr-2 text-amber-700" />
                   Add Coins to Wallet
                 </Link>
               </Button>
@@ -167,7 +167,7 @@ export function WhatsAppAutomationShowcase({
           {!compactPricingOnly && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-6 pt-6 border-t border-border/60">
               <div className="rounded-xl bg-background/60 border border-border/60 p-3.5 space-y-1">
-                <div className="flex items-center gap-2 text-sm font-semibold text-emerald-400">
+                <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
                   <Gift className="w-4 h-4" />
                   <span>3 Free Demos</span>
                 </div>
@@ -176,7 +176,7 @@ export function WhatsAppAutomationShowcase({
                 </p>
               </div>
               <div className="rounded-xl bg-background/60 border border-border/60 p-3.5 space-y-1">
-                <div className="flex items-center gap-2 text-sm font-semibold text-rose-400">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[#DB0D75]">
                   <ShieldCheck className="w-4 h-4" />
                   <span>Prompt-Injection Shield</span>
                 </div>
@@ -185,7 +185,7 @@ export function WhatsAppAutomationShowcase({
                 </p>
               </div>
               <div className="rounded-xl bg-background/60 border border-border/60 p-3.5 space-y-1">
-                <div className="flex items-center gap-2 text-sm font-semibold text-purple-400">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[#134371]">
                   <Network className="w-4 h-4" />
                   <span>Supabase DNA Knowledge Graph</span>
                 </div>
@@ -194,7 +194,7 @@ export function WhatsAppAutomationShowcase({
                 </p>
               </div>
               <div className="rounded-xl bg-background/60 border border-border/60 p-3.5 space-y-1">
-                <div className="flex items-center gap-2 text-sm font-semibold text-amber-400">
+                <div className="flex items-center gap-2 text-sm font-semibold text-amber-700">
                   <Coins className="w-4 h-4" />
                   <span>Growhaz Wallet Sync</span>
                 </div>
@@ -226,7 +226,7 @@ export function WhatsAppAutomationShowcase({
               >
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <span className="font-bold text-sm">Managed Meta + Infra</span>
-                  <Badge className="bg-emerald-600 text-white text-xs">
+                  <Badge className="bg-[#134371] text-white text-xs">
                     ₹2 / 24h conv
                   </Badge>
                 </div>
@@ -247,7 +247,7 @@ export function WhatsAppAutomationShowcase({
               >
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <span className="font-bold text-sm">Own Meta Account (50% Off)</span>
-                  <Badge className="bg-indigo-600 text-white text-xs">
+                  <Badge className="bg-[#134371] text-white text-xs">
                     ₹1 / 24h conv
                   </Badge>
                 </div>
@@ -292,7 +292,7 @@ export function WhatsAppAutomationShowcase({
                     ? "Own Meta Infra Rate (₹1 / conv)"
                     : "Managed Meta Rate (₹2 / conv)"}
                 </span>
-                <span className="text-base sm:text-lg font-extrabold text-amber-400">
+                <span className="text-base sm:text-lg font-extrabold text-amber-700">
                   {estimatedCoins.toLocaleString()} Coins (₹
                   {estimatedCoins.toLocaleString()})
                 </span>
@@ -317,7 +317,7 @@ export function WhatsAppAutomationShowcase({
               >
                 {plan.popular && (
                   <div className="absolute -top-3 right-4">
-                    <Badge className="bg-emerald-600 text-white">Most Popular</Badge>
+                    <Badge className="bg-[#DB0D75] text-white">Most Popular</Badge>
                   </div>
                 )}
                 <CardHeader className="pb-3">
@@ -333,7 +333,7 @@ export function WhatsAppAutomationShowcase({
                       / month ({activePrice} Coins)
                     </span>
                   </div>
-                  <p className="text-xs font-semibold text-emerald-400 mt-1">
+                  <p className="text-xs font-semibold text-emerald-700 mt-1">
                     {plan.conversations.toLocaleString()} conversations / month
                   </p>
                 </CardHeader>
@@ -341,7 +341,7 @@ export function WhatsAppAutomationShowcase({
                   <ul className="space-y-2 text-xs sm:text-sm text-muted-foreground">
                     {plan.features.map((feat) => (
                       <li key={feat} className="flex items-start gap-2">
-                        <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                        <Check className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                         <span>{feat}</span>
                       </li>
                     ))}
@@ -363,7 +363,7 @@ export function WhatsAppAutomationShowcase({
         {/* 1-on-1 Mentor Setup Card */}
         <div className="rounded-2xl border border-indigo-500/30 bg-indigo-950/20 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-indigo-300 font-bold text-sm">
+            <div className="flex items-center gap-2 text-[#134371] font-bold text-sm">
               <Headphones className="w-4 h-4" />
               <span>Need help setting up Meta WhatsApp Cloud API?</span>
             </div>
@@ -375,7 +375,7 @@ export function WhatsAppAutomationShowcase({
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
-            <Button asChild className="bg-indigo-600 hover:bg-indigo-700 text-white">
+            <Button asChild className="bg-[#134371] hover:bg-[#0E3357] text-white">
               <Link to="/mentorship?service=whatsapp-automation">
                 <Headphones className="w-4 h-4 mr-2" />
                 Connect With Mentor (1-on-1)

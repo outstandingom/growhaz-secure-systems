@@ -287,7 +287,7 @@ export function ProvenanceActions({
 
   if (!p.configured) {
     return (
-      <div className="p-3 rounded-xl bg-card/50 border border-border text-xs text-muted-foreground">
+      <div className="p-3 rounded-xl bg-white/95 border border-border text-xs text-muted-foreground">
         Arbitrum provenance registry is not configured yet. Deploy{" "}
         <code>ProvenanceRegistry.sol</code> to {PROVENANCE_NETWORK.name} and set{" "}
         <code>VITE_PROVENANCE_REGISTRY_ADDRESS</code>.
@@ -296,7 +296,7 @@ export function ProvenanceActions({
   }
 
   return (
-    <div className="p-4 rounded-xl bg-card/50 border border-border space-y-3">
+    <div className="p-4 rounded-xl bg-white/95 border border-border space-y-3">
       <div className="flex items-center gap-2 flex-wrap">
         <span className="text-sm font-semibold flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-primary" /> Arbitrum Provenance

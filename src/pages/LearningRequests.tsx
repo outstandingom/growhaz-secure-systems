@@ -117,7 +117,7 @@ export default function LearningRequests() {
             ].map((item, idx) => (
               <div
                 key={idx}
-                className="flex flex-col items-center gap-3 p-6 rounded-2xl bg-card/50 border border-border"
+                className="flex flex-col items-center gap-3 p-6 rounded-2xl bg-white/95 border border-border"
               >
                 <div className="p-3 rounded-xl bg-primary/10">
                   <item.icon className="w-6 h-6 text-primary" />

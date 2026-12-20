@@ -34,17 +34,22 @@ export function ServicesOverview() {
         </p>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 max-w-5xl mx-auto">
         {services.map((service, index) => (
           <Link
             key={service.title}
             to={service.href}
-            className="group flex flex-col items-center gap-3 p-4 rounded-xl bg-card/50 border border-border hover:border-primary/40 transition-all duration-300 animate-fade-in"
+            className="tech-corner-card group flex flex-col items-center gap-3 p-6 rounded-xl hover:border-[#134371]/35 hover:-translate-y-1 hover:shadow-md transition-all duration-300 animate-fade-in"
             style={{ animationDelay: `${index * 0.1}s` }}
           >
-            <service.icon className="w-6 h-6 text-primary" />
-            <span className="text-sm font-medium text-center">{service.title}</span>
-            <ArrowRight className="w-4 h-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="w-12 h-12 rounded-xl bg-[#F4F7FA] border border-[#134371]/15 flex items-center justify-center group-hover:bg-[#134371] transition-colors">
+              <service.icon className="w-6 h-6 text-[#134371] group-hover:text-white transition-colors" />
+            </div>
+            <span className="text-base font-bold text-[#134371] text-center">{service.title}</span>
+            <p className="text-sm text-[#2B4563] text-center leading-relaxed">{service.description}</p>
+            <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-[#DB0D75] mt-1">
+              Explore <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+            </span>
           </Link>
         ))}
       </div>

@@ -190,7 +190,7 @@ export function MentorProfileSection({ profileId, mentorData, onUpdate }: Mentor
       </div>
 
       {/* Main Content */}
-      <div className="p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border">
+      <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <GraduationCap className="w-5 h-5 text-primary" />
@@ -412,7 +412,7 @@ export function MentorProfileSection({ profileId, mentorData, onUpdate }: Mentor
                 {editData.certificates.map((cert, index) => (
                   <div 
                     key={index} 
-                    className="flex items-center justify-between p-3 rounded-lg bg-secondary/50 border border-border"
+                    className="flex items-center justify-between p-3 rounded-lg bg-[#F4F7FA] border border-border"
                   >
                     <div>
                       <p className="font-medium">{cert.name}</p>

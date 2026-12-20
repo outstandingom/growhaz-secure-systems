@@ -407,7 +407,7 @@ export default function Auth() {
         <section className="section-container min-h-[80vh] flex items-center justify-center">
           <div className="w-full max-w-md">
             <div className="text-center mb-8">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-primary/20 bg-card/40 backdrop-blur-sm mb-6">
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-primary/20 bg-white/95 backdrop-blur-sm mb-6">
                 <Mail className="w-4 h-4 text-primary" />
                 <span className="text-sm font-medium text-primary">Verify Email</span>
               </div>
@@ -420,7 +420,7 @@ export default function Auth() {
               </p>
             </div>
 
-            <div className="p-6 rounded-xl border border-primary/20 bg-card/50 backdrop-blur-sm space-y-6">
+            <div className="p-6 rounded-xl border border-primary/20 bg-white/95 backdrop-blur-sm space-y-6">
               <form onSubmit={handleVerifySignupOtp} className="space-y-5">
                 <div className="space-y-2">
                   <Label htmlFor="signup-otp" className="text-xs text-muted-foreground">
@@ -529,7 +529,7 @@ export default function Auth() {
           <div
             className={`p-6 rounded-xl backdrop-blur-sm border transition-all duration-300 ${
               isLogin
-                ? "bg-card/50 border-primary/20"
+                ? "bg-white/95 border-primary/20"
                 : "bg-gradient-to-r from-amber-500/5 via-card to-primary/5 border-amber-500/30"
             }`}
           >
@@ -718,7 +718,7 @@ export default function Auth() {
           }
         }}
       >
-        <DialogContent className="sm:max-w-md bg-card/80 backdrop-blur-sm border-primary/20">
+        <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-sm border-primary/20">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-lg">
               <LogIn className="w-5 h-5 text-primary" />

@@ -478,7 +478,7 @@ ${renderBackendUrl}/api/v1/certificates/GHZ-20261214-A1B2C3D4/qr?format=png`;
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h1 className="text-2xl sm:text-3xl font-bold">{org?.org_name || "Organization Dashboard"}</h1>
-                  <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/40">
+                  <Badge className="bg-emerald-500/20 text-emerald-700 border-emerald-500/40">
                     Approved Organization
                   </Badge>
                   {org?.org_type && (
@@ -531,7 +531,7 @@ ${renderBackendUrl}/api/v1/certificates/GHZ-20261214-A1B2C3D4/qr?format=png`;
             <Card>
               <CardHeader className="p-4 pb-1">
                 <CardTitle className="text-xs sm:text-sm font-medium text-muted-foreground flex items-center gap-2">
-                  <FileBadge2 className="w-4 h-4 text-emerald-400" />
+                  <FileBadge2 className="w-4 h-4 text-emerald-700" />
                   Documents Registered
                 </CardTitle>
               </CardHeader>
@@ -546,7 +546,7 @@ ${renderBackendUrl}/api/v1/certificates/GHZ-20261214-A1B2C3D4/qr?format=png`;
             <Card>
               <CardHeader className="p-4 pb-1">
                 <CardTitle className="text-xs sm:text-sm font-medium text-muted-foreground flex items-center gap-2">
-                  <FileCheck2 className="w-4 h-4 text-blue-400" />
+                  <FileCheck2 className="w-4 h-4 text-[#134371]" />
                   Documents Verified
                 </CardTitle>
               </CardHeader>
@@ -559,7 +559,7 @@ ${renderBackendUrl}/api/v1/certificates/GHZ-20261214-A1B2C3D4/qr?format=png`;
             <Card>
               <CardHeader className="p-4 pb-1">
                 <CardTitle className="text-xs sm:text-sm font-medium text-muted-foreground flex items-center gap-2">
-                  <KeyRound className="w-4 h-4 text-amber-400" />
+                  <KeyRound className="w-4 h-4 text-amber-700" />
                   API &amp; Server Usage
                 </CardTitle>
               </CardHeader>
@@ -638,7 +638,7 @@ ${renderBackendUrl}/api/v1/certificates/GHZ-20261214-A1B2C3D4/qr?format=png`;
 
                   {fileIssueResult && (
                     <div className="mt-4 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs space-y-1.5">
-                      <div className="font-semibold text-emerald-400 flex items-center gap-1.5">
+                      <div className="font-semibold text-emerald-700 flex items-center gap-1.5">
                         <CheckCircle2 className="w-4 h-4" /> Document Anchored
                       </div>
                       <div>
@@ -658,7 +658,7 @@ ${renderBackendUrl}/api/v1/certificates/GHZ-20261214-A1B2C3D4/qr?format=png`;
                             href={fileIssueResult.chain_explorer_url}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-emerald-400 hover:underline inline-flex items-center gap-1"
+                            className="text-emerald-700 hover:underline inline-flex items-center gap-1"
                           >
                             View on Arbiscan <ExternalLink className="w-3 h-3" />
                           </a>
@@ -784,7 +784,7 @@ ${renderBackendUrl}/api/v1/certificates/GHZ-20261214-A1B2C3D4/qr?format=png`;
                               href={issuedCertResult.explorerUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-emerald-400 hover:underline inline-flex items-center gap-1"
+                              className="text-emerald-700 hover:underline inline-flex items-center gap-1"
                             >
                               Arbiscan Tx <ExternalLink className="w-3 h-3" />
                             </a>
@@ -845,7 +845,7 @@ ${renderBackendUrl}/api/v1/certificates/GHZ-20261214-A1B2C3D4/qr?format=png`;
 
                   {bulkOutput && (
                     <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs space-y-2">
-                      <div className="font-semibold text-emerald-400">
+                      <div className="font-semibold text-emerald-700">
                         {bulkOutput.batchId
                           ? `Batch Queued: ${bulkOutput.batchId} (${bulkOutput.total} certificates)`
                           : `Issued ${bulkOutput.processed} certificates`}
@@ -983,7 +983,7 @@ ${renderBackendUrl}/api/v1/certificates/GHZ-20261214-A1B2C3D4/qr?format=png`;
                                     className={
                                       isRevoked
                                         ? "bg-destructive/20 text-destructive border-destructive/40"
-                                        : "bg-emerald-500/20 text-emerald-400 border-emerald-500/40"
+                                        : "bg-emerald-500/20 text-emerald-700 border-emerald-500/40"
                                     }
                                   >
                                     {isRevoked ? "Revoked" : "Authentic"}
@@ -1001,7 +1001,7 @@ ${renderBackendUrl}/api/v1/certificates/GHZ-20261214-A1B2C3D4/qr?format=png`;
                                       href={doc.chain_explorer_url}
                                       target="_blank"
                                       rel="noreferrer"
-                                      className="text-emerald-400 hover:underline"
+                                      className="text-emerald-700 hover:underline"
                                     >
                                       Arbiscan
                                     </a>
@@ -1126,7 +1126,7 @@ ${renderBackendUrl}/api/v1/certificates/GHZ-20261214-A1B2C3D4/qr?format=png`;
 
                   {rotatedKey && (
                     <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/40 space-y-2">
-                      <div className="text-xs font-semibold text-emerald-400">
+                      <div className="text-xs font-semibold text-emerald-700">
                         New API Key (shown once — store securely):
                       </div>
                       <div className="flex items-center gap-2">
@@ -1143,7 +1143,7 @@ ${renderBackendUrl}/api/v1/certificates/GHZ-20261214-A1B2C3D4/qr?format=png`;
                             setTimeout(() => setCopiedKey(false), 2000);
                           }}
                         >
-                          {copiedKey ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                          {copiedKey ? <Check className="w-4 h-4 text-emerald-700" /> : <Copy className="w-4 h-4" />}
                         </Button>
                       </div>
                     </div>
@@ -1154,7 +1154,7 @@ ${renderBackendUrl}/api/v1/certificates/GHZ-20261214-A1B2C3D4/qr?format=png`;
                       <Terminal className="w-3.5 h-3.5 text-primary" />
                       Structured Certificate API Example
                     </div>
-                    <pre className="text-[11px] overflow-x-auto p-3 rounded-lg bg-black/60 text-emerald-300 border border-border">
+                    <pre className="text-[11px] overflow-x-auto p-3 rounded-lg bg-[#F4F7FA] text-emerald-700 border border-border">
                       {apiSnippet}
                     </pre>
                   </div>
@@ -1164,7 +1164,7 @@ ${renderBackendUrl}/api/v1/certificates/GHZ-20261214-A1B2C3D4/qr?format=png`;
                       <Terminal className="w-3.5 h-3.5 text-primary" />
                       Bulk Issuance API (Up to 2,000 Certificates / Batch)
                     </div>
-                    <pre className="text-[11px] overflow-x-auto p-3 rounded-lg bg-black/60 text-emerald-300 border border-border">
+                    <pre className="text-[11px] overflow-x-auto p-3 rounded-lg bg-[#F4F7FA] text-emerald-700 border border-border">
                       {bulkApiSnippet}
                     </pre>
                   </div>
@@ -1174,7 +1174,7 @@ ${renderBackendUrl}/api/v1/certificates/GHZ-20261214-A1B2C3D4/qr?format=png`;
                       <QrCode className="w-3.5 h-3.5 text-primary" />
                       Direct QR Code Image Endpoint (Embed in PDFs / Websites)
                     </div>
-                    <pre className="text-[11px] overflow-x-auto p-3 rounded-lg bg-black/60 text-emerald-300 border border-border">
+                    <pre className="text-[11px] overflow-x-auto p-3 rounded-lg bg-[#F4F7FA] text-emerald-700 border border-border">
                       {qrApiSnippet}
                     </pre>
                   </div>
@@ -1184,7 +1184,7 @@ ${renderBackendUrl}/api/v1/certificates/GHZ-20261214-A1B2C3D4/qr?format=png`;
                       <Terminal className="w-3.5 h-3.5 text-primary" />
                       Server-Side File Upload API Example (PDF / Image / DOCX)
                     </div>
-                    <pre className="text-[11px] overflow-x-auto p-3 rounded-lg bg-black/60 text-emerald-300 border border-border">
+                    <pre className="text-[11px] overflow-x-auto p-3 rounded-lg bg-[#F4F7FA] text-emerald-700 border border-border">
                       {uploadApiSnippet}
                     </pre>
                   </div>

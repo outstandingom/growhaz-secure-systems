@@ -118,7 +118,7 @@ export function ProjectsPreview() {
   ];
 
   return (
-    <section className="section-container bg-card/50">
+    <section className="section-container bg-[#F4F7FA]/80 border-y border-[#134371]/10">
       <div className="text-center mb-12">
         <h2 className="section-title mb-4">
           Real <span className="gradient-text">Working Projects</span>
@@ -134,7 +134,7 @@ export function ProjectsPreview() {
           return (
             <div
               key={project.id}
-              className="flex flex-col items-center gap-3 p-6 rounded-xl bg-card/50 border border-border hover:border-primary/40 transition-all duration-300 animate-fade-in"
+              className="tech-corner-card flex flex-col items-center gap-3 p-6 rounded-xl hover:border-[#134371]/35 hover:-translate-y-1 hover:shadow-md transition-all duration-300 animate-fade-in"
               style={{ animationDelay: `${index * 0.1}s` }}
             >
               {project.isClient && project.image ? (

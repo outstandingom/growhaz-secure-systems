@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useRef, useMemo, useEffect, useState } from "react";
@@ -6,6 +5,15 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
 const STAR_COUNT = 260;
+
+// High-contrast light-mode palettes for click/tap color transitions on #D8E2EB
+const LIGHT_GLOBE_PALETTES = [
+  { primary: 0x134371, accent: 0xdb0d75 }, // Deep Blue + Fuchsia Pink
+  { primary: 0xdb0d75, accent: 0x134371 }, // Fuchsia Pink + Deep Blue
+  { primary: 0x0f5288, accent: 0xb80a62 }, // Royal Navy + Deep Fuchsia
+  { primary: 0x1d4ed8, accent: 0xdb0d75 }, // Security Blue + Fuchsia Pink
+  { primary: 0x134371, accent: 0x0d9488 }, // Deep Blue + Slate Teal
+];
 
 function isWebGLAvailable(): boolean {
   try {
@@ -21,29 +29,19 @@ function isWebGLAvailable(): boolean {
 
 function isLowPowerDevice(): boolean {
   if (typeof window === "undefined") return false;
-
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  
-  // NOTE: Temporarily commented out for development so it renders reliably.
-  // Uncomment before pushing to production if you want strict performance limits.
-  // const smallScreen = window.matchMedia("(max-width: 900px)").matches;
-  // const lowMemory = typeof navigator !== "undefined" && "deviceMemory" in navigator
-  //   ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory! <= 4
-  //   : false;
-  // const lowCpu = typeof navigator !== "undefined" && navigator.hardwareConcurrency <= 4;
-
-  return reducedMotion; // || smallScreen || lowMemory || lowCpu;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function createGlowTexture(): THREE.CanvasTexture {
+function createCrispNodeTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 64;
   canvas.height = 64;
   const ctx = canvas.getContext("2d")!;
-  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, "#fff");
-  g.addColorStop(0.3, "rgba(255,255,255,0.8)");
-  g.addColorStop(1, "transparent");
+  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  g.addColorStop(0, "rgba(255, 255, 255, 1)");
+  g.addColorStop(0.45, "rgba(255, 255, 255, 0.85)");
+  g.addColorStop(0.75, "rgba(255, 255, 255, 0.25)");
+  g.addColorStop(1, "rgba(255, 255, 255, 0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(canvas);
@@ -86,40 +84,34 @@ function Comet({ data, onDead }: { data: CometData; onDead: (id: number) => void
         positions[i * 3 + 2] = p.z;
       }
       trailRef.current.geometry.attributes.position.needsUpdate = true;
-      (trailRef.current.material as THREE.LineBasicMaterial).opacity = c.life;
+      (trailRef.current.material as THREE.LineBasicMaterial).opacity = c.life * 0.65;
     }
 
-    c.life -= 0.015;
+    c.life -= 0.018;
     if (c.life <= 0) onDead(c.id);
   });
 
-  const trailGeometry = useMemo(() => {
+  const trailLine = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     const positions = new Float32Array(15 * 3);
     geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    return geo;
-  }, []);
+    return new THREE.Line(
+      geo,
+      new THREE.LineBasicMaterial({
+        color: data.color,
+        transparent: true,
+        opacity: 0.65,
+      })
+    );
+  }, [data.color]);
 
   return (
     <group>
       <mesh ref={headRef} position={data.position}>
-        <sphereGeometry args={[2.5, 8, 8]} />
-        <meshBasicMaterial color={0xffffff} blending={THREE.AdditiveBlending} />
+        <sphereGeometry args={[2.2, 8, 8]} />
+        <meshBasicMaterial color={data.color} transparent opacity={0.85} />
       </mesh>
-      <primitive
-        object={
-          new THREE.Line(
-            trailGeometry,
-            new THREE.LineBasicMaterial({
-              color: data.color,
-              transparent: true,
-              opacity: 0.8,
-              blending: THREE.AdditiveBlending,
-            }),
-          )
-        }
-        ref={trailRef}
-      />
+      <primitive object={trailLine} ref={trailRef} />
     </group>
   );
 }
@@ -132,68 +124,84 @@ interface NeuralCoreProps {
 
 function NeuralCore({ starCount, connectionDistance, reducedMotion }: NeuralCoreProps) {
   const groupRef = useRef<THREE.Group>(null);
-  const starsRef = useRef<THREE.Points>(null);
-  const linesRef = useRef<THREE.LineSegments>(null);
+  const primaryStarsRef = useRef<THREE.Points>(null);
+  const accentStarsRef = useRef<THREE.Points>(null);
+  const primaryLinesRef = useRef<THREE.LineSegments>(null);
+  const accentLinesRef = useRef<THREE.LineSegments>(null);
   const [comets, setComets] = useState<CometData[]>([]);
   const cometIdRef = useRef(0);
-  const currentColor = useRef(new THREE.Color(0x00d2ff));
+  const paletteIdxRef = useRef(0);
   const { gl } = useThree();
 
-  const glowTexture = useMemo(() => createGlowTexture(), []);
+  const nodeTexture = useMemo(() => createCrispNodeTexture(), []);
 
-  const { starPositions, linePositions } = useMemo(() => {
-    const positions: number[] = [];
-    const radius = 120;
+  const {
+    primaryStarPositions,
+    accentStarPositions,
+    primaryLinePositions,
+    accentLinePositions,
+    allPositions,
+  } = useMemo(() => {
+    const allPos: number[] = [];
+    const primaryPos: number[] = [];
+    const accentPos: number[] = [];
+    const radius = 128;
 
     for (let i = 0; i < starCount; i++) {
       const phi = Math.acos(-1 + (2 * i) / starCount);
       const theta = Math.sqrt(starCount * Math.PI) * phi;
-      positions.push(
-        radius * Math.cos(theta) * Math.sin(phi),
-        radius * Math.sin(theta) * Math.sin(phi),
-        radius * Math.cos(phi),
-      );
+      const x = radius * Math.cos(theta) * Math.sin(phi);
+      const y = radius * Math.sin(theta) * Math.sin(phi);
+      const z = radius * Math.cos(phi);
+      allPos.push(x, y, z);
+      if (i % 5 === 0) {
+        accentPos.push(x, y, z);
+      } else {
+        primaryPos.push(x, y, z);
+      }
     }
 
-    const linePos: number[] = [];
+    const pLines: number[] = [];
+    const aLines: number[] = [];
     for (let i = 0; i < starCount; i++) {
       for (let j = i + 1; j < starCount; j++) {
-        const dx = positions[i * 3] - positions[j * 3];
-        const dy = positions[i * 3 + 1] - positions[j * 3 + 1];
-        const dz = positions[i * 3 + 2] - positions[j * 3 + 2];
+        const dx = allPos[i * 3] - allPos[j * 3];
+        const dy = allPos[i * 3 + 1] - allPos[j * 3 + 1];
+        const dz = allPos[i * 3 + 2] - allPos[j * 3 + 2];
         const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
 
         if (dist < connectionDistance) {
-          linePos.push(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
-          linePos.push(positions[j * 3], positions[j * 3 + 1], positions[j * 3 + 2]);
+          const target = i % 5 === 0 || j % 5 === 0 ? aLines : pLines;
+          target.push(allPos[i * 3], allPos[i * 3 + 1], allPos[i * 3 + 2]);
+          target.push(allPos[j * 3], allPos[j * 3 + 1], allPos[j * 3 + 2]);
         }
       }
     }
 
     return {
-      starPositions: new Float32Array(positions),
-      linePositions: new Float32Array(linePos),
+      primaryStarPositions: new Float32Array(primaryPos),
+      accentStarPositions: new Float32Array(accentPos),
+      primaryLinePositions: new Float32Array(pLines),
+      accentLinePositions: new Float32Array(aLines),
+      allPositions: allPos,
     };
   }, [connectionDistance, starCount]);
 
   const shedSkin = () => {
-    if (!starsRef.current || !groupRef.current || reducedMotion) return;
+    if (!groupRef.current || reducedMotion) return;
 
-    const positions = starsRef.current.geometry.attributes.position.array;
-    const worldMatrix = starsRef.current.matrixWorld;
-    const count = positions.length / 3;
-    const oldColorHex = currentColor.current.getHex();
+    const worldMatrix = groupRef.current.matrixWorld;
+    const count = allPositions.length / 3;
+    const prevPalette = LIGHT_GLOBE_PALETTES[paletteIdxRef.current];
 
     const newComets: CometData[] = [];
-
-    for (let i = 0; i < count; i += 3) {
-      const x = positions[i * 3];
-      const y = positions[i * 3 + 1];
-      const z = positions[i * 3 + 2];
-
-      const vector = new THREE.Vector3(x, y, z).applyMatrix4(worldMatrix);
-      const direction = vector.clone().normalize().multiplyScalar(Math.random() * 10 + 5);
-
+    for (let i = 0; i < count; i += 4) {
+      const vector = new THREE.Vector3(
+        allPositions[i * 3],
+        allPositions[i * 3 + 1],
+        allPositions[i * 3 + 2]
+      ).applyMatrix4(worldMatrix);
+      const direction = vector.clone().normalize().multiplyScalar(Math.random() * 8 + 4);
       const trailHistory: THREE.Vector3[] = [];
       for (let j = 0; j < 15; j++) trailHistory.push(vector.clone());
 
@@ -202,20 +210,27 @@ function NeuralCore({ starCount, connectionDistance, reducedMotion }: NeuralCore
         position: vector.clone(),
         velocity: direction,
         life: 1,
-        color: oldColorHex,
+        color: i % 8 === 0 ? prevPalette.accent : prevPalette.primary,
         trailHistory,
       });
     }
 
-    setComets((prev) => [...prev, ...newComets]);
+    setComets((prev) => [...prev.slice(-45), ...newComets]);
 
-    const hue = Math.random();
-    currentColor.current.setHSL(hue, 1, 0.6);
-    if (starsRef.current) {
-      (starsRef.current.material as THREE.PointsMaterial).color.set(currentColor.current);
+    paletteIdxRef.current = (paletteIdxRef.current + 1) % LIGHT_GLOBE_PALETTES.length;
+    const nextPalette = LIGHT_GLOBE_PALETTES[paletteIdxRef.current];
+
+    if (primaryStarsRef.current) {
+      (primaryStarsRef.current.material as THREE.PointsMaterial).color.setHex(nextPalette.primary);
     }
-    if (linesRef.current) {
-      (linesRef.current.material as THREE.LineBasicMaterial).color.set(currentColor.current);
+    if (accentStarsRef.current) {
+      (accentStarsRef.current.material as THREE.PointsMaterial).color.setHex(nextPalette.accent);
+    }
+    if (primaryLinesRef.current) {
+      (primaryLinesRef.current.material as THREE.LineBasicMaterial).color.setHex(nextPalette.primary);
+    }
+    if (accentLinesRef.current) {
+      (accentLinesRef.current.material as THREE.LineBasicMaterial).color.setHex(nextPalette.accent);
     }
   };
 
@@ -239,10 +254,10 @@ function NeuralCore({ starCount, connectionDistance, reducedMotion }: NeuralCore
       const scrollY = window.pageYOffset;
       const scrollP = scrollY / (document.body.scrollHeight - window.innerHeight || 1);
 
-      groupRef.current.rotation.y += 0.004;
-      groupRef.current.rotation.x += 0.0015;
+      groupRef.current.rotation.y += 0.0035;
+      groupRef.current.rotation.x += 0.0012;
 
-      const scale = 1 + scrollP * 3.5;
+      const scale = 1 + scrollP * 3.0;
       groupRef.current.scale.set(scale, scale, scale);
     }
   });
@@ -251,38 +266,71 @@ function NeuralCore({ starCount, connectionDistance, reducedMotion }: NeuralCore
     setComets((prev) => prev.filter((c) => c.id !== id));
   };
 
+  const initial = LIGHT_GLOBE_PALETTES[0];
+
   return (
     <>
       <group ref={groupRef}>
-        <points ref={starsRef}>
+        <points ref={primaryStarsRef}>
           <bufferGeometry>
             <bufferAttribute
               attach="attributes-position"
-              count={starPositions.length / 3}
-              array={starPositions}
+              count={primaryStarPositions.length / 3}
+              array={primaryStarPositions}
+              itemSize={3}
+            />
+          </bufferGeometry>
+          <pointsMaterial
+            size={8}
+            map={nodeTexture}
+            transparent
+            opacity={0.55}
+            color={initial.primary}
+            depthWrite={false}
+          />
+        </points>
+
+        <points ref={accentStarsRef}>
+          <bufferGeometry>
+            <bufferAttribute
+              attach="attributes-position"
+              count={accentStarPositions.length / 3}
+              array={accentStarPositions}
               itemSize={3}
             />
           </bufferGeometry>
           <pointsMaterial
             size={10}
-            map={glowTexture}
+            map={nodeTexture}
             transparent
-            color={currentColor.current}
-            blending={THREE.AdditiveBlending}
+            opacity={0.75}
+            color={initial.accent}
             depthWrite={false}
           />
         </points>
 
-        <lineSegments ref={linesRef}>
+        <lineSegments ref={primaryLinesRef}>
           <bufferGeometry>
             <bufferAttribute
               attach="attributes-position"
-              count={linePositions.length / 3}
-              array={linePositions}
+              count={primaryLinePositions.length / 3}
+              array={primaryLinePositions}
               itemSize={3}
             />
           </bufferGeometry>
-          <lineBasicMaterial color={currentColor.current} transparent opacity={0.18} blending={THREE.AdditiveBlending} />
+          <lineBasicMaterial color={initial.primary} transparent opacity={0.18} />
+        </lineSegments>
+
+        <lineSegments ref={accentLinesRef}>
+          <bufferGeometry>
+            <bufferAttribute
+              attach="attributes-position"
+              count={accentLinePositions.length / 3}
+              array={accentLinePositions}
+              itemSize={3}
+            />
+          </bufferGeometry>
+          <lineBasicMaterial color={initial.accent} transparent opacity={0.22} />
         </lineSegments>
       </group>
 
@@ -296,18 +344,13 @@ function NeuralCore({ starCount, connectionDistance, reducedMotion }: NeuralCore
 function FallbackBackground() {
   return (
     <div
-      className="fixed inset-0 z-0"
+      className="fixed inset-0 z-0 pointer-events-none"
       style={{
-        background: "radial-gradient(ellipse at center, #0a1628 0%, #010103 70%)",
+        background:
+          "radial-gradient(ellipse at 50% 30%, #E7EFF6 0%, #D8E2EB 65%, #CEDBE7 100%)",
       }}
     >
-      <div
-        className="absolute inset-0 opacity-30"
-        style={{
-          background:
-            "radial-gradient(circle at 30% 40%, rgba(0, 210, 255, 0.15) 0%, transparent 50%), radial-gradient(circle at 70% 60%, rgba(147, 51, 234, 0.1) 0%, transparent 50%)",
-        }}
-      />
+      <div className="absolute inset-0 grid-pattern opacity-60" />
     </div>
   );
 }
@@ -324,7 +367,7 @@ export function NeuralBackground() {
   }, []);
 
   if (webGLSupported === null) {
-    return <div className="fixed inset-0 z-0" style={{ background: "#010103" }} />;
+    return <FallbackBackground />;
   }
 
   if (!webGLSupported || useLiteMode) {
@@ -332,20 +375,26 @@ export function NeuralBackground() {
   }
 
   return (
-    <div className="fixed inset-0 z-0" style={{ background: "#010103" }}>
+    <div
+      className="fixed inset-0 z-0"
+      style={{
+        background:
+          "radial-gradient(ellipse at 50% 25%, #E7EFF6 0%, #D8E2EB 65%, #CEDBE7 100%)",
+      }}
+    >
+      <div className="absolute inset-0 grid-pattern opacity-45 pointer-events-none" />
       <Canvas
         dpr={[1, 1.5]}
         camera={{ position: [0, 0, 500], fov: 60, near: 1, far: 3000 }}
-        gl={{ antialias: false, alpha: true, powerPreference: "high-performance" }}
+        gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => {
-          gl.setClearColor(0x010103, 1);
+          gl.setClearColor(0xd8e2eb, 0);
         }}
         fallback={<FallbackBackground />}
       >
-        <fog attach="fog" args={[0x010103, 0, 1000]} />
+        <fog attach="fog" args={[0xd8e2eb, 380, 1100]} />
         <NeuralCore starCount={STAR_COUNT} connectionDistance={48} reducedMotion={reducedMotion} />
       </Canvas>
-      <div className="absolute inset-0 pointer-events-none" />
     </div>
   );
-          }
+}

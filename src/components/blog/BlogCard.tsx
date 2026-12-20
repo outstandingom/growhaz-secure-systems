@@ -34,7 +34,7 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
   return (
     <article
       className={cn(
-        "group rounded-2xl bg-card/80 backdrop-blur-sm border border-border overflow-hidden card-hover",
+        "group rounded-2xl bg-white/95 backdrop-blur-sm border border-border overflow-hidden card-hover",
         featured && "md:col-span-2 lg:col-span-2"
       )}
     >

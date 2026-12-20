@@ -53,7 +53,7 @@ export function BlogCategories({
               "flex items-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-medium rounded-xl transition-all duration-200",
               selectedCategory === category.slug
                 ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25"
-                : "bg-card/80 text-muted-foreground hover:bg-secondary hover:text-foreground border border-border"
+                : "bg-white/95 text-muted-foreground hover:bg-secondary hover:text-foreground border border-border"
             )}
           >
             <Icon className={cn(

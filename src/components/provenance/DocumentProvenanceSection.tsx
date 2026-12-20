@@ -29,7 +29,7 @@ const verdictStyle = (v: string) => {
     case "AUTHENTIC":
       return { icon: ShieldCheck, cls: "bg-primary/10 border-primary/40 text-primary" };
     case "SAFE_RE_EXPORT":
-      return { icon: CheckCircle2, cls: "bg-amber-500/10 border-amber-500/40 text-amber-400" };
+      return { icon: CheckCircle2, cls: "bg-amber-500/10 border-amber-500/40 text-amber-700" };
     case "TAMPERING_DETECTED":
     case "SEMANTIC_ANOMALY":
       return { icon: AlertTriangle, cls: "bg-destructive/10 border-destructive/40 text-destructive" };
@@ -38,7 +38,7 @@ const verdictStyle = (v: string) => {
     case "SUPERSEDED":
       return { icon: RefreshCw, cls: "bg-muted border-border text-muted-foreground" };
     default:
-      return { icon: AlertTriangle, cls: "bg-card/50 border-border text-muted-foreground" };
+      return { icon: AlertTriangle, cls: "bg-white/95 border-border text-muted-foreground" };
   }
 };
 
@@ -109,7 +109,7 @@ export function DocumentProvenanceSection({
 
   if (!record) {
     return (
-      <div className="p-4 rounded-xl bg-card/50 border border-border text-sm text-muted-foreground flex items-start gap-2">
+      <div className="p-4 rounded-xl bg-white/95 border border-border text-sm text-muted-foreground flex items-start gap-2">
         <AlertTriangle className="w-4 h-4 mt-0.5" />
         Blockchain registration not yet completed for this document.
       </div>

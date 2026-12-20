@@ -36,7 +36,7 @@ function stateBadge(state: string) {
     return <Badge className="bg-destructive/20 text-destructive border-destructive/30">REVOKED</Badge>;
   if (state === "SUPERSEDED")
     return <Badge variant="secondary">SUPERSEDED</Badge>;
-  return <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">ACTIVE</Badge>;
+  return <Badge className="bg-emerald-500/20 text-emerald-700 border-emerald-500/30">ACTIVE</Badge>;
 }
 
 export function ProvenanceTimeline({
@@ -108,7 +108,7 @@ export function ProvenanceTimeline({
 
   if (!versions.length) {
     return (
-      <div className="p-4 rounded-xl bg-card/50 border border-border text-sm text-muted-foreground">
+      <div className="p-4 rounded-xl bg-white/95 border border-border text-sm text-muted-foreground">
         No provenance history yet for this document.
       </div>
     );
@@ -129,7 +129,7 @@ export function ProvenanceTimeline({
       <div className="space-y-1">
         {versions.map((v, i) => (
           <div key={v.version}>
-            <div className="p-4 rounded-xl bg-card/50 border border-border space-y-2">
+            <div className="p-4 rounded-xl bg-white/95 border border-border space-y-2">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-semibold text-sm">
                   V{v.version} — {v.event_type}
@@ -183,7 +183,7 @@ export function ProvenanceTimeline({
 
               {(attestations[v.version] || []).map((a) => (
                 <div key={a.id} className="text-xs flex items-center gap-2 flex-wrap">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                  <CheckCircle2 className="w-3 h-3 text-emerald-700" />
                   <span className="font-medium">{a.role}</span>
                   <code className="text-muted-foreground">{short(a.actor_wallet, 6)}</code>
                   {a.statement && <span className="text-muted-foreground">— {a.statement}</span>}

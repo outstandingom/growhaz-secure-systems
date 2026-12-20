@@ -9,15 +9,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md hover:shadow-lg",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline: "border border-border bg-transparent hover:bg-secondary hover:text-secondary-foreground",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-secondary hover:text-secondary-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
-        hero: "bg-gradient-to-r from-primary to-accent text-primary-foreground font-semibold shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98]",
-        heroOutline: "border-2 border-primary text-primary hover:bg-primary/10 font-semibold",
-        glow: "bg-primary text-primary-foreground shadow-[0_0_20px_hsl(var(--primary)/0.4)] hover:shadow-[0_0_30px_hsl(var(--primary)/0.6)]",
+        default: "btn-chamfer rounded-none bg-[#134371] text-white hover:bg-[#0E3357] font-semibold shadow-sm hover:shadow-md",
+        destructive: "btn-chamfer rounded-none bg-destructive text-destructive-foreground hover:bg-destructive/90",
+        outline: "btn-chamfer-outline rounded-none font-semibold",
+        secondary: "btn-chamfer rounded-none bg-[#F4F7FA] text-[#134371] border border-[#134371]/20 hover:bg-[#134371]/10 font-semibold",
+        ghost: "text-[#134371] hover:bg-[#134371]/10 hover:text-[#134371]",
+        link: "text-[#134371] underline-offset-4 hover:text-[#DB0D75] hover:underline",
+        hero: "btn-chamfer rounded-none bg-[#DB0D75] hover:bg-[#B80A62] text-white font-bold tracking-wide shadow-md hover:shadow-lg hover:scale-[1.01] active:scale-[0.99]",
+        heroOutline: "btn-chamfer-outline rounded-none font-bold tracking-wide",
+        glow: "btn-chamfer rounded-none bg-[#DB0D75] hover:bg-[#B80A62] text-white font-bold tracking-wide shadow-[0_6px_18px_rgba(219,13,117,0.28)] hover:shadow-[0_8px_22px_rgba(184,10,98,0.36)]",
       },
       size: {
         default: "h-10 px-4 py-2",

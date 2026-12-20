@@ -41,7 +41,18 @@ export default {
         },
         accent: {
           DEFAULT: "hsl(var(--accent))",
+          hover: "hsl(var(--accent-hover))",
           foreground: "hsl(var(--accent-foreground))",
+        },
+        brand: {
+          ice: "#D8E2EB",
+          surface: "#FFFFFF",
+          "soft-ice": "#F4F7FA",
+          deep: "#134371",
+          slate: "#2B4563",
+          muted: "#546E8A",
+          pink: "#DB0D75",
+          "pink-hover": "#B80A62",
         },
         popover: {
           DEFAULT: "hsl(var(--popover))",

@@ -53,13 +53,17 @@ export function FaqSection() {
           Everything about GrowHaz security scanning, document verification and tooling.
         </p>
 
-        <Accordion type="single" collapsible className="w-full">
+        <Accordion type="single" collapsible className="w-full space-y-3">
           {homeFaq.map((item, i) => (
-            <AccordionItem key={item.question} value={`faq-${i}`}>
-              <AccordionTrigger className="text-left text-sm sm:text-base">
+            <AccordionItem
+              key={item.question}
+              value={`faq-${i}`}
+              className="rounded-xl bg-white border border-[#134371]/15 px-5 shadow-sm"
+            >
+              <AccordionTrigger className="text-left text-sm sm:text-base font-semibold text-[#134371] hover:no-underline hover:text-[#DB0D75]">
                 {item.question}
               </AccordionTrigger>
-              <AccordionContent className="text-sm text-muted-foreground leading-relaxed">
+              <AccordionContent className="text-sm text-[#2B4563] leading-relaxed">
                 {item.answer}
               </AccordionContent>
             </AccordionItem>

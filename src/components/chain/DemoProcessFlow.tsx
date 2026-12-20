@@ -40,10 +40,10 @@ type Step = {
 
 const STATUS_COLOR: Record<string, string> = {
   pending: "bg-muted text-muted-foreground",
-  in_progress: "bg-blue-500/15 text-blue-400 border-blue-500/30",
-  completed: "bg-amber-500/15 text-amber-400 border-amber-500/30",
-  verified: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-  rejected: "bg-red-500/15 text-red-400 border-red-500/30",
+  in_progress: "bg-blue-500/15 text-[#134371] border-blue-500/30",
+  completed: "bg-amber-500/15 text-amber-700 border-amber-500/30",
+  verified: "bg-emerald-500/15 text-emerald-700 border-emerald-500/30",
+  rejected: "bg-red-500/15 text-red-700 border-red-500/30",
 };
 
 export function DemoProcessFlow() {
@@ -182,7 +182,7 @@ export function DemoProcessFlow() {
               {isOpen && (
                 <CardContent className="space-y-2">
                   {list.map((s) => (
-                    <div key={s.id} className="rounded-lg border border-border p-3 bg-card/40 space-y-1">
+                    <div key={s.id} className="rounded-lg border border-border p-3 bg-white/95 space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-mono text-muted-foreground">#{s.step_index + 1}</span>
                         <span className="font-medium text-sm flex-1">{s.title}</span>

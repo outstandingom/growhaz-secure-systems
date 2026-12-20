@@ -200,7 +200,7 @@ export default function ResetPassword() {
         <p className="text-muted-foreground">Enter your email to receive a verification code.</p>
       </div>
 
-      <div className="p-8 rounded-2xl backdrop-blur-xl border bg-card/80 border-border space-y-6">
+      <div className="p-8 rounded-2xl backdrop-blur-xl border bg-white/95 border-border space-y-6">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -256,7 +256,7 @@ export default function ResetPassword() {
         </p>
       </div>
 
-      <div className="p-8 rounded-2xl backdrop-blur-xl border bg-card/80 border-border space-y-6">
+      <div className="p-8 rounded-2xl backdrop-blur-xl border bg-white/95 border-border space-y-6">
         <div className="space-y-2">
           <Label htmlFor="otp-code">Verification Code</Label>
           <Input
@@ -317,7 +317,7 @@ export default function ResetPassword() {
         <p className="text-muted-foreground">Your email has been verified. Choose a new password.</p>
       </div>
 
-      <div className="p-8 rounded-2xl backdrop-blur-xl border bg-card/80 border-border space-y-6">
+      <div className="p-8 rounded-2xl backdrop-blur-xl border bg-white/95 border-border space-y-6">
         <form
           onSubmit={(e) => {
             e.preventDefault();

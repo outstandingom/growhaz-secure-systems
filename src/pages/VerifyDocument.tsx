@@ -138,7 +138,7 @@ export default function VerifyDocument() {
                   </div>
                 )}
 
-                <div className="p-4 rounded-xl bg-card/50 border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="p-4 rounded-xl bg-white/95 border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1.5">
                     <div className="text-base font-semibold">{doc.document_name}</div>
                     <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-3">
@@ -161,7 +161,7 @@ export default function VerifyDocument() {
                   <div className="p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-1">
                       <div className="text-sm font-semibold flex items-center gap-2">
-                        <Building2 className="w-4 h-4 text-emerald-400" />
+                        <Building2 className="w-4 h-4 text-emerald-700" />
                         Issued &amp; Verified by {org.org_name}
                         <Badge variant="secondary" className="capitalize text-[10px]">{org.org_type}</Badge>
                       </div>
@@ -175,7 +175,7 @@ export default function VerifyDocument() {
                         href={org.onchain_explorer_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs text-emerald-400 font-medium inline-flex items-center gap-1 hover:underline shrink-0"
+                        className="text-xs text-emerald-700 font-medium inline-flex items-center gap-1 hover:underline shrink-0"
                       >
                         Verify Org On-Chain <ExternalLink className="w-3 h-3" />
                       </a>
@@ -184,7 +184,7 @@ export default function VerifyDocument() {
                 )}
 
                 {steps.length > 0 && (
-                  <div className="p-4 rounded-xl bg-card/50 border border-border space-y-3">
+                  <div className="p-4 rounded-xl bg-white/95 border border-border space-y-3">
                     <div className="text-sm font-semibold flex items-center gap-2">
                       <ShieldCheck className="w-4 h-4 text-primary" /> Process &amp; Verification Steps
                     </div>
@@ -193,7 +193,7 @@ export default function VerifyDocument() {
                         <div key={s.id} className="p-3 rounded-lg bg-background/60 border border-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                           <div className="space-y-0.5">
                             <div className="font-semibold flex items-center gap-2">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                               <span>{s.step_order}. {s.step_name}</span>
                               <Badge variant="outline" className="capitalize text-[10px]">{s.status}</Badge>
                             </div>
@@ -211,13 +211,13 @@ export default function VerifyDocument() {
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1 p-4 rounded-xl bg-card/50 border border-border">
+                  <div className="flex flex-col gap-1 p-4 rounded-xl bg-white/95 border border-border">
                     <span className="text-xs font-medium text-primary flex items-center gap-1">
                       <Hash className="w-3 h-3" /> File Hash
                     </span>
                     <code className="text-xs break-all">{doc.file_hash}</code>
                   </div>
-                  <div className="flex flex-col gap-1 p-4 rounded-xl bg-card/50 border border-border">
+                  <div className="flex flex-col gap-1 p-4 rounded-xl bg-white/95 border border-border">
                     <span className="text-xs font-medium text-primary flex items-center gap-1">
                       <Hash className="w-3 h-3" /> Content Hash
                     </span>
@@ -226,7 +226,7 @@ export default function VerifyDocument() {
                 </div>
 
                 {/* ArDrive On-Chain Storage OR Partner Hash Cross-Check */}
-                <div className="p-4 rounded-xl bg-card/50 border border-border space-y-2 text-xs">
+                <div className="p-4 rounded-xl bg-white/95 border border-border space-y-2 text-xs">
                   <div className="font-semibold flex items-center gap-2 text-sm">
                     <Database className="w-4 h-4 text-primary" />
                     {doc.ipfs_url && String(doc.ipfs_url).includes("arweave")
@@ -261,7 +261,7 @@ export default function VerifyDocument() {
                         <div
                           className={`p-2.5 rounded-lg border ${
                             crossCheckState.status === "match"
-                              ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-400"
+                              ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-700"
                               : "bg-destructive/10 border-destructive/40 text-destructive"
                           }`}
                         >
@@ -331,7 +331,7 @@ export default function VerifyDocument() {
                             href={`${doc.chain_explorer_url.split("/tx/")[0]}/address/${doc.chain_contract_address}#readContract`}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-xs text-emerald-400 inline-flex items-center gap-1 hover:underline"
+                            className="text-xs text-emerald-700 inline-flex items-center gap-1 hover:underline"
                           >
                             Query Smart Contract Directly (Read Contract)
                             <ExternalLink className="w-3 h-3" />
@@ -417,7 +417,7 @@ export default function VerifyDocument() {
 
 
                 {doc.extracted_data && Object.keys(doc.extracted_data).length > 0 && (
-                  <div className="p-4 rounded-xl bg-card/50 border border-border">
+                  <div className="p-4 rounded-xl bg-white/95 border border-border">
                     <div className="text-sm font-semibold mb-3 flex items-center gap-2">
                       <FileText className="w-4 h-4 text-primary" /> Extracted Data
                     </div>
@@ -433,7 +433,7 @@ export default function VerifyDocument() {
                 )}
 
                 {doc.knowledge_graph?.edges?.length > 0 && (
-                  <div className="p-4 rounded-xl bg-card/50 border border-border">
+                  <div className="p-4 rounded-xl bg-white/95 border border-border">
                     <div className="text-sm font-semibold mb-3 flex items-center gap-2">
                       <Network className="w-4 h-4 text-primary" /> Knowledge Graph
                     </div>

@@ -230,7 +230,7 @@ export default function Pricing() {
       </section>
 
       {/* Website Packages */}
-      <section className="section-container bg-card/50">
+      <section className="section-container bg-white/95">
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 mb-4">
             <Code2 className="w-4 h-4 text-primary" />
@@ -433,7 +433,7 @@ export default function Pricing() {
       </section>
 
       {/* Other Services */}
-      <section className="section-container bg-card/50">
+      <section className="section-container bg-white/95">
         <div className="max-w-2xl mx-auto">
           <h2 className="text-2xl md:text-3xl font-bold text-center mb-8">
             Other <span className="gradient-text">Services</span>

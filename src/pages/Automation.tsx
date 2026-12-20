@@ -152,7 +152,7 @@ export default function Automation() {
             <Input
               type="text"
               placeholder="Search tools, workflows, AI agents..."
-              className="pl-10 h-11 sm:h-12 rounded-xl bg-card/50 border-border/60 focus:border-primary w-full"
+              className="pl-10 h-11 sm:h-12 rounded-xl bg-white/95 border-border/60 focus:border-primary w-full"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -175,7 +175,7 @@ export default function Automation() {
               return (
                 <div
                   key={tool.id}
-                  className="group relative p-4 sm:p-6 rounded-2xl bg-card/50 border border-border hover:border-primary/40 transition-all hover:shadow-lg hover:shadow-primary/5 flex flex-col"
+                  className="group relative p-4 sm:p-6 rounded-2xl bg-white/95 border border-border hover:border-primary/40 transition-all hover:shadow-lg hover:shadow-primary/5 flex flex-col"
                 >
                   {tool.status && (
                     <span className="absolute top-2 right-2 sm:top-3 sm:right-3 text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded-full bg-primary/10 text-primary">
@@ -225,7 +225,7 @@ export default function Automation() {
       <section className="section-container px-4 sm:px-6 pt-0">
         <div className="max-w-5xl mx-auto rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/30 via-card to-indigo-950/20 p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-400">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700">
               <MessageSquare className="w-4 h-4" />
               Flagship Automation Service
             </span>
@@ -254,7 +254,7 @@ export default function Automation() {
       </section>
 
       {/* CTA Section – mobile padding & full-width button */}
-      <section className="section-container px-4 sm:px-6 bg-card/50">
+      <section className="section-container px-4 sm:px-6 bg-white/95">
         <div className="max-w-3xl mx-auto text-center py-4 sm:py-0">
           <h2 className="text-xl sm:text-2xl md:text-3xl font-bold mb-3 sm:mb-4">
             Have a Tool to <span className="gradient-text">Sell</span>?

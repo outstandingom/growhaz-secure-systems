@@ -71,7 +71,7 @@ export function TitleMarquee() {
   const displayEvents = events.length < 5 ? [...events, ...events, ...events, ...events] : [...events, ...events];
 
   return (
-    <div className="w-full mt-6 bg-card/40 border-y border-border/40 py-3 overflow-hidden relative">
+    <div className="w-full mt-6 bg-white/95 border-y border-border/40 py-3 overflow-hidden relative">
       <div className="absolute left-0 top-0 bottom-0 w-12 bg-gradient-to-r from-background to-transparent z-10" />
       <div className="absolute right-0 top-0 bottom-0 w-12 bg-gradient-to-l from-background to-transparent z-10" />
       

@@ -151,7 +151,7 @@ export default function EnterpriseBlockchain() {
       </section>
 
       {/* Pricing */}
-      <section className="section-container bg-card/50">
+      <section className="section-container bg-white/95">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-10">
             <h2 className="text-2xl md:text-3xl font-bold mb-2">
@@ -208,7 +208,7 @@ export default function EnterpriseBlockchain() {
             <Code2 className="w-5 h-5 text-primary" />
             <h2 className="text-xl font-bold">Quick Partner API Example</h2>
           </div>
-          <pre className="text-xs overflow-x-auto p-4 rounded-xl bg-black/70 text-emerald-300 border border-border">
+          <pre className="text-xs overflow-x-auto p-4 rounded-xl bg-[#F4F7FA] text-emerald-700 border border-border">
 {`POST /api/v1/certificates/issue
 Headers: X-API-Key: gh_org_YOUR_API_KEY
 Body:

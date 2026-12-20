@@ -78,9 +78,9 @@ export function ReportViewer({ report, onClose, showDownload = true }: ReportVie
   // Helper to get risk color
   const getRiskColor = (level: string) => {
     switch (level?.toLowerCase()) {
-      case "low": return "text-emerald-400";
-      case "medium": return "text-amber-400";
-      case "high": return "text-red-400";
+      case "low": return "text-emerald-700";
+      case "medium": return "text-amber-700";
+      case "high": return "text-red-700";
       case "critical": return "text-red-500";
       default: return "text-muted-foreground";
     }
@@ -525,7 +525,7 @@ export function ReportViewer({ report, onClose, showDownload = true }: ReportVie
                         </Badge>
                       )}
                       {info.status === "SECURE" && (
-                        <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 gap-1">
+                        <Badge className="bg-emerald-500/20 text-emerald-700 border-emerald-500/30 gap-1">
                           <CheckCircle2 className="w-3 h-3" /> Secure
                         </Badge>
                       )}
@@ -566,7 +566,7 @@ export function ReportViewer({ report, onClose, showDownload = true }: ReportVie
                     onClick={() => setExpandedVuln(isExpanded ? null : `${idx}`)}
                   >
                     <div className="flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4 text-red-400" />
+                      <AlertTriangle className="w-4 h-4 text-red-700" />
                       <span className="font-medium">{vuln.vulnerability || "Unknown"}</span>
                       {vuln.severity && (
                         <Badge
@@ -611,7 +611,7 @@ export function ReportViewer({ report, onClose, showDownload = true }: ReportVie
         </div>
       ) : (
         <div className="flex items-center justify-center py-8 text-muted-foreground">
-          <CheckCircle2 className="w-8 h-8 mr-2 text-emerald-400" />
+          <CheckCircle2 className="w-8 h-8 mr-2 text-emerald-700" />
           <span>No vulnerabilities found</span>
         </div>
       )}

@@ -11,11 +11,11 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2 } from "lucide-react";
 
 const COLOR: Record<string, string> = {
-  approved: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
-  rejected: "bg-red-500/20 text-red-400 border-red-500/30",
-  pending: "bg-amber-500/20 text-amber-400 border-amber-500/30",
-  "in-review": "bg-blue-500/20 text-blue-400 border-blue-500/30",
-  "in-progress": "bg-blue-500/20 text-blue-400 border-blue-500/30",
+  approved: "bg-emerald-500/20 text-emerald-700 border-emerald-500/30",
+  rejected: "bg-red-500/20 text-red-700 border-red-500/30",
+  pending: "bg-amber-500/20 text-amber-700 border-amber-500/30",
+  "in-review": "bg-blue-500/20 text-[#134371] border-blue-500/30",
+  "in-progress": "bg-blue-500/20 text-[#134371] border-blue-500/30",
 };
 
 export function DocumentStatusBadge({ docId }: { docId: string }) {

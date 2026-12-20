@@ -527,7 +527,7 @@ export default function AdminDashboard() {
 
                       <div className="md:hidden space-y-3">
                         {withdrawalRequests.map((request) => (
-                          <div key={request.id} className="p-3.5 rounded-xl border border-border bg-card/50 space-y-2.5">
+                          <div key={request.id} className="p-3.5 rounded-xl border border-border bg-white/95 space-y-2.5">
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
                                 <p className="font-semibold text-sm truncate">{request.userName}</p>
@@ -741,7 +741,7 @@ export default function AdminDashboard() {
                     {filteredUsers.map((user) => (
                       <div
                         key={user.id}
-                        className={`p-3.5 rounded-xl border space-y-2.5 ${selectedUserIds.includes(user.id) ? "border-primary bg-primary/5" : "border-border bg-card/50"}`}
+                        className={`p-3.5 rounded-xl border space-y-2.5 ${selectedUserIds.includes(user.id) ? "border-primary bg-primary/5" : "border-border bg-white/95"}`}
                       >
                         <div className="flex items-start gap-2.5">
                           <Checkbox
@@ -902,7 +902,7 @@ export default function AdminDashboard() {
 
                       <div className="md:hidden space-y-3">
                         {mentorProfiles.map((profile: any) => (
-                          <div key={profile.id} className="p-3.5 rounded-xl border border-border bg-card/50 space-y-2.5">
+                          <div key={profile.id} className="p-3.5 rounded-xl border border-border bg-white/95 space-y-2.5">
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
                                 <p className="font-semibold text-sm">{profile.full_name}</p>
@@ -1004,7 +1004,7 @@ export default function AdminDashboard() {
                     {transactions.map((tx) => {
                       const isCredit = ['purchase', 'earn', 'refund'].includes(tx.type);
                       return (
-                        <div key={tx.id} className="p-3.5 rounded-xl border border-border bg-card/50 space-y-1.5">
+                        <div key={tx.id} className="p-3.5 rounded-xl border border-border bg-white/95 space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                               <Badge variant={isCredit ? 'default' : 'secondary'}>{tx.type}</Badge>
@@ -1040,7 +1040,7 @@ export default function AdminDashboard() {
                   ) : (
                     <div className="space-y-3 sm:space-y-4">
                       {securityReports.map((report: any) => (
-                        <div key={report.id} className="p-3 sm:p-4 rounded-xl border border-border bg-card/50 space-y-3">
+                        <div key={report.id} className="p-3 sm:p-4 rounded-xl border border-border bg-white/95 space-y-3">
                           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                             <div className="min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
@@ -1194,7 +1194,7 @@ export default function AdminDashboard() {
                       </div>
                     ) : (
                       partners.map((partner) => (
-                        <div key={partner.user_id} className="p-3.5 rounded-xl border border-border bg-card/50 space-y-2.5">
+                        <div key={partner.user_id} className="p-3.5 rounded-xl border border-border bg-white/95 space-y-2.5">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <p className="font-semibold text-sm">

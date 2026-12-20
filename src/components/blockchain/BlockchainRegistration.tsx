@@ -181,7 +181,7 @@ export function BlockchainRegistration({
   // Not connected
   if (!walletAddress) {
     return (
-      <div className="mb-6 p-4 rounded-xl border border-primary/20 bg-card/50">
+      <div className="mb-6 p-4 rounded-xl border border-primary/20 bg-white/95">
         <h4 className="text-sm font-semibold flex items-center gap-2 mb-3">
           <Wallet className="w-4 h-4 text-primary" />
           Blockchain Registration
@@ -199,7 +199,7 @@ export function BlockchainRegistration({
   // Loading
   if (loadingOnChain) {
     return (
-      <div className="mb-6 p-4 rounded-xl border border-primary/20 bg-card/50 flex items-center justify-center gap-3">
+      <div className="mb-6 p-4 rounded-xl border border-primary/20 bg-white/95 flex items-center justify-center gap-3">
         <Loader2 className="w-4 h-4 animate-spin text-primary" />
         <span className="text-sm text-muted-foreground">Fetching blockchain profile...</span>
       </div>
@@ -212,7 +212,7 @@ export function BlockchainRegistration({
       <div className="mb-6 p-4 rounded-xl border border-amber-500/30 bg-amber-500/5">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-9 h-9 rounded-xl bg-amber-500/20 flex items-center justify-center">
-            <AlertTriangle className="w-4 h-4 text-amber-400" />
+            <AlertTriangle className="w-4 h-4 text-amber-700" />
           </div>
           <div>
             <h3 className="text-sm font-bold">Complete Blockchain Registration</h3>
@@ -245,7 +245,7 @@ export function BlockchainRegistration({
       <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full blur-3xl" />
       <div className="relative z-10">
         <div className="flex items-center justify-between mb-5">
-          <h2 className="text-xl font-semibold flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-emerald-400" /> Your Blockchain Profile</h2>
+          <h2 className="text-xl font-semibold flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-emerald-700" /> Your Blockchain Profile</h2>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" onClick={refreshOnChainProfile} className="h-7 px-2"><RefreshCw className="w-3 h-3" /></Button>
             <Button variant="ghost" size="sm" onClick={disconnect} className="h-7 px-2 text-destructive"><X className="w-3 h-3" /></Button>
@@ -255,14 +255,14 @@ export function BlockchainRegistration({
         </div>
 
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5 mb-4">
-          <div className="p-3 rounded-xl bg-card/60 border border-border"><span className="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold flex items-center gap-1 mb-1"><User className="w-3 h-3" /> Name</span><p className="font-medium text-sm">{ipfsData?.name || bcName || userProfile?.full_name}</p></div>
-          <div className="p-3 rounded-xl bg-card/60 border border-border"><span className="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold flex items-center gap-1 mb-1"><Shield className="w-3 h-3" /> Profession</span><p className="font-medium text-sm">{ipfsData?.profession || bcProfession || 'Not set'}</p></div>
-          <div className="p-3 rounded-xl bg-card/60 border border-border"><span className="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold flex items-center gap-1 mb-1">Age</span><p className="font-medium text-sm">{ipfsData?.age || bcAge || 'N/A'}</p></div>
-          <div className="p-3 rounded-xl bg-card/60 border border-border"><span className="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold flex items-center gap-1 mb-1"><Clock className="w-3 h-3" /> Registered</span><p className="font-medium text-sm">{new Date(onChainUser.updatedAt * 1000).toLocaleDateString()}</p></div>
-          <div className="p-3 rounded-xl bg-card/60 border border-border"><span className="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold flex items-center gap-1 mb-1"><Wallet className="w-3 h-3" /> Wallet</span><div className="flex items-center gap-1"><code className="font-mono text-xs truncate">{walletAddress.slice(0, 10)}...{walletAddress.slice(-6)}</code><button onClick={() => copyToClipboard(walletAddress)} className="text-muted-foreground hover:text-primary shrink-0"><Copy className="w-3 h-3" /></button></div></div>
+          <div className="p-3 rounded-xl bg-white/95 border border-border"><span className="text-[10px] uppercase tracking-wider text-emerald-700 font-semibold flex items-center gap-1 mb-1"><User className="w-3 h-3" /> Name</span><p className="font-medium text-sm">{ipfsData?.name || bcName || userProfile?.full_name}</p></div>
+          <div className="p-3 rounded-xl bg-white/95 border border-border"><span className="text-[10px] uppercase tracking-wider text-emerald-700 font-semibold flex items-center gap-1 mb-1"><Shield className="w-3 h-3" /> Profession</span><p className="font-medium text-sm">{ipfsData?.profession || bcProfession || 'Not set'}</p></div>
+          <div className="p-3 rounded-xl bg-white/95 border border-border"><span className="text-[10px] uppercase tracking-wider text-emerald-700 font-semibold flex items-center gap-1 mb-1">Age</span><p className="font-medium text-sm">{ipfsData?.age || bcAge || 'N/A'}</p></div>
+          <div className="p-3 rounded-xl bg-white/95 border border-border"><span className="text-[10px] uppercase tracking-wider text-emerald-700 font-semibold flex items-center gap-1 mb-1"><Clock className="w-3 h-3" /> Registered</span><p className="font-medium text-sm">{new Date(onChainUser.updatedAt * 1000).toLocaleDateString()}</p></div>
+          <div className="p-3 rounded-xl bg-white/95 border border-border"><span className="text-[10px] uppercase tracking-wider text-emerald-700 font-semibold flex items-center gap-1 mb-1"><Wallet className="w-3 h-3" /> Wallet</span><div className="flex items-center gap-1"><code className="font-mono text-xs truncate">{walletAddress.slice(0, 10)}...{walletAddress.slice(-6)}</code><button onClick={() => copyToClipboard(walletAddress)} className="text-muted-foreground hover:text-primary shrink-0"><Copy className="w-3 h-3" /></button></div></div>
         </div>
 
-        <div className="p-3 rounded-xl bg-card/60 border border-border mb-4">
+        <div className="p-3 rounded-xl bg-white/95 border border-border mb-4">
           <span className="text-[10px] uppercase tracking-wider text-primary font-semibold flex items-center gap-1 mb-1"><Link2 className="w-3 h-3" /> IPFS CID</span>
           <div className="flex items-center gap-2"><code className="font-mono text-xs break-all flex-1">{onChainUser.ipfsCid}</code><button onClick={() => copyToClipboard(onChainUser.ipfsCid)} className="text-muted-foreground hover:text-primary shrink-0"><Copy className="w-3 h-3" /></button></div>
         </div>

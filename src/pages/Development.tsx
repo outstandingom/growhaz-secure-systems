@@ -65,7 +65,7 @@ export default function Development() {
           {services.map((service, index) => (
             <div
               key={service.title}
-              className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card/50 border border-border animate-fade-in"
+              className="flex flex-col items-center gap-2 p-4 rounded-xl bg-white/95 border border-border animate-fade-in"
               style={{ animationDelay: `${index * 0.1}s` }}
             >
               <service.icon className="w-6 h-6 text-primary" />
@@ -76,7 +76,7 @@ export default function Development() {
       </section>
 
       {/* Key Focus */}
-      <section className="section-container bg-card/50">
+      <section className="section-container bg-white/95">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           <div>
             <h2 className="text-2xl md:text-3xl font-bold mb-6">
@@ -88,7 +88,7 @@ export default function Development() {
             </p>
             <div className="grid grid-cols-2 gap-4">
               {keyFocus.map((item) => (
-                <div key={item.text} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-card/50 border border-border">
+                <div key={item.text} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-white/95 border border-border">
                   <item.icon className="w-6 h-6 text-primary" />
                   <span className="text-sm font-medium text-center">{item.text}</span>
                 </div>
@@ -103,7 +103,7 @@ export default function Development() {
                 { label: "Input Validation", sub: "All endpoints secured" },
                 { label: "Performance Score", sub: "98/100" },
               ].map((item) => (
-                <div key={item.label} className="flex items-center gap-4 p-4 rounded-xl bg-card/50 border border-border">
+                <div key={item.label} className="flex items-center gap-4 p-4 rounded-xl bg-white/95 border border-border">
                   <CheckCircle2 className="w-6 h-6 text-primary flex-shrink-0" />
                   <div>
                     <div className="font-medium">{item.label}</div>

@@ -482,7 +482,7 @@ export default function SecurityTools() {
 
                 {/* AlphaG5 JS Option */}
                 {selectedTier.id === "alpha-g5" && !selectedTier.comingSoon && (
-                  <Label className="flex items-center gap-2 p-3 rounded-lg bg-secondary/50 border border-border cursor-pointer">
+                  <Label className="flex items-center gap-2 p-3 rounded-lg bg-[#F4F7FA] border border-border cursor-pointer">
                     <input
                       type="checkbox"
                       checked={enableJs}
@@ -545,7 +545,7 @@ export default function SecurityTools() {
                 Our security team will review it and send you a detailed report. 
                 You can check the status anytime in your <Link to="/profile" className="text-primary underline">Profile → Security Reports</Link>.
               </p>
-              <div className="p-4 rounded-lg bg-secondary/50 border border-border">
+              <div className="p-4 rounded-lg bg-[#F4F7FA] border border-border">
                 <div className="flex items-center gap-2 justify-center text-sm text-muted-foreground">
                   <Info className="w-4 h-4 text-primary" />
                   <span>You will be notified once the report is ready.</span>

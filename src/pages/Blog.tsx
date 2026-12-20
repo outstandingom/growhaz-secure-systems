@@ -144,7 +144,7 @@ export default function Blog() {
                 placeholder="Search articles..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 bg-card/80 backdrop-blur-sm border-border w-full"
+                className="pl-10 bg-white/95 backdrop-blur-sm border-border w-full"
               />
             </div>
           </div>
@@ -155,7 +155,7 @@ export default function Blog() {
               <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
             </div>
           ) : filteredPosts.length === 0 ? (
-            <div className="text-center py-16 sm:py-20 px-4 rounded-2xl bg-card/80 backdrop-blur-sm border border-border">
+            <div className="text-center py-16 sm:py-20 px-4 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
               <BookOpen className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
               <h3 className="text-lg font-semibold mb-2">No articles found</h3>
               <p className="text-muted-foreground">

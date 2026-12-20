@@ -13,7 +13,7 @@ export function WalletGate({ children }: { children: React.ReactNode }) {
 
   if (!walletAddress) {
     return (
-      <div className="flex flex-col items-center gap-3 p-6 rounded-xl bg-card/50 border border-border">
+      <div className="flex flex-col items-center gap-3 p-6 rounded-xl bg-white/95 border border-border">
         <Wallet className="w-8 h-8 text-primary" />
         <p className="text-sm text-muted-foreground text-center">
           Connect MetaMask to use on-chain registries.
@@ -28,7 +28,7 @@ export function WalletGate({ children }: { children: React.ReactNode }) {
   if (chainId && chainId.toLowerCase() !== SEPOLIA_CHAIN_HEX.toLowerCase()) {
     return (
       <div className="flex flex-col items-center gap-3 p-6 rounded-xl bg-amber-500/10 border border-amber-500/30">
-        <AlertTriangle className="w-8 h-8 text-amber-400" />
+        <AlertTriangle className="w-8 h-8 text-amber-700" />
         <p className="text-sm">Switch your wallet to <strong>{SEPOLIA_NAME}</strong>.</p>
         <Button size="sm" onClick={() => ensureSepolia()}>Switch to {SEPOLIA_NAME}</Button>
       </div>
