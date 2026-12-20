@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
+import { GlobeToNeuralMorph } from "./GlobeToNeuralMorph";
 
 declare global {
   interface Window {
@@ -86,7 +87,7 @@ function getSceneStyle(scene: BgScene): { opacity: number; transform: string } {
     case "blockchain":
       return { opacity: 0.48, transform: "translateY(-50%) translateX(16px) scale(0.96)" };
     case "automation":
-      return { opacity: 0.44, transform: "translateY(-50%) translateX(20px) scale(0.95)" };
+      return { opacity: 0, transform: "translateY(-50%) scale(0.84)" };
     default:
       return { opacity: 0.36, transform: "translateY(-50%) translateX(32px) scale(0.92)" };
   }
@@ -311,12 +312,15 @@ export function NeuralBackground() {
     >
       <div className="absolute inset-0 grid-pattern opacity-45" />
 
-      {/* Persistent amCharts 5 3D World Globe (stays alive across route switches) */}
+      {/* Persistent amCharts 5 3D World Globe (deconstructs into particles on /automation) */}
       <div
         ref={globeRef}
         className="absolute top-1/2 -right-24 sm:-right-20 lg:-right-10 w-[520px] h-[520px] sm:w-[680px] sm:h-[680px] lg:w-[820px] lg:h-[820px] transition-all duration-500 ease-out"
         style={globeStyle}
       />
+
+      {/* Globe -> Particle Destruct -> ML Neural Network Assembly on /automation */}
+      <GlobeToNeuralMorph active={scene === "automation"} />
     </div>
   );
 }
