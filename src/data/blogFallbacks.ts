@@ -1,3 +1,4 @@
+import { BHOPAL_SERVICES_ARTICLE } from "./bhopalServicesArticle";
 import { BETUL_AUTOMATION_ARTICLE } from "./aiAutomationBetul";
 
 export interface FallbackBlogPost {
@@ -15,6 +16,19 @@ export interface FallbackBlogPost {
 }
 
 export const FALLBACK_BLOG_POSTS: FallbackBlogPost[] = [
+  {
+    id: BHOPAL_SERVICES_ARTICLE.id,
+    title: BHOPAL_SERVICES_ARTICLE.title,
+    slug: BHOPAL_SERVICES_ARTICLE.slug,
+    excerpt: BHOPAL_SERVICES_ARTICLE.excerpt,
+    content: BHOPAL_SERVICES_ARTICLE.content,
+    featured_image: BHOPAL_SERVICES_ARTICLE.image || null,
+    author_name: BHOPAL_SERVICES_ARTICLE.author,
+    tags: [...BHOPAL_SERVICES_ARTICLE.tags],
+    category: BHOPAL_SERVICES_ARTICLE.category,
+    meta_description: BHOPAL_SERVICES_ARTICLE.description,
+    published_at: `${BHOPAL_SERVICES_ARTICLE.publishedAt}T00:00:00Z`,
+  },
   {
     id: BETUL_AUTOMATION_ARTICLE.id,
     title: BETUL_AUTOMATION_ARTICLE.title,

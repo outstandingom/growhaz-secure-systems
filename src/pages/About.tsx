@@ -4,6 +4,10 @@ import { Button } from "@/components/ui/button";
 import { 
   Info, 
   Shield,
+  ShieldAlert,
+  Waves,
+  Compass,
+  GitMerge,
   Code2,
   Search,
   Zap,
@@ -27,19 +31,43 @@ const stats = [
   { value: "5+", label: "Years Experience" },
 ];
 
-const mission = [
-  "Security testing tools that identify real vulnerabilities",
-  "Real startup systems that solve actual problems",
-  "SEO-optimized websites that rank and convert",
-  "Automation tools that save time and reduce errors",
+const bhopalLessons = [
+  {
+    icon: ShieldAlert,
+    title: "Security Can Never Be an Afterthought",
+    tag: "The 1984 Lesson",
+    description:
+      "Cutting corners on safety leaves silent risk until it is too late. Proactive AlphaG5 testing is survival, not optional overhead.",
+  },
+  {
+    icon: Waves,
+    title: "Engineer for Longevity, Not Quick Fixes",
+    tag: "Bhojtal Standard",
+    description:
+      "Bhojtal has served Bhopal for nearly 1,000 years because its foundation was sound. We build scalable systems and permanent on-chain proof.",
+  },
+  {
+    icon: Compass,
+    title: "Modernize Without Waiting for Permission",
+    tag: "Era of the Begums",
+    description:
+      "World-class cybersecurity, AI automation, and trust infrastructure can be engineered right from Bhopal without waiting for Bengaluru or Silicon Valley.",
+  },
+  {
+    icon: GitMerge,
+    title: "Bridge the Old and the New",
+    tag: "Old & New Bhopal",
+    description:
+      "We help traditional Indian businesses and MSMEs adopt AI, security, and SEO safely — integrating into the software they already use.",
+  },
 ];
 
 export default function About() {
   return (
     <Layout>
       <Seo
-        title={"About GrowHaz — Security & Trust Infrastructure"}
-        description={"GrowHaz, founded by Om Uikey, builds trust infrastructure: security scanning, blockchain document verification and forensic analysis for businesses in India and worldwide."}
+        title={"About GrowHaz — Built in Bhopal | Security, AI & Trust Infrastructure"}
+        description={"Built in Bhopal, Madhya Pradesh. GrowHaz, founded by Om Uikey, integrates AlphaG5 website security scanning, Arbitrum One blockchain verification, WhatsApp/Instagram AI automation, and SEO/AEO/GEO into existing business software."}
         path="/about"
       />
       {/* Hero */}
@@ -61,6 +89,62 @@ export default function About() {
         </div>
       </section>
 
+      {/* Built in Bhopal — Our Story */}
+      <section className="section-container pt-0">
+        <div className="max-w-5xl mx-auto">
+          <div className="tech-corner-card p-6 sm:p-8 border border-[#134371]/15 mb-6">
+            <div className="text-center max-w-3xl mx-auto mb-7">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#134371] border border-[#DB0D75]/70 text-white mb-4">
+                <span className="w-2 h-2 rounded-full bg-[#DB0D75]" />
+                <span className="text-xs font-semibold uppercase tracking-wider text-white">
+                  Our Story · Built in Bhopal
+                </span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#134371] mb-3">
+                Four Lessons from Bhopal&apos;s History
+              </h2>
+              <blockquote className="text-base sm:text-lg font-semibold italic text-[#2B4563] leading-relaxed">
+                &ldquo;Built in Bhopal, where history taught us that safety is never optional and great engineering is built to last.&rdquo;
+              </blockquote>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+              {bhopalLessons.map((lesson) => (
+                <div
+                  key={lesson.title}
+                  className="p-5 rounded-xl bg-[#F4F7FA] border border-[#134371]/15 flex flex-col gap-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="w-9 h-9 rounded-lg bg-[#134371] flex items-center justify-center shrink-0">
+                      <lesson.icon className="w-4 h-4 text-[#DB0D75]" />
+                    </div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white border border-[#134371]/15 text-[#134371]">
+                      {lesson.tag}
+                    </span>
+                  </div>
+                  <h3 className="text-base font-extrabold text-[#134371] leading-snug mt-1">
+                    {lesson.title}
+                  </h3>
+                  <p className="text-sm text-[#2B4563] leading-relaxed">
+                    {lesson.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="text-center">
+              <Link
+                to="/blog/ai-automation-cybersecurity-services-in-bhopal"
+                className="inline-flex items-center gap-2 text-sm font-bold text-[#DB0D75] hover:text-[#B80A62] hover:underline"
+              >
+                Read Our Bhopal Engineering &amp; AI Integration Guide
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Mission */}
       <section className="section-container pt-0">
         <div className="max-w-3xl mx-auto">
@@ -76,7 +160,12 @@ export default function About() {
               Our mission is to provide real, tangible solutions that help businesses grow securely and efficiently.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {mission.map((item) => (
+              {[
+                "Security testing tools that identify real vulnerabilities",
+                "Real startup systems that solve actual problems",
+                "SEO-optimized websites that rank and convert",
+                "Automation tools that save time and reduce errors",
+              ].map((item) => (
                 <div key={item} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-white/95 border border-border">
                   <CheckCircle2 className="w-6 h-6 text-primary" />
                   <span className="text-sm font-medium text-center">{item}</span>

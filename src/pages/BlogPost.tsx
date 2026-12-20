@@ -238,6 +238,31 @@ export default function BlogPostPage() {
         continue;
       }
 
+      // Diagram blocks (:::integration-diagram ... :::)
+      if (/^:::[a-z0-9-]+$/i.test(line.trim())) {
+        const diagramLines: string[] = [];
+        i++;
+        while (i < lines.length && lines[i].trim() !== ":::") {
+          const dLine = lines[i].trim();
+          if (dLine) diagramLines.push(dLine);
+          i++;
+        }
+        if (diagramLines.length > 0) {
+          elements.push(
+            <div
+              key={`diagram-${i}`}
+              className="tech-corner-card my-6 p-4 sm:p-5 bg-[#F4F7FA] border border-[#134371]/25 border-l-4 border-l-[#DB0D75] rounded-xl text-center"
+            >
+              <p className="text-sm sm:text-base font-bold text-[#134371] leading-relaxed">
+                {diagramLines.join(" → ")}
+              </p>
+            </div>
+          );
+        }
+        i++;
+        continue;
+      }
+
       // Skip single-H1 if it duplicates post title
       if (line.startsWith("# ") && post && line.replace("# ", "").trim().toLowerCase() === post.title.trim().toLowerCase()) {
         i++;
@@ -506,7 +531,7 @@ export default function BlogPostPage() {
           )}
 
           {/* Content */}
-          <div className="prose prose-invert max-w-none break-words [overflow-wrap:anywhere]">
+          <div className="prose max-w-none break-words [overflow-wrap:anywhere]">
             {renderContent(post.content)}
           </div>
 

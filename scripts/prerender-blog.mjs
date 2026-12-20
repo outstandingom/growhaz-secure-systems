@@ -85,6 +85,20 @@ function markdownToHtml(markdown = "", postTitle = "") {
       out.push("<hr />");
       continue;
     }
+    if (/^:::[a-z0-9-]+$/i.test(line)) {
+      closeList();
+      const diagramLines = [];
+      i++;
+      while (i < lines.length && lines[i].trim() !== ":::") {
+        const dLine = lines[i].trim();
+        if (dLine) diagramLines.push(inline(dLine));
+        i++;
+      }
+      if (diagramLines.length > 0) {
+        out.push(`<div class="diagram-box"><p>${diagramLines.join(" &rarr; ")}</p></div>`);
+      }
+      continue;
+    }
     const heading = line.match(/^(#{1,4})\s+(.*)$/);
     if (heading) {
       closeList();
@@ -303,8 +317,13 @@ function postHtml(shell, post) {
     "@type": "BlogPosting",
     headline: post.title,
     description,
+    inLanguage: "en-IN",
     articleSection: post.category || undefined,
     keywords: Array.isArray(post.tags) && post.tags.length ? post.tags.join(", ") : undefined,
+    about:
+      Array.isArray(post.tags) && post.tags.length
+        ? post.tags.map((t) => ({ "@type": "Thing", name: t }))
+        : undefined,
     datePublished: published,
     dateModified: modified,
     image: post.featured_image || undefined,
@@ -337,17 +356,29 @@ function postHtml(shell, post) {
         max-width: 100%;
         overflow-x: hidden;
         -webkit-text-size-adjust: 100%;
-        background-color: #09090b;
-        color: #f4f4f5;
+        background-color: #D8E2EB;
+        color: #2B4563;
         font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       }
-      a { color: #38bdf8; text-decoration: none; overflow-wrap: anywhere; }
-      a:hover { text-decoration: underline; }
+      a { color: #DB0D75; text-decoration: none; overflow-wrap: anywhere; font-weight: 600; }
+      a:hover { color: #B80A62; text-decoration: underline; }
       img { max-width: 100%; height: auto; display: block; }
-      header a { color: #fafafa; text-decoration: none; }
       .site-header {
-        border-bottom: 1px solid #27272a;
-        padding: 0.9rem 1rem;
+        background: rgba(216, 226, 235, 0.94);
+        border-bottom: 1px solid rgba(19, 67, 113, 0.16);
+        padding: 0.9rem 1.25rem;
+        max-width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        backdrop-filter: blur(10px);
+      }
+      .site-header-inner {
+        width: 100%;
         max-width: 1100px;
         margin: 0 auto;
         display: flex;
@@ -356,21 +387,21 @@ function postHtml(shell, post) {
         gap: 1rem;
         position: relative;
       }
-      .site-logo { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.025em; color: #fff; text-decoration: none; flex-shrink: 0; }
+      .site-logo { font-size: 1.2rem; font-weight: 900; letter-spacing: -0.02em; color: #134371; text-decoration: none; flex-shrink: 0; }
       .site-nav { display: flex; flex-wrap: wrap; gap: 1.25rem; font-size: 0.875rem; }
-      .site-nav a { color: #a1a1aa; text-decoration: none; transition: color 0.2s; }
-      .site-nav a:hover { color: #fff; }
+      .site-nav a { color: #134371; font-weight: 600; text-decoration: none; transition: color 0.2s; }
+      .site-nav a:hover { color: #DB0D75; }
       .mobile-nav { display: none; }
       .mobile-nav summary {
         list-style: none;
         cursor: pointer;
         padding: 0.5rem 0.85rem;
         border-radius: 0.5rem;
-        border: 1px solid #27272a;
-        background: #18181b;
-        color: #fafafa;
+        border: 1px solid rgba(19, 67, 113, 0.25);
+        background: #FFFFFF;
+        color: #134371;
         font-size: 0.875rem;
-        font-weight: 600;
+        font-weight: 700;
         min-height: 44px;
         display: inline-flex;
         align-items: center;
@@ -382,53 +413,69 @@ function postHtml(shell, post) {
         left: 0;
         right: 0;
         top: 100%;
-        background: #111114;
-        border-bottom: 1px solid #27272a;
+        background: #FFFFFF;
+        border: 1px solid rgba(19, 67, 113, 0.16);
+        border-radius: 0.75rem;
         padding: 0.5rem 1rem 0.9rem;
         display: flex;
         flex-direction: column;
         z-index: 50;
+        box-shadow: 0 12px 28px rgba(19, 67, 113, 0.12);
       }
       .mobile-nav-panel a {
-        color: #e4e4e7;
+        color: #134371;
         min-height: 44px;
         display: flex;
         align-items: center;
-        border-bottom: 1px solid #1f1f23;
+        border-bottom: 1px solid rgba(19, 67, 113, 0.1);
         font-size: 0.95rem;
-        font-weight: 500;
+        font-weight: 600;
       }
       .mobile-nav-panel a:last-child { border-bottom: none; }
-      .article-container { width: 100%; max-width: 820px; margin: 0 auto; padding: 2rem 1.25rem; }
-      .breadcrumb { font-size: 0.825rem; color: #a1a1aa; margin-bottom: 1.25rem; line-height: 1.6; overflow-wrap: anywhere; }
-      .article-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; font-size: 0.85rem; color: #a1a1aa; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #27272a; }
-      .article-excerpt { font-size: 1.075rem; color: #a1a1aa; line-height: 1.75; margin-bottom: 1.75rem; font-weight: 500; overflow-wrap: anywhere; }
-      h1 { font-size: clamp(1.55rem, 5vw, 2.35rem); line-height: 1.22; font-weight: 800; color: #ffffff; margin: 0 0 0.9rem; overflow-wrap: anywhere; word-break: break-word; }
-      h2 { font-size: clamp(1.2rem, 3.6vw, 1.55rem); line-height: 1.3; font-weight: 700; color: #ffffff; margin-top: 2rem; margin-bottom: 0.8rem; border-bottom: 1px solid #27272a; padding-bottom: 0.45rem; overflow-wrap: anywhere; }
-      h3 { font-size: clamp(1.05rem, 3vw, 1.25rem); line-height: 1.35; font-weight: 600; color: #38bdf8; margin-top: 1.4rem; margin-bottom: 0.5rem; overflow-wrap: anywhere; }
-      p, li, blockquote { line-height: 1.75; margin-bottom: 1rem; color: #d4d4d8; font-size: 1rem; overflow-wrap: anywhere; word-break: break-word; }
+      .article-container { width: 100%; max-width: 880px; margin: 2rem auto; padding: 0 1.25rem; }
+      .article-card {
+        background: #FFFFFF;
+        border: 1px solid rgba(19, 67, 113, 0.16);
+        border-radius: 1.1rem;
+        padding: 2.25rem 2.25rem;
+        box-shadow: 0 10px 30px rgba(19, 67, 113, 0.08);
+      }
+      .breadcrumb { font-size: 0.825rem; color: #546E8A; margin-bottom: 1.25rem; line-height: 1.6; overflow-wrap: anywhere; }
+      .breadcrumb a { color: #134371; }
+      .article-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; font-size: 0.85rem; color: #546E8A; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(19, 67, 113, 0.14); }
+      .article-excerpt { font-size: 1.075rem; color: #2B4563; line-height: 1.75; margin-bottom: 1.75rem; font-weight: 500; overflow-wrap: anywhere; }
+      h1 { font-size: clamp(1.6rem, 4.6vw, 2.35rem); line-height: 1.2; font-weight: 900; color: #134371; margin: 0 0 0.9rem; overflow-wrap: anywhere; word-break: break-word; }
+      h2 { font-size: clamp(1.22rem, 3.4vw, 1.55rem); line-height: 1.3; font-weight: 800; color: #134371; margin-top: 2.1rem; margin-bottom: 0.8rem; border-bottom: 2px solid rgba(19, 67, 113, 0.12); padding-bottom: 0.45rem; overflow-wrap: anywhere; }
+      h3 { font-size: clamp(1.05rem, 2.8vw, 1.22rem); line-height: 1.35; font-weight: 700; color: #134371; margin-top: 1.45rem; margin-bottom: 0.5rem; overflow-wrap: anywhere; }
+      p, li, blockquote { line-height: 1.75; margin-bottom: 1rem; color: #2B4563; font-size: 1rem; overflow-wrap: anywhere; word-break: break-word; }
       ul, ol { padding-left: 1.35rem; margin-bottom: 1.15rem; }
       li { margin-bottom: 0.45rem; }
-      blockquote { border-left: 3px solid #38bdf8; margin: 1.25rem 0; padding: 0.6rem 1rem; background: rgba(56, 189, 248, 0.06); border-radius: 0 0.5rem 0.5rem 0; }
-      hr { border: none; border-top: 1px solid #27272a; margin: 1.75rem 0; }
-      strong { color: #ffffff; font-weight: 600; }
-      code { background: #18181b; border: 1px solid #27272a; padding: 0.12rem 0.35rem; border-radius: 4px; font-family: monospace; font-size: 0.86em; color: #38bdf8; overflow-wrap: anywhere; }
-      .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 1.25rem 0; border: 1px solid #27272a; border-radius: 0.5rem; }
-      table { width: 100%; border-collapse: collapse; min-width: 480px; font-size: 0.9rem; }
-      th, td { border-bottom: 1px solid #27272a; padding: 0.65rem 0.85rem; text-align: left; color: #d4d4d8; }
-      th { background: #18181b; color: #fafafa; font-weight: 600; }
-      .badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 9999px; background: rgba(56, 189, 248, 0.12); color: #38bdf8; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; }
-      .cta-card { margin-top: 2.5rem; padding: 1.5rem 1.25rem; border-radius: 1rem; background: #18181b; border: 1px solid #27272a; text-align: center; }
-      .cta-card h3 { font-size: clamp(1.15rem, 4vw, 1.45rem); color: #fff; margin: 0 0 0.5rem; }
-      .cta-card p { color: #a1a1aa; margin: 0 0 1rem; font-size: 0.95rem; }
-      .cta-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0.75rem 1.4rem; min-height: 44px; border-radius: 0.75rem; background: #38bdf8; color: #09090b; font-weight: 700; text-decoration: none; margin-top: 0.5rem; }
-      .cta-btn:hover { background: #7dd3fc; text-decoration: none; }
-      .article-footer-nav { margin-top: 2.25rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem 1rem; font-size: 0.9rem; }
-      footer { margin-top: 3.5rem; border-top: 1px solid #27272a; padding: 2rem 1rem; text-align: center; color: #71717a; font-size: 0.85rem; }
+      blockquote { border-left: 4px solid #DB0D75; margin: 1.35rem 0; padding: 0.85rem 1.15rem; background: #F4F7FA; border-radius: 0 0.6rem 0.6rem 0; color: #134371; font-weight: 600; font-style: italic; }
+      .diagram-box { margin: 1.4rem 0; padding: 1rem 1.25rem; background: #F4F7FA; border: 1.5px solid #134371; border-left: 5px solid #DB0D75; border-radius: 0.7rem; }
+      .diagram-box p { margin: 0; color: #134371; font-weight: 700; font-size: 0.94rem; text-align: center; line-height: 1.6; }
+      hr { border: none; border-top: 1px solid rgba(19, 67, 113, 0.15); margin: 1.85rem 0; }
+      strong { color: #134371; font-weight: 700; }
+      code { background: #F4F7FA; border: 1px solid rgba(19, 67, 113, 0.18); padding: 0.12rem 0.38rem; border-radius: 4px; font-family: monospace; font-size: 0.86em; color: #134371; overflow-wrap: anywhere; }
+      .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 1.35rem 0; border: 1px solid rgba(19, 67, 113, 0.18); border-radius: 0.65rem; }
+      table { width: 100%; border-collapse: collapse; min-width: 480px; font-size: 0.92rem; }
+      th, td { border-bottom: 1px solid rgba(19, 67, 113, 0.12); padding: 0.7rem 0.9rem; text-align: left; color: #2B4563; }
+      th { background: #134371; color: #FFFFFF; font-weight: 700; }
+      .badge { display: inline-block; padding: 0.22rem 0.68rem; border-radius: 9999px; background: #134371; border: 1px solid #DB0D75; color: #FFFFFF; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+      .cta-card { margin-top: 2.5rem; padding: 1.75rem 1.4rem; border-radius: 1rem; background: #134371; border: 1.5px solid #DB0D75; text-align: center; }
+      .cta-card h3 { font-size: clamp(1.18rem, 3.8vw, 1.48rem); color: #FFFFFF; margin: 0 0 0.5rem; }
+      .cta-card p { color: #D8E2EB; margin: 0 0 1rem; font-size: 0.95rem; }
+      .cta-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0.75rem 1.5rem; min-height: 44px; border-radius: 0.55rem; background: #DB0D75; color: #FFFFFF; font-weight: 700; text-decoration: none; margin-top: 0.35rem; }
+      .cta-btn:hover { background: #B80A62; color: #FFFFFF; text-decoration: none; }
+      .article-footer-nav { margin-top: 1.75rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem 1rem; font-size: 0.92rem; }
+      .article-footer-nav a { color: #134371; font-weight: 700; }
+      .article-footer-nav a:hover { color: #DB0D75; }
+      footer { margin-top: 3rem; background: #134371; padding: 2rem 1rem; text-align: center; color: #D8E2EB; font-size: 0.85rem; }
+      footer p { color: #D8E2EB; margin: 0; }
       @media (max-width: 767px) {
         .site-nav { display: none; }
         .mobile-nav { display: block; }
-        .article-container { padding: 1.25rem 1rem 2rem; }
+        .article-container { padding: 0 0.85rem; margin: 1.25rem auto; }
+        .article-card { padding: 1.4rem 1.15rem; }
         p, li { font-size: 0.96rem; line-height: 1.7; }
         .cta-btn { width: 100%; }
       }
@@ -446,33 +493,35 @@ function postHtml(shell, post) {
 
   const bodyHtml = `
     <header class="site-header">
-      <a href="/" class="site-logo">GROWHAZ</a>
-      <nav class="site-nav" aria-label="Main navigation">
-        <a href="/security-tools">Security Tools</a>
-        <a href="/automation">Automation</a>
-        <a href="/blockchain">Blockchain</a>
-        <a href="/blog">Blog</a>
-        <a href="/contact">Contact</a>
-      </nav>
-      <details class="mobile-nav">
-        <summary aria-label="Toggle navigation menu">☰ Menu</summary>
-        <nav class="mobile-nav-panel" aria-label="Mobile navigation">
+      <div class="site-header-inner">
+        <a href="/" class="site-logo">GROWHAZ</a>
+        <nav class="site-nav" aria-label="Main navigation">
           <a href="/security-tools">Security Tools</a>
-          <a href="/automation">Automation</a>
           <a href="/blockchain">Blockchain</a>
+          <a href="/automation">Automation</a>
           <a href="/blog">Blog</a>
           <a href="/contact">Contact</a>
         </nav>
-      </details>
+        <details class="mobile-nav">
+          <summary aria-label="Toggle navigation menu">Menu</summary>
+          <nav class="mobile-nav-panel" aria-label="Mobile navigation">
+            <a href="/security-tools">Security Tools</a>
+            <a href="/blockchain">Blockchain</a>
+            <a href="/automation">Automation</a>
+            <a href="/blog">Blog</a>
+            <a href="/contact">Contact</a>
+          </nav>
+        </details>
+      </div>
     </header>
     <main class="article-container">
-      <article>
+      <article class="article-card">
         <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="/">Home</a> / <a href="/blog">Blog</a> / <span style="color: #fafafa;">${escapeHtml(post.title)}</span>
+          <a href="/">Home</a> / <a href="/blog">Blog</a> / <span style="color: #134371; font-weight: 600;">${escapeHtml(post.title)}</span>
         </nav>
         <h1>${escapeHtml(post.title)}</h1>
         <div class="article-meta">
-          <span>By <strong style="color: #fff;">${escapeHtml(post.author_name || "GrowHaz")}</strong></span>
+          <span>By <strong style="color: #134371;">${escapeHtml(post.author_name || "GrowHaz")}</strong></span>
           <span>•</span>
           <time datetime="${escapeAttr(published)}">${escapeHtml(new Date(published).toISOString().slice(0, 10))}</time>
           ${post.category ? `<span>•</span><span class="badge">${escapeHtml(post.category)}</span>` : ""}
@@ -480,25 +529,25 @@ function postHtml(shell, post) {
         ${post.excerpt ? `<p class="article-excerpt">${escapeHtml(post.excerpt)}</p>` : ""}
         ${
           post.featured_image
-            ? `<div style="margin-bottom: 1.75rem; border-radius: 1rem; overflow: hidden; border: 1px solid #27272a;"><img src="${escapeAttr(post.featured_image)}" alt="${escapeAttr(post.title)}" loading="lazy" /></div>`
+            ? `<div style="margin-bottom: 1.75rem; border-radius: 0.9rem; overflow: hidden; border: 1px solid rgba(19, 67, 113, 0.16);"><img src="${escapeAttr(post.featured_image)}" alt="${escapeAttr(post.title)}" loading="lazy" /></div>`
             : ""
         }
         <div class="article-body">
           ${articleBody}
         </div>
         <div class="cta-card">
-          <h3>Ready to Automate Your Business?</h3>
-          <p>Let GROWHAZ assess and build practical AI &amp; workflow automations tailored to your business operations.</p>
-          <a href="/contact" class="cta-btn">Discuss Your Automation Needs</a>
+          <h3>Ready to Secure &amp; Automate Your Business?</h3>
+          <p>Let GROWHAZ review your existing software stack and deliver practical cybersecurity, AI automation, and SEO/AEO/GEO built to last.</p>
+          <a href="/contact" class="cta-btn">Discuss Your Requirements</a>
         </div>
       </article>
       <div class="article-footer-nav">
-        <a href="/blog">← Back to all articles</a>
-        <a href="/automation">Explore Automation Tools →</a>
+        <a href="/blog">&larr; Back to all articles</a>
+        <a href="/security-tools">Explore Security Tools &rarr;</a>
       </div>
     </main>
     <footer>
-      <p>© 2026 GrowHaz. All rights reserved.</p>
+      <p>© 2026 GrowHaz — Built in Bhopal, Madhya Pradesh. All rights reserved.</p>
     </footer>`;
 
   return buildHtml(shell, {
@@ -644,13 +693,16 @@ function sitemapXml(posts) {
     ...STATIC_ROUTES.map((route) =>
       entry({ loc: `${SITE_URL}${route.path === "/" ? "/" : route.path}`, priority: route.priority }),
     ),
-    ...posts.map((post) =>
-      entry({
+    ...posts.map((post) => {
+      const isRegionalPillar =
+        post.slug === "ai-automation-cybersecurity-services-in-bhopal" ||
+        post.slug === "ai-automation-services-in-betul";
+      return entry({
         loc: `${SITE_URL}/blog/${post.slug}`,
         lastmod: new Date(post.updated_at || post.published_at).toISOString(),
-        priority: "0.7",
-      }),
-    ),
+        priority: isRegionalPillar ? "0.85" : "0.7",
+      });
+    }),
   ];
 
   return [
@@ -679,6 +731,34 @@ async function main() {
 
   // Load local codebase markdown posts so they are always prerendered
   const localPosts = [];
+  const bhopalMdPath = resolve("src/content/ai-automation-cybersecurity-services-in-bhopal.md");
+  if (existsSync(bhopalMdPath)) {
+    localPosts.push({
+      id: "ai-automation-cybersecurity-services-in-bhopal",
+      slug: "ai-automation-cybersecurity-services-in-bhopal",
+      title:
+        "AI Automation, Cybersecurity & Software Integration Services in Bhopal: Built to Last with GROWHAZ",
+      excerpt:
+        "Built in Bhopal — how GROWHAZ integrates AI automation, AlphaG5 cybersecurity scanning, Arbitrum One document verification, and SEO/AEO/GEO directly into the software Bhopal businesses already use.",
+      meta_description:
+        "Looking for AI automation, website cybersecurity testing, blockchain document verification, or SEO/AEO/GEO services in Bhopal? GROWHAZ integrates securely with WhatsApp, Instagram, Tally, ERP, CRM, and existing business software.",
+      content: readFileSync(bhopalMdPath, "utf8"),
+      author_name: "GROWHAZ",
+      published_at: "2026-12-21T00:00:00Z",
+      updated_at: "2026-12-21T00:00:00Z",
+      category: "ai-agents",
+      tags: [
+        "Bhopal",
+        "AI Automation",
+        "Cybersecurity",
+        "Existing Software Integration",
+        "SEO AEO GEO",
+        "Blockchain Verification",
+        "Madhya Pradesh",
+      ],
+      featured_image: null,
+    });
+  }
   const betulMdPath = resolve("src/content/ai-automation-services-in-betul.md");
   if (existsSync(betulMdPath)) {
     localPosts.push({
