@@ -67,32 +67,32 @@ export function HeroSection() {
               </Button>
             </Link>
           </div>
-        </div>
 
-        {/* Chamfered Stat Cards — compact so all 4 stay visible above the fold */}
-        <div
-          className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-7 sm:mt-9 pt-5 sm:pt-6 border-t border-[#134371]/15 animate-fade-in"
-          style={{ animationDelay: "0.4s" }}
-        >
-          {[
-            { number: "50", symbol: "+", label: "Projects Delivered" },
-            { number: "100", symbol: "%", label: "Security Focused" },
-            { number: "10", symbol: "+", label: "Active Tools" },
-            { number: "24", symbol: "/7", label: "Support" },
-          ].map((stat) => (
-            <div
-              key={stat.label}
-              className="tech-corner-card flex flex-col items-center justify-center gap-1 px-3 py-3.5 sm:py-4 transition-all hover:-translate-y-0.5 hover:shadow-md"
-            >
-              <span className="text-2xl sm:text-3xl font-black tracking-tight text-[#134371]">
-                {stat.number}
-                <span className="text-[#DB0D75]">{stat.symbol}</span>
-              </span>
-              <span className="text-xs sm:text-sm font-medium text-[#546E8A]">
-                {stat.label}
-              </span>
-            </div>
-          ))}
+          {/* Compact Stat Cards — neatly tucked beneath the left Hero CTAs */}
+          <div
+            className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-5 pt-4 border-t border-[#134371]/15 animate-fade-in"
+            style={{ animationDelay: "0.4s" }}
+          >
+            {[
+              { number: "50", symbol: "+", label: "Projects Delivered" },
+              { number: "100", symbol: "%", label: "Security Focused" },
+              { number: "10", symbol: "+", label: "Active Tools" },
+              { number: "24", symbol: "/7", label: "Support" },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="flex flex-col items-center justify-center gap-0.5 px-2.5 py-2.5 rounded-lg bg-white/90 border border-[#134371]/15 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+              >
+                <span className="text-xl sm:text-2xl font-black tracking-tight text-[#134371] leading-none">
+                  {stat.number}
+                  <span className="text-[#DB0D75]">{stat.symbol}</span>
+                </span>
+                <span className="text-[11px] font-semibold text-[#546E8A] leading-tight text-center mt-0.5">
+                  {stat.label}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>

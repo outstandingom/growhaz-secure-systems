@@ -5,14 +5,15 @@ interface GlobeToMentorshipMorphProps {
   onGlobeVisibilityChange?: (visible: boolean) => void;
 }
 
+type FieldKind = "security" | "ai" | "blockchain" | "code" | "meet";
+
 interface GlobalPeer {
   id: string;
-  label: string;
-  // Normalized offset relative to globe center (-1..1 * radius)
   ox: number;
   oy: number;
-  isCandidate: boolean; // survives skill filter ("READING...")
-  isTopMatch: boolean; // locked final match ("MATCHED")
+  field: FieldKind;
+  isCandidate: boolean;
+  isTopMatch: boolean;
 }
 
 interface MultiWaveLink {
@@ -20,13 +21,13 @@ interface MultiWaveLink {
   fromOy: number;
   toOx: number;
   toOy: number;
+  field: FieldKind;
   delay: number;
 }
 
 interface KgHub {
   id: string;
-  label: string;
-  // Normalized inside right half-screen stage (-1..1)
+  field: FieldKind;
   nx: number;
   ny: number;
 }
@@ -72,43 +73,43 @@ const SPHERE_NODE_COUNT = 110;
 const SPHERE_PULSE_COUNT = 36;
 const SPHERE_TILT_X = 0.31;
 
-// Origin node positioned roughly over India on the right-side globe
+// India origin position on the right-side globe silhouette
 const INDIA_ORIGIN = { ox: 0.04, oy: 0.08 };
 
-// 10 global users positioned cleanly around the right-side globe silhouette
+// 10 global users represented purely with crisp Person & Field vector icons (no text labels)
 const GLOBAL_PEERS: GlobalPeer[] = [
-  { id: "us", label: "US", ox: -0.72, oy: -0.34, isCandidate: false, isTopMatch: false },
-  { id: "ca", label: "CA", ox: -0.64, oy: -0.56, isCandidate: false, isTopMatch: false },
-  { id: "uk", label: "UK", ox: -0.42, oy: -0.62, isCandidate: true, isTopMatch: false },
-  { id: "fr", label: "FR", ox: -0.26, oy: -0.46, isCandidate: false, isTopMatch: false },
-  { id: "de", label: "DE", ox: -0.08, oy: -0.58, isCandidate: true, isTopMatch: true },
-  { id: "ae", label: "AE", ox: -0.24, oy: 0.14, isCandidate: false, isTopMatch: false },
-  { id: "sg", label: "SG", ox: 0.32, oy: 0.36, isCandidate: true, isTopMatch: false },
-  { id: "jp", label: "JP", ox: 0.56, oy: -0.18, isCandidate: false, isTopMatch: false },
-  { id: "au", label: "AU", ox: 0.54, oy: 0.48, isCandidate: false, isTopMatch: false },
-  { id: "br", label: "BR", ox: -0.54, oy: 0.42, isCandidate: false, isTopMatch: false },
+  { id: "p0", ox: -0.72, oy: -0.34, field: "code", isCandidate: false, isTopMatch: false },
+  { id: "p1", ox: -0.62, oy: -0.58, field: "ai", isCandidate: false, isTopMatch: false },
+  { id: "p2", ox: -0.38, oy: -0.62, field: "security", isCandidate: true, isTopMatch: false },
+  { id: "p3", ox: -0.22, oy: -0.40, field: "blockchain", isCandidate: false, isTopMatch: false },
+  { id: "p4", ox: -0.02, oy: -0.58, field: "security", isCandidate: true, isTopMatch: true },
+  { id: "p5", ox: -0.26, oy: 0.16, field: "code", isCandidate: false, isTopMatch: false },
+  { id: "p6", ox: 0.34, oy: 0.34, field: "security", isCandidate: true, isTopMatch: false },
+  { id: "p7", ox: 0.56, oy: -0.20, field: "ai", isCandidate: false, isTopMatch: false },
+  { id: "p8", ox: 0.54, oy: 0.48, field: "blockchain", isCandidate: false, isTopMatch: false },
+  { id: "p9", ox: -0.54, oy: 0.42, field: "meet", isCandidate: false, isTopMatch: false },
 ];
 
 // 6 simultaneous multi-user peer-to-expert connections (Stage 4)
 const MULTI_WAVE_LINKS: MultiWaveLink[] = [
-  { fromOx: 0.04, fromOy: 0.08, toOx: -0.08, toOy: -0.58, delay: 0.0 },   // India <-> Germany
-  { fromOx: -0.72, fromOy: -0.34, toOx: 0.04, toOy: 0.08, delay: 0.25 }, // US <-> India
-  { fromOx: -0.42, fromOy: -0.62, toOx: 0.32, toOy: 0.36, delay: 0.45 }, // UK <-> Singapore
-  { fromOx: 0.56, fromOy: -0.18, toOx: -0.24, toOy: 0.14, delay: 0.65 }, // Japan <-> UAE
-  { fromOx: -0.64, fromOy: -0.56, toOx: 0.04, toOy: 0.08, delay: 0.85 }, // Canada <-> India
-  { fromOx: -0.54, fromOy: 0.42, toOx: -0.42, toOy: -0.62, delay: 1.05 }, // Brazil <-> UK
+  { fromOx: 0.04, fromOy: 0.08, toOx: -0.02, toOy: -0.58, field: "security", delay: 0.0 },
+  { fromOx: -0.72, fromOy: -0.34, toOx: 0.04, toOy: 0.08, field: "code", delay: 0.25 },
+  { fromOx: -0.38, fromOy: -0.62, toOx: 0.34, toOy: 0.34, field: "blockchain", delay: 0.45 },
+  { fromOx: 0.56, fromOy: -0.20, toOx: -0.26, toOy: 0.16, field: "ai", delay: 0.65 },
+  { fromOx: -0.62, fromOy: -0.58, toOx: 0.04, toOy: 0.08, field: "ai", delay: 0.85 },
+  { fromOx: -0.54, fromOy: 0.42, toOx: -0.38, toOy: -0.62, field: "meet", delay: 1.05 },
 ];
 
-// 5 Central Knowledge Graph Topic Hubs (Stage 5)
+// 5 pure-icon Knowledge Graph hubs (Stage 5)
 const KG_HUBS: KgHub[] = [
-  { id: "cyber", label: "CYBERSECURITY", nx: -0.46, ny: -0.36 },
-  { id: "ai", label: "AI AGENTS", nx: 0.44, ny: -0.34 },
-  { id: "chain", label: "BLOCKCHAIN", nx: 0.0, ny: 0.02 },
-  { id: "web", label: "WEB & CLOUD", nx: -0.44, ny: 0.40 },
-  { id: "sys", label: "SYSTEM DESIGN", nx: 0.44, ny: 0.38 },
+  { id: "security", field: "security", nx: -0.46, ny: -0.36 },
+  { id: "ai", field: "ai", nx: 0.44, ny: -0.34 },
+  { id: "blockchain", field: "blockchain", nx: 0.0, ny: 0.02 },
+  { id: "code", field: "code", nx: -0.44, ny: 0.40 },
+  { id: "meet", field: "meet", nx: 0.44, ny: 0.38 },
 ];
 
-// 10 Verified Expert & Learner Nodes orbiting the 5 Knowledge Graph Hubs
+// 10 orbiting Person icon nodes (Stage 5)
 const KG_LEAVES: KgLeaf[] = [
   { id: "l0", hubIdx: 0, nx: -0.82, ny: -0.62, isExpert: true },
   { id: "l1", hubIdx: 0, nx: -0.16, ny: -0.68, isExpert: false },
@@ -242,95 +243,163 @@ function projectSpherePoint(
   };
 }
 
-function drawChamferedRect(
+/** Crisp Google-Material-style Person vector icon (head + shoulders arc). */
+function drawPersonIcon(
   ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  cut: number
+  cx: number,
+  cy: number,
+  r: number,
+  fgColor: string
 ) {
+  ctx.save();
+  ctx.fillStyle = fgColor;
+  // Head circle
   ctx.beginPath();
-  ctx.moveTo(x + cut, y);
-  ctx.lineTo(x + w, y);
-  ctx.lineTo(x + w, y + h - cut);
-  ctx.lineTo(x + w - cut, y + h);
-  ctx.lineTo(x, y + h);
-  ctx.lineTo(x, y + cut);
+  ctx.arc(cx, cy - r * 0.24, r * 0.31, 0, Math.PI * 2);
+  ctx.fill();
+  // Rounded shoulders arc
+  ctx.beginPath();
+  ctx.arc(cx, cy + r * 0.58, r * 0.54, Math.PI * 1.12, Math.PI * 1.88);
+  ctx.quadraticCurveTo(cx + r * 0.52, cy + r * 0.64, cx, cy + r * 0.66);
+  ctx.quadraticCurveTo(cx - r * 0.52, cy + r * 0.64, cx - r * 0.5, cy + r * 0.38);
   ctx.closePath();
-}
-
-function drawTopStatusPill(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  y: number,
-  text: string,
-  accent: boolean,
-  alpha: number
-) {
-  if (alpha <= 0.02) return;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.font = "800 10.5px Inter, system-ui, sans-serif";
-  const textW = ctx.measureText(text).width;
-  const pillW = textW + 30;
-  const pillH = 26;
-  const x = cx - pillW / 2;
-  const py = y - pillH / 2;
-
-  ctx.fillStyle = "rgba(19, 67, 113, 0.96)";
-  ctx.strokeStyle = accent ? "rgba(219, 13, 117, 0.95)" : "rgba(255, 255, 255, 0.35)";
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.roundRect(x, py, pillW, pillH, 999);
   ctx.fill();
-  ctx.stroke();
-
-  // Leading status dot
-  ctx.beginPath();
-  ctx.arc(x + 12, y, 3, 0, Math.PI * 2);
-  ctx.fillStyle = "#DB0D75";
-  ctx.fill();
-
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#FFFFFF";
-  ctx.fillText(text, x + 21, y + 0.5);
   ctx.restore();
 }
 
-function drawMiniBadge(
+/** Pure vector domain icon (no text, no emojis). */
+function drawFieldIcon(
   ctx: CanvasRenderingContext2D,
+  kind: FieldKind,
   cx: number,
-  y: number,
-  text: string,
-  fill: string,
-  textColor: string,
-  borderColor: string,
-  alpha: number
+  cy: number,
+  size: number,
+  color: string
 ) {
-  if (alpha <= 0.02) return;
   ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.font = "800 8px Inter, system-ui, sans-serif";
-  const w = ctx.measureText(text).width + 10;
-  const h = 15;
-  ctx.fillStyle = fill;
-  ctx.strokeStyle = borderColor;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.roundRect(cx - w / 2, y - h / 2, w, h, 4);
-  ctx.fill();
-  ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = Math.max(1.2, size * 0.15);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
 
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = textColor;
-  ctx.fillText(text, cx, y + 0.5);
+  switch (kind) {
+    case "security": {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - size * 0.72);
+      ctx.lineTo(cx + size * 0.58, cy - size * 0.42);
+      ctx.lineTo(cx + size * 0.5, cy + size * 0.12);
+      ctx.quadraticCurveTo(cx + size * 0.3, cy + size * 0.56, cx, cy + size * 0.74);
+      ctx.quadraticCurveTo(cx - size * 0.3, cy + size * 0.56, cx - size * 0.5, cy + size * 0.12);
+      ctx.lineTo(cx - size * 0.58, cy - size * 0.42);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx - size * 0.22, cy + size * 0.02);
+      ctx.lineTo(cx - size * 0.04, cy + size * 0.22);
+      ctx.lineTo(cx + size * 0.26, cy - size * 0.18);
+      ctx.stroke();
+      break;
+    }
+    case "ai": {
+      // Minimal circuit brain / neural node cluster
+      const pts = [
+        { x: cx, y: cy - size * 0.56 },
+        { x: cx - size * 0.5, y: cy - size * 0.12 },
+        { x: cx + size * 0.5, y: cy - size * 0.12 },
+        { x: cx - size * 0.32, y: cy + size * 0.5 },
+        { x: cx + size * 0.32, y: cy + size * 0.5 },
+      ];
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      ctx.lineTo(pts[1].x, pts[1].y);
+      ctx.lineTo(pts[3].x, pts[3].y);
+      ctx.lineTo(pts[4].x, pts[4].y);
+      ctx.lineTo(pts[2].x, pts[2].y);
+      ctx.closePath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(pts[0].x, pts[0].y);
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(pts[1].x, pts[1].y);
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(pts[2].x, pts[2].y);
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(pts[3].x, pts[3].y);
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(pts[4].x, pts[4].y);
+      ctx.stroke();
+      pts.forEach((p) => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, size * 0.13, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.beginPath();
+      ctx.arc(cx, cy, size * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case "blockchain": {
+      const rx = size * 0.6;
+      const ry = size * 0.34;
+      const h = size * 0.66;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - ry - h * 0.35);
+      ctx.lineTo(cx + rx, cy - h * 0.35);
+      ctx.lineTo(cx + rx, cy + h * 0.35);
+      ctx.lineTo(cx, cy + ry + h * 0.35);
+      ctx.lineTo(cx - rx, cy + h * 0.35);
+      ctx.lineTo(cx - rx, cy - h * 0.35);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx - rx, cy - h * 0.35);
+      ctx.lineTo(cx, cy + ry - h * 0.35);
+      ctx.lineTo(cx + rx, cy - h * 0.35);
+      ctx.moveTo(cx, cy + ry - h * 0.35);
+      ctx.lineTo(cx, cy + ry + h * 0.35);
+      ctx.stroke();
+      break;
+    }
+    case "code": {
+      // < / >
+      ctx.beginPath();
+      ctx.moveTo(cx - size * 0.34, cy - size * 0.34);
+      ctx.lineTo(cx - size * 0.68, cy);
+      ctx.lineTo(cx - size * 0.34, cy + size * 0.34);
+      ctx.moveTo(cx + size * 0.34, cy - size * 0.34);
+      ctx.lineTo(cx + size * 0.68, cy);
+      ctx.lineTo(cx + size * 0.34, cy + size * 0.34);
+      ctx.moveTo(cx + size * 0.14, cy - size * 0.44);
+      ctx.lineTo(cx - size * 0.14, cy + size * 0.44);
+      ctx.stroke();
+      break;
+    }
+    case "meet": {
+      // Video camera icon
+      ctx.beginPath();
+      ctx.roundRect(
+        cx - size * 0.66,
+        cy - size * 0.38,
+        size * 0.88,
+        size * 0.76,
+        size * 0.16
+      );
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx + size * 0.24, cy - size * 0.16);
+      ctx.lineTo(cx + size * 0.66, cy - size * 0.38);
+      ctx.lineTo(cx + size * 0.66, cy + size * 0.38);
+      ctx.lineTo(cx + size * 0.24, cy + size * 0.16);
+      ctx.closePath();
+      ctx.stroke();
+      break;
+    }
+  }
+
   ctx.restore();
 }
 
-function drawMessageIconBubble(
+function drawEnvelopeIcon(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
@@ -351,14 +420,122 @@ function drawMessageIconBubble(
   ctx.fill();
   ctx.stroke();
 
-  // Envelope V-flap vector line
   ctx.beginPath();
-  ctx.moveTo(cx - w * 0.38, cy - h * 0.25);
+  ctx.moveTo(cx - w * 0.38, cy - h * 0.24);
   ctx.lineTo(cx, cy + h * 0.14);
-  ctx.lineTo(cx + w * 0.38, cy - h * 0.25);
+  ctx.lineTo(cx + w * 0.38, cy - h * 0.24);
   ctx.strokeStyle = accent ? "#FFFFFF" : "#134371";
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 1.05;
   ctx.stroke();
+  ctx.restore();
+}
+
+function drawReadingDots(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  timeSec: number,
+  alpha: number
+) {
+  if (alpha <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const w = 28;
+  const h = 14;
+  ctx.fillStyle = "#FFFFFF";
+  ctx.strokeStyle = "#134371";
+  ctx.lineWidth = 1.15;
+  ctx.beginPath();
+  ctx.roundRect(cx - w / 2, cy - h / 2, w, h, 999);
+  ctx.fill();
+  ctx.stroke();
+
+  for (let i = -1; i <= 1; i++) {
+    const bounce = Math.sin(timeSec * 8 + i * 1.1) * 1.9;
+    ctx.beginPath();
+    ctx.arc(cx + i * 6.5, cy + bounce, 2.0, 0, Math.PI * 2);
+    ctx.fillStyle = i === 0 ? "#DB0D75" : "#134371";
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawFieldBadge(
+  ctx: CanvasRenderingContext2D,
+  kind: FieldKind,
+  cx: number,
+  cy: number,
+  r: number,
+  bg: string,
+  border: string,
+  iconColor: string,
+  alpha: number
+) {
+  if (alpha <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = border;
+  ctx.stroke();
+  drawFieldIcon(ctx, kind, cx, cy, r * 0.62, iconColor);
+  ctx.restore();
+}
+
+function drawPersonMedallion(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  opts: {
+    bg: string;
+    stroke: string;
+    fg: string;
+    alpha: number;
+    field?: FieldKind;
+    badgeBg?: string;
+    badgeFg?: string;
+    lineWidth?: number;
+    shadow?: boolean;
+  }
+) {
+  if (opts.alpha <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha = opts.alpha;
+  if (opts.shadow) {
+    ctx.shadowColor = "rgba(19, 67, 113, 0.16)";
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 6;
+  }
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = opts.bg;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  ctx.lineWidth = opts.lineWidth ?? 1.8;
+  ctx.strokeStyle = opts.stroke;
+  ctx.stroke();
+
+  drawPersonIcon(ctx, cx, cy, r * 0.72, opts.fg);
+
+  if (opts.field) {
+    const br = Math.max(7.5, r * 0.42);
+    drawFieldBadge(
+      ctx,
+      opts.field,
+      cx + r * 0.68,
+      cy - r * 0.62,
+      br,
+      opts.badgeBg ?? "#DB0D75",
+      "#FFFFFF",
+      opts.badgeFg ?? "#FFFFFF",
+      opts.alpha
+    );
+  }
   ctx.restore();
 }
 
@@ -455,42 +632,19 @@ function drawMini3DHubBlock(
   ctx.restore();
 }
 
-function drawWrapText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  maxW: number,
-  lineH: number
-) {
-  const words = text.split(" ");
-  let line = "";
-  let currY = y;
-  for (let i = 0; i < words.length; i++) {
-    const test = line ? `${line} ${words[i]}` : words[i];
-    if (ctx.measureText(test).width > maxW && line) {
-      ctx.fillText(line, x, currY);
-      line = words[i];
-      currY += lineH;
-    } else {
-      line = test;
-    }
-  }
-  if (line) {
-    ctx.fillText(line, x, currY);
-  }
-}
-
 /**
- * Interactive 20-second Mentorship storytelling loop on the right half-screen
+ * Pure-icon 20-second Mentorship storytelling loop on the right half-screen
  * + scroll-driven morph into a dense rotating 110-node 3D Knowledge Graph Globe.
  *
+ * Zero rectangular text banners, zero country codes, zero emojis —
+ * strictly crisp Google-Material-style vector Person & Field icons.
+ *
  * Stages (hero top):
- * 1) 0.0–3.4s: Request Broadcast from India to 10 global user nodes (Globe VISIBLE)
- * 2) 3.4–6.2s: Smart skill filtering dims crowd, experts read & top match locks (Globe VISIBLE)
- * 3) 6.2–10.6s: Globe hides -> Live 1-on-1 Meet conversation card (Globe HIDDEN)
- * 4) 10.6–14.2s: Globe returns -> Multi-user global connections wave (Globe VISIBLE)
- * 5) 14.2–20.0s: Globe hides -> Structured GrowHaz Knowledge Graph builds (Globe HIDDEN)
+ * 1) 0.0–3.5s: Broadcast from India Person icon to 10 global Person icons (Globe VISIBLE)
+ * 2) 3.5–6.5s: Smart filtering dims crowd; 3 experts show bouncing dots; top match locks (Globe VISIBLE)
+ * 3) 6.5–10.5s: Two floating Person medallions + Meet Camera icon + live waveform (Globe HIDDEN)
+ * 4) 10.5–14.5s: 6 simultaneous global Person <-> Expert arcs with field badges (Globe VISIBLE)
+ * 5) 14.5–20.0s: Pure Icon Knowledge Graph: 5 Field hubs + 10 orbiting Person nodes (Globe HIDDEN)
  */
 export function GlobeToMentorshipMorph({
   active,
@@ -610,10 +764,10 @@ export function GlobeToMentorshipMorph({
       const stageAlpha = isDesktop ? 1 : 0.22;
       const timeSec = now * 0.001;
 
-      // Determine desired amCharts World Globe visibility
+      // Sync amCharts World Globe visibility with story stages & scroll
       if (sm > 0.08) {
         reportGlobeVis(false);
-      } else if (cycleTime < 6.2 || (cycleTime >= 10.6 && cycleTime < 14.2)) {
+      } else if (cycleTime < 6.5 || (cycleTime >= 10.5 && cycleTime < 14.5)) {
         reportGlobeVis(true);
       } else {
         reportGlobeVis(false);
@@ -624,45 +778,32 @@ export function GlobeToMentorshipMorph({
       const stageCy = height * 0.50;
       const stageW = isDesktop ? Math.min(width * 0.41, 520) : width * 0.76;
       const stageH = Math.min(height * 0.66, 480);
-      const pillY = Math.max(height * 0.145, 96);
 
-      // Visual node coordinates positioned inside the globe circle
       const mapRadius = Math.min(globeMetrics.radius * 0.78, stageW * 0.52);
       const mapCx = isDesktop ? globeMetrics.cx - globeMetrics.radius * 0.08 : globeMetrics.cx;
       const mapCy = globeMetrics.cy;
 
       // -----------------------------------------------------------
-      // HERO STORY STAGES (when not scrolled down into 3D KG Globe)
+      // HERO STORY STAGES (pure vector icons, no text boxes)
       // -----------------------------------------------------------
       if (flatAlpha > 0.02) {
         const sFade = flatAlpha * stageAlpha;
 
-        // ---- STAGE 1 (0.0 -> 3.4s): Broadcast from India ----
-        if (cycleTime < 3.4) {
+        // ---- STAGE 1 (0.0 -> 3.5s): Broadcast from India Person Icon ----
+        if (cycleTime < 3.5) {
           const st = cycleTime;
           const enter = Math.min(1, st / 0.4);
-          const exit = Math.min(1, (3.4 - st) / 0.35);
+          const exit = Math.min(1, (3.5 - st) / 0.35);
           const a = sFade * enter * exit;
           const ox = mapCx + INDIA_ORIGIN.ox * mapRadius;
           const oy = mapCy + INDIA_ORIGIN.oy * mapRadius;
 
-          if (isDesktop) {
-            drawTopStatusPill(
-              ctx,
-              stageCx,
-              pillY,
-              "STEP 1 · REQUEST BROADCAST FROM INDIA",
-              true,
-              a
-            );
-          }
-
           // Pulsing broadcast rings from India
           for (let r = 0; r < 2; r++) {
-            const rp = ((st * 0.75 + r * 0.5) % 1);
+            const rp = (st * 0.72 + r * 0.5) % 1;
             ctx.save();
             ctx.beginPath();
-            ctx.arc(ox, oy, 10 + rp * mapRadius * 0.55, 0, Math.PI * 2);
+            ctx.arc(ox, oy, 18 + rp * mapRadius * 0.55, 0, Math.PI * 2);
             ctx.strokeStyle = `rgba(219, 13, 117, ${(1 - rp) * 0.42 * a})`;
             ctx.lineWidth = 1.8;
             ctx.stroke();
@@ -678,14 +819,13 @@ export function GlobeToMentorshipMorph({
 
             if (arcT > 0.02) {
               ctx.save();
-              ctx.globalAlpha = a * 0.55;
+              ctx.globalAlpha = a * 0.58;
               const { mx, my } = drawQuadraticArc(ctx, ox, oy, px, py, 24 + (idx % 3) * 14);
               ctx.strokeStyle = peer.isCandidate ? "#DB0D75" : "#134371";
               ctx.lineWidth = peer.isCandidate ? 1.8 : 1.1;
               ctx.setLineDash([4, 4]);
               ctx.stroke();
 
-              // Traveling request pulse
               if (arcT < 0.99) {
                 const pt = evalQuadBezier(ox, oy, mx, my, px, py, easeT);
                 ctx.setLineDash([]);
@@ -697,82 +837,44 @@ export function GlobeToMentorshipMorph({
               ctx.restore();
             }
 
-            // Peer dot
-            ctx.save();
-            ctx.globalAlpha = a;
-            ctx.beginPath();
-            ctx.arc(px, py, 5.2, 0, Math.PI * 2);
-            ctx.fillStyle = "#FFFFFF";
-            ctx.fill();
-            ctx.lineWidth = 1.8;
-            ctx.strokeStyle = "#134371";
-            ctx.stroke();
+            drawPersonMedallion(ctx, px, py, isDesktop ? 13 : 9, {
+              bg: "#FFFFFF",
+              stroke: peer.isCandidate ? "#DB0D75" : "#134371",
+              fg: peer.isCandidate ? "#DB0D75" : "#134371",
+              alpha: a,
+              lineWidth: peer.isCandidate ? 1.9 : 1.5,
+              shadow: isDesktop,
+            });
 
-            if (isDesktop) {
-              ctx.font = "700 8.5px Inter, system-ui, sans-serif";
-              ctx.textAlign = "center";
-              ctx.fillStyle = "#134371";
-              ctx.fillText(peer.label, px, py + 14);
-            }
-            ctx.restore();
-
-            // Pop-up message bubble after arc lands
             if (arcT > 0.82 && isDesktop) {
               const pop = easeOutBack(Math.min(1, (st - delay - 0.65) / 0.35));
-              drawMessageIconBubble(ctx, px, py - 15, pop, peer.isCandidate, a);
+              drawEnvelopeIcon(ctx, px, py - 24, pop, peer.isCandidate, a);
             }
           });
 
-          // India Origin Hub
-          ctx.save();
-          ctx.globalAlpha = a;
-          ctx.beginPath();
-          ctx.arc(ox, oy, 9, 0, Math.PI * 2);
-          ctx.fillStyle = "#134371";
-          ctx.fill();
-          ctx.lineWidth = 2.4;
-          ctx.strokeStyle = "#DB0D75";
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(ox, oy, 3, 0, Math.PI * 2);
-          ctx.fillStyle = "#FFFFFF";
-          ctx.fill();
-          ctx.restore();
-
-          if (isDesktop) {
-            drawMiniBadge(
-              ctx,
-              ox,
-              oy + 20,
-              "LEARNER · INDIA",
-              "#134371",
-              "#FFFFFF",
-              "#DB0D75",
-              a
-            );
-          }
+          // India Origin Learner Person medallion + Security field badge
+          drawPersonMedallion(ctx, ox, oy, isDesktop ? 19 : 12, {
+            bg: "#134371",
+            stroke: "#DB0D75",
+            fg: "#FFFFFF",
+            alpha: a,
+            field: isDesktop ? "security" : undefined,
+            badgeBg: "#DB0D75",
+            badgeFg: "#FFFFFF",
+            lineWidth: 2.4,
+            shadow: true,
+          });
         }
 
-        // ---- STAGE 2 (3.4 -> 6.2s): Smart Skill Filtering & Expert Reading ----
-        if (cycleTime >= 3.4 && cycleTime < 6.2) {
-          const st = cycleTime - 3.4;
+        // ---- STAGE 2 (3.5 -> 6.5s): Filter & Expert Reading Dots ----
+        if (cycleTime >= 3.5 && cycleTime < 6.5) {
+          const st = cycleTime - 3.5;
           const enter = Math.min(1, st / 0.35);
-          const exit = Math.min(1, (2.8 - st) / 0.35);
+          const exit = Math.min(1, (3.0 - st) / 0.35);
           const a = sFade * enter * exit;
-          const locked = st >= 1.5; // 4.9s in global cycle
+          const locked = st >= 1.55;
           const ox = mapCx + INDIA_ORIGIN.ox * mapRadius;
           const oy = mapCy + INDIA_ORIGIN.oy * mapRadius;
-
-          if (isDesktop) {
-            drawTopStatusPill(
-              ctx,
-              stageCx,
-              pillY,
-              "STEP 2 · FILTERING FOR DOMAIN EXPERTS",
-              locked,
-              a
-            );
-          }
 
           GLOBAL_PEERS.forEach((peer) => {
             const px = mapCx + peer.ox * mapRadius;
@@ -780,22 +882,21 @@ export function GlobeToMentorshipMorph({
 
             if (!peer.isCandidate) {
               // Dim non-matching crowd
-              ctx.save();
-              ctx.globalAlpha = a * 0.22;
-              ctx.beginPath();
-              ctx.arc(px, py, 4.2, 0, Math.PI * 2);
-              ctx.fillStyle = "#9CB0C4";
-              ctx.fill();
-              ctx.restore();
+              drawPersonMedallion(ctx, px, py, isDesktop ? 10 : 7, {
+                bg: "#F4F7FA",
+                stroke: "#9CB0C4",
+                fg: "#9CB0C4",
+                alpha: a * 0.2,
+                lineWidth: 1.1,
+              });
               return;
             }
 
-            // Illuminated specialist candidates
             const isHeroMatch = locked && peer.isTopMatch;
-            const peerAlpha = locked && !peer.isTopMatch ? a * 0.45 : a;
+            const peerAlpha = locked && !peer.isTopMatch ? a * 0.38 : a;
 
             if (isHeroMatch) {
-              // Bold glowing locked arc between India and Top Expert
+              // Glowing locked arc between India and Top Expert
               ctx.save();
               ctx.globalAlpha = a;
               const { mx, my } = drawQuadraticArc(ctx, ox, oy, px, py, 36);
@@ -807,14 +908,17 @@ export function GlobeToMentorshipMorph({
               ctx.lineWidth = 2.6;
               ctx.stroke();
 
-              const pt = evalQuadBezier(ox, oy, mx, my, px, py, (st * 1.1) % 1);
-              ctx.beginPath();
-              ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
-              ctx.fillStyle = "#FFFFFF";
-              ctx.fill();
-              ctx.strokeStyle = "#DB0D75";
-              ctx.lineWidth = 1.6;
-              ctx.stroke();
+              const ptA = evalQuadBezier(ox, oy, mx, my, px, py, (st * 1.05) % 1);
+              const ptB = evalQuadBezier(px, py, mx, my, ox, oy, (st * 1.05 + 0.5) % 1);
+              [ptA, ptB].forEach((pt) => {
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, 3.8, 0, Math.PI * 2);
+                ctx.fillStyle = "#FFFFFF";
+                ctx.fill();
+                ctx.strokeStyle = "#DB0D75";
+                ctx.lineWidth = 1.6;
+                ctx.stroke();
+              });
               ctx.restore();
             } else {
               ctx.save();
@@ -827,366 +931,258 @@ export function GlobeToMentorshipMorph({
               ctx.restore();
             }
 
-            // Candidate node ring
+            // Outer pulse ring
             ctx.save();
             ctx.globalAlpha = peerAlpha;
-            const pulseR = isHeroMatch ? 14 + Math.sin(timeSec * 8) * 3 : 11 + Math.sin(timeSec * 5) * 2;
+            const pulseR =
+              (isHeroMatch ? 24 : 18) + Math.sin(timeSec * (isHeroMatch ? 8 : 5)) * 3;
             ctx.beginPath();
             ctx.arc(px, py, pulseR, 0, Math.PI * 2);
             ctx.strokeStyle = isHeroMatch
-              ? "rgba(219, 13, 117, 0.55)"
-              : "rgba(19, 67, 113, 0.35)";
+              ? "rgba(219, 13, 117, 0.52)"
+              : "rgba(19, 67, 113, 0.34)";
             ctx.lineWidth = 1.5;
-            ctx.stroke();
-
-            ctx.beginPath();
-            ctx.arc(px, py, isHeroMatch ? 7.5 : 6, 0, Math.PI * 2);
-            ctx.fillStyle = isHeroMatch ? "#DB0D75" : "#134371";
-            ctx.fill();
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = "#FFFFFF";
             ctx.stroke();
             ctx.restore();
 
-            if (isDesktop) {
-              if (isHeroMatch) {
-                drawMiniBadge(
-                  ctx,
-                  px,
-                  py - 20,
-                  "EXPERT · SECURITY & AI",
-                  "#134371",
-                  "#FFFFFF",
-                  "#DB0D75",
-                  a
-                );
-                drawMiniBadge(
-                  ctx,
-                  px,
-                  py + 20,
-                  "MATCHED",
-                  "#DB0D75",
-                  "#FFFFFF",
-                  "#FFFFFF",
-                  a
-                );
-              } else if (!locked) {
-                drawMiniBadge(
-                  ctx,
-                  px,
-                  py - 18,
-                  "READING...",
-                  "#FFFFFF",
-                  "#134371",
-                  "#134371",
-                  peerAlpha
-                );
-              }
+            drawPersonMedallion(ctx, px, py, isHeroMatch ? 18 : 14, {
+              bg: isHeroMatch ? "#DB0D75" : "#134371",
+              stroke: "#FFFFFF",
+              fg: "#FFFFFF",
+              alpha: peerAlpha,
+              field: isDesktop ? peer.field : undefined,
+              badgeBg: isHeroMatch ? "#134371" : "#DB0D75",
+              badgeFg: "#FFFFFF",
+              lineWidth: 2.2,
+              shadow: true,
+            });
+
+            if (isDesktop && !locked) {
+              drawReadingDots(ctx, px, py - 27, timeSec, peerAlpha);
             }
           });
 
-          // India Origin
+          // India Origin Learner Person medallion
+          drawPersonMedallion(ctx, ox, oy, isDesktop ? 19 : 12, {
+            bg: "#134371",
+            stroke: "#DB0D75",
+            fg: "#FFFFFF",
+            alpha: a,
+            field: isDesktop ? "security" : undefined,
+            badgeBg: "#DB0D75",
+            badgeFg: "#FFFFFF",
+            lineWidth: 2.4,
+            shadow: true,
+          });
+        }
+
+        // ---- STAGE 3 (6.5 -> 10.5s): Floating Person Medallions + Live Meet Icon & Waveform ----
+        if (cycleTime >= 6.5 && cycleTime < 10.5 && isDesktop) {
+          const st = cycleTime - 6.5;
+          const enter = easeOutCubic(Math.min(1, st / 0.5));
+          const exit = Math.min(1, (4.0 - st) / 0.42);
+          const a = sFade * enter * exit;
+
+          const spread = Math.min(stageW * 0.34, 152) * (0.65 + 0.35 * enter);
+          const leftX = stageCx - spread;
+          const rightX = stageCx + spread;
+          const midY = stageCy;
+
+          // Subtle concentric ambient rings behind central Meet icon
+          for (let i = 0; i < 2; i++) {
+            const rp = (timeSec * 0.45 + i * 0.5) % 1;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(stageCx, midY, 26 + rp * 56, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(219, 13, 117, ${(1 - rp) * 0.25 * a})`;
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Connecting dashed tracks left <-> center <-> right
           ctx.save();
-          ctx.globalAlpha = a;
+          ctx.globalAlpha = a * 0.4;
+          ctx.strokeStyle = "#134371";
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([5, 5]);
           ctx.beginPath();
-          ctx.arc(ox, oy, 8.5, 0, Math.PI * 2);
-          ctx.fillStyle = "#134371";
-          ctx.fill();
-          ctx.lineWidth = 2.4;
-          ctx.strokeStyle = "#DB0D75";
+          ctx.moveTo(leftX + 42, midY);
+          ctx.lineTo(rightX - 42, midY);
           ctx.stroke();
           ctx.restore();
 
-          if (isDesktop) {
-            drawMiniBadge(
-              ctx,
-              ox,
-              oy + 20,
-              "LEARNER · INDIA",
-              "#134371",
-              "#FFFFFF",
-              "#DB0D75",
-              a
-            );
-          }
-        }
-
-        // ---- STAGE 3 (6.2 -> 10.6s): Live 1-on-1 Meet Conversation Panel (Globe HIDDEN) ----
-        if (cycleTime >= 6.2 && cycleTime < 10.6 && isDesktop) {
-          const st = cycleTime - 6.2;
-          const enter = easeOutCubic(Math.min(1, st / 0.45));
-          const exit = Math.min(1, (4.4 - st) / 0.4);
-          const a = sFade * enter * exit;
-
-          const cardW = Math.min(stageW * 0.92, 410);
-          const cardH = 266;
-          const cardX = stageCx - cardW / 2;
-          const cardY = stageCy - cardH / 2 + (1 - enter) * 18;
-          const cut = 14;
-
+          // Live multi-bar audio waveform flanking the center Meet icon
+          const barOffsets = [-76, -64, -52, -40, 40, 52, 64, 76];
           ctx.save();
           ctx.globalAlpha = a;
+          barOffsets.forEach((dx, idx) => {
+            const bx = stageCx + dx;
+            const amp = 5 + Math.abs(Math.sin(timeSec * 7.2 + idx * 0.85)) * 18;
+            ctx.fillStyle = idx % 2 === 0 ? "#DB0D75" : "#134371";
+            ctx.beginPath();
+            ctx.roundRect(bx - 2.2, midY - amp, 4.4, amp * 2, 2.2);
+            ctx.fill();
+          });
+          ctx.restore();
 
-          // Card drop shadow & chamfered body
-          ctx.shadowColor = "rgba(19, 67, 113, 0.14)";
-          ctx.shadowBlur = 24;
-          ctx.shadowOffsetY = 10;
-          drawChamferedRect(ctx, cardX, cardY, cardW, cardH, cut);
-          ctx.fillStyle = "#FFFFFF";
+          // Knowledge orbs passing cleanly back and forth along upper & lower arcs
+          const orb1T = (st * 0.55) % 1;
+          const orb2T = (st * 0.55 + 0.5) % 1;
+          const { mx: mx1, my: my1 } = { mx: stageCx, my: midY - 72 };
+          const { mx: mx2, my: my2 } = { mx: stageCx, my: midY + 72 };
+          const p1 = evalQuadBezier(leftX, midY - 12, mx1, my1, rightX, midY - 12, orb1T);
+          const p2 = evalQuadBezier(rightX, midY + 12, mx2, my2, leftX, midY + 12, orb2T);
+
+          ctx.save();
+          ctx.globalAlpha = a * 0.35;
+          drawQuadraticArc(ctx, leftX, midY - 12, rightX, midY - 12, 60);
+          ctx.strokeStyle = "#DB0D75";
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          drawQuadraticArc(ctx, rightX, midY + 12, leftX, midY + 12, -60);
+          ctx.strokeStyle = "#134371";
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.restore();
+
+          [
+            { pt: p1, color: "#DB0D75" },
+            { pt: p2, color: "#134371" },
+          ].forEach(({ pt, color }) => {
+            ctx.save();
+            ctx.globalAlpha = a;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
+            ctx.fillStyle = color === "#DB0D75" ? "rgba(219, 13, 117, 0.25)" : "rgba(19, 67, 113, 0.22)";
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 3.6, 0, Math.PI * 2);
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 1.5, 0, Math.PI * 2);
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fill();
+            ctx.restore();
+          });
+
+          // Central Video Camera Meet Icon medallion
+          ctx.save();
+          ctx.globalAlpha = a;
+          ctx.shadowColor = "rgba(219, 13, 117, 0.26)";
+          ctx.shadowBlur = 18;
+          ctx.shadowOffsetY = 5;
+          ctx.beginPath();
+          ctx.arc(stageCx, midY, 26, 0, Math.PI * 2);
+          ctx.fillStyle = "#DB0D75";
           ctx.fill();
           ctx.shadowBlur = 0;
           ctx.shadowOffsetY = 0;
-          ctx.lineWidth = 1.6;
-          ctx.strokeStyle = "#134371";
+          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = "#FFFFFF";
           ctx.stroke();
-
-          // Fuchsia top-left corner bracket accent
-          ctx.beginPath();
-          ctx.moveTo(cardX, cardY + cut + 14);
-          ctx.lineTo(cardX, cardY + cut);
-          ctx.lineTo(cardX + cut, cardY);
-          ctx.lineTo(cardX + cut + 24, cardY);
-          ctx.strokeStyle = "#DB0D75";
-          ctx.lineWidth = 2.6;
-          ctx.stroke();
-
-          // Header bar
-          const headerY = cardY + 26;
-          ctx.beginPath();
-          ctx.moveTo(cardX + 18, cardY + 46);
-          ctx.lineTo(cardX + cardW - 18, cardY + 46);
-          ctx.strokeStyle = "rgba(19, 67, 113, 0.14)";
-          ctx.lineWidth = 1;
-          ctx.stroke();
-
-          // Pulsing live fuchsia dot
-          ctx.beginPath();
-          ctx.arc(cardX + 28, headerY, 4.2 + Math.sin(timeSec * 8) * 0.8, 0, Math.PI * 2);
-          ctx.fillStyle = "#DB0D75";
-          ctx.fill();
-
-          ctx.font = "800 10.5px Inter, system-ui, sans-serif";
-          ctx.textAlign = "left";
-          ctx.textBaseline = "middle";
-          ctx.fillStyle = "#134371";
-          ctx.fillText("LIVE MEET · 1-ON-1 MENTORSHIP", cardX + 40, headerY + 0.5);
-
-          // Participant badges + animated waveform between them
-          const pRowY = cardY + 80;
-          const badgeW = 122;
-          const badgeH = 30;
-          const leftBx = cardX + 20;
-          const rightBx = cardX + cardW - 20 - badgeW;
-
-          // Learner badge
-          ctx.fillStyle = "#F4F7FA";
-          ctx.strokeStyle = "rgba(19, 67, 113, 0.35)";
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.roundRect(leftBx, pRowY - badgeH / 2, badgeW, badgeH, 6);
-          ctx.fill();
-          ctx.stroke();
-          ctx.font = "800 9px Inter, system-ui, sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillStyle = "#134371";
-          ctx.fillText("LEARNER · INDIA", leftBx + badgeW / 2, pRowY + 0.5);
-
-          // Verified Expert badge
-          ctx.fillStyle = "#134371";
-          ctx.strokeStyle = "#DB0D75";
-          ctx.lineWidth = 1.3;
-          ctx.beginPath();
-          ctx.roundRect(rightBx, pRowY - badgeH / 2, badgeW, badgeH, 6);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = "#FFFFFF";
-          ctx.fillText("VERIFIED EXPERT", rightBx + badgeW / 2, pRowY + 0.5);
-
-          // Multi-bar audio/video waveform between the two badges
-          const waveStart = leftBx + badgeW + 10;
-          const waveEnd = rightBx - 10;
-          const barCount = 9;
-          const barGap = (waveEnd - waveStart) / (barCount - 1);
-          for (let i = 0; i < barCount; i++) {
-            const bx = waveStart + i * barGap;
-            const amp = 4 + Math.abs(Math.sin(timeSec * 6.5 + i * 0.7)) * 11;
-            ctx.fillStyle = i % 2 === 0 ? "#DB0D75" : "#134371";
-            ctx.beginPath();
-            ctx.roundRect(bx - 1.5, pRowY - amp, 3, amp * 2, 1.5);
-            ctx.fill();
-          }
-
-          // Dialogue Bubble 1 (Learner)
-          const b1T = easeOutCubic(Math.max(0, Math.min(1, (st - 0.55) / 0.45)));
-          if (b1T > 0.02) {
-            ctx.save();
-            ctx.globalAlpha = a * b1T;
-            const bx = cardX + 20;
-            const by = cardY + 114 + (1 - b1T) * 8;
-            const bw = cardW - 76;
-            const bh = 46;
-            ctx.fillStyle = "#F4F7FA";
-            ctx.strokeStyle = "rgba(19, 67, 113, 0.2)";
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.roundRect(bx, by, bw, bh, 8);
-            ctx.fill();
-            ctx.stroke();
-            ctx.font = "600 11px Inter, system-ui, sans-serif";
-            ctx.textAlign = "left";
-            ctx.fillStyle = "#2B4563";
-            drawWrapText(
-              ctx,
-              "How do we harden JWT auth & smart contracts?",
-              bx + 12,
-              by + 17,
-              bw - 24,
-              15
-            );
-            ctx.restore();
-          }
-
-          // Dialogue Bubble 2 (Expert)
-          const b2T = easeOutCubic(Math.max(0, Math.min(1, (st - 1.55) / 0.45)));
-          if (b2T > 0.02) {
-            ctx.save();
-            ctx.globalAlpha = a * b2T;
-            const bw = cardW - 68;
-            const bh = 46;
-            const bx = cardX + cardW - 20 - bw;
-            const by = cardY + 170 + (1 - b2T) * 8;
-            ctx.fillStyle = "#134371";
-            ctx.beginPath();
-            ctx.roundRect(bx, by, bw, bh, 8);
-            ctx.fill();
-            ctx.font = "600 11px Inter, system-ui, sans-serif";
-            ctx.textAlign = "left";
-            ctx.fillStyle = "#FFFFFF";
-            drawWrapText(
-              ctx,
-              "Sharing screen — let's audit the flow & patch it live.",
-              bx + 12,
-              by + 17,
-              bw - 24,
-              15
-            );
-            ctx.restore();
-          }
-
-          // Bottom status strip
-          const footY = cardY + cardH - 22;
-          ctx.fillStyle = "rgba(219, 13, 117, 0.08)";
-          ctx.beginPath();
-          ctx.roundRect(cardX + 18, footY - 12, cardW - 36, 24, 6);
-          ctx.fill();
-
-          ctx.font = "800 8.5px Inter, system-ui, sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillStyle = "#134371";
-          ctx.fillText("KNOWLEDGE TRANSFER IN PROGRESS  →  GRAPH CAPTURE", stageCx, footY + 0.5);
-
+          drawFieldIcon(ctx, "meet", stageCx, midY, 13.5, "#FFFFFF");
           ctx.restore();
+
+          // Left Learner Medallion (white/navy, NO box/text)
+          drawPersonMedallion(ctx, leftX, midY, 38, {
+            bg: "#FFFFFF",
+            stroke: "#134371",
+            fg: "#134371",
+            alpha: a,
+            lineWidth: 2.6,
+            shadow: true,
+          });
+
+          // Right Verified Expert Medallion (navy/fuchsia + corner field icon badge)
+          drawPersonMedallion(ctx, rightX, midY, 38, {
+            bg: "#134371",
+            stroke: "#DB0D75",
+            fg: "#FFFFFF",
+            alpha: a,
+            field: "security",
+            badgeBg: "#DB0D75",
+            badgeFg: "#FFFFFF",
+            lineWidth: 2.8,
+            shadow: true,
+          });
         }
 
-        // ---- STAGE 4 (10.6 -> 14.2s): Multi-User Global Connections Wave (Globe VISIBLE) ----
-        if (cycleTime >= 10.6 && cycleTime < 14.2) {
-          const st = cycleTime - 10.6;
+        // ---- STAGE 4 (10.5 -> 14.5s): 6 Simultaneous Global Connections + Field Icons ----
+        if (cycleTime >= 10.5 && cycleTime < 14.5) {
+          const st = cycleTime - 10.5;
           const enter = Math.min(1, st / 0.35);
-          const exit = Math.min(1, (3.6 - st) / 0.35);
+          const exit = Math.min(1, (4.0 - st) / 0.35);
           const a = sFade * enter * exit;
-
-          if (isDesktop) {
-            drawTopStatusPill(
-              ctx,
-              stageCx,
-              pillY,
-              "STEP 4 · MULTIPLE LEARNERS & EXPERTS CONNECTING GLOBALLY",
-              true,
-              a
-            );
-          }
 
           MULTI_WAVE_LINKS.forEach((lk, idx) => {
             const x1 = mapCx + lk.fromOx * mapRadius;
             const y1 = mapCy + lk.fromOy * mapRadius;
             const x2 = mapCx + lk.toOx * mapRadius;
             const y2 = mapCy + lk.toOy * mapRadius;
-            const progress = Math.max(0, Math.min(1, (st - lk.delay) / 1.0));
+            const progress = Math.max(0, Math.min(1, (st - lk.delay) / 0.95));
             const easeP = easeOutCubic(progress);
+            const isPink = idx % 2 === 0;
 
             if (progress > 0.02) {
               ctx.save();
-              ctx.globalAlpha = a * 0.85;
+              ctx.globalAlpha = a * 0.88;
               const { mx, my } = drawQuadraticArc(ctx, x1, y1, x2, y2, 28 + (idx % 2) * 18);
-              ctx.strokeStyle = idx % 2 === 0 ? "#DB0D75" : "#134371";
-              ctx.lineWidth = idx % 2 === 0 ? 2.2 : 1.7;
+              ctx.strokeStyle = isPink ? "#DB0D75" : "#134371";
+              ctx.lineWidth = isPink ? 2.2 : 1.7;
               ctx.stroke();
 
-              // Moving pulse dot
-              const pt = evalQuadBezier(x1, y1, mx, my, x2, y2, (st * 0.9 + idx * 0.2) % 1);
+              const pt = evalQuadBezier(x1, y1, mx, my, x2, y2, (st * 0.85 + idx * 0.19) % 1);
               ctx.beginPath();
               ctx.arc(pt.x, pt.y, 3.6, 0, Math.PI * 2);
               ctx.fillStyle = "#FFFFFF";
               ctx.fill();
-              ctx.strokeStyle = idx % 2 === 0 ? "#DB0D75" : "#134371";
+              ctx.strokeStyle = isPink ? "#DB0D75" : "#134371";
               ctx.lineWidth = 1.6;
               ctx.stroke();
+
+              // Floating tiny field-icon badge at arc apex
+              if (isDesktop && easeP > 0.85) {
+                const apex = evalQuadBezier(x1, y1, mx, my, x2, y2, 0.5);
+                drawFieldBadge(
+                  ctx,
+                  lk.field,
+                  apex.x,
+                  apex.y,
+                  10.5,
+                  isPink ? "#134371" : "#FFFFFF",
+                  isPink ? "#DB0D75" : "#134371",
+                  isPink ? "#FFFFFF" : "#134371",
+                  a
+                );
+              }
               ctx.restore();
             }
 
-            // Endpoints
+            // Endpoints as crisp mini Person medallions
             [
               { x: x1, y: y1 },
               { x: x2, y: y2 },
             ].forEach((ep) => {
-              ctx.save();
-              ctx.globalAlpha = a;
-              ctx.beginPath();
-              ctx.arc(ep.x, ep.y, 5.5, 0, Math.PI * 2);
-              ctx.fillStyle = idx % 2 === 0 ? "#DB0D75" : "#134371";
-              ctx.fill();
-              ctx.lineWidth = 1.6;
-              ctx.strokeStyle = "#FFFFFF";
-              ctx.stroke();
-              ctx.restore();
+              drawPersonMedallion(ctx, ep.x, ep.y, isDesktop ? 11.5 : 8, {
+                bg: isPink ? "#DB0D75" : "#134371",
+                stroke: "#FFFFFF",
+                fg: "#FFFFFF",
+                alpha: a,
+                lineWidth: 1.7,
+                shadow: isDesktop,
+              });
             });
-
-            // Mini status flashes ("CONNECTED" / "LOGGED")
-            if (isDesktop && easeP > 0.88 && idx < 4) {
-              const midX = (x1 + x2) * 0.5;
-              const midY = (y1 + y2) * 0.5 - 12 - (idx % 2) * 10;
-              const isLogged = idx % 2 === 1;
-              drawMiniBadge(
-                ctx,
-                midX,
-                midY,
-                isLogged ? "LOGGED" : "CONNECTED",
-                isLogged ? "#FFFFFF" : "#134371",
-                isLogged ? "#134371" : "#FFFFFF",
-                isLogged ? "#134371" : "#DB0D75",
-                a
-              );
-            }
           });
         }
 
-        // ---- STAGE 5 (14.2 -> 20.0s): Structured GrowHaz Knowledge Graph (Globe HIDDEN) ----
-        if (cycleTime >= 14.2) {
-          const st = cycleTime - 14.2;
+        // ---- STAGE 5 (14.5 -> 20.0s): Pure Icon Knowledge Graph ----
+        if (cycleTime >= 14.5) {
+          const st = cycleTime - 14.5;
           const enter = easeOutCubic(Math.min(1, st / 0.7));
-          const exit = Math.min(1, (5.8 - st) / 0.45);
+          const exit = Math.min(1, (5.5 - st) / 0.45);
           const a = sFade * enter * exit;
-
-          if (isDesktop) {
-            drawTopStatusPill(
-              ctx,
-              stageCx,
-              pillY,
-              "STEP 5 · BUILDING LIVE KNOWLEDGE GRAPH",
-              true,
-              a
-            );
-          }
 
           const gW = stageW * 0.46;
           const gH = stageH * 0.42;
@@ -1194,7 +1190,7 @@ export function GlobeToMentorshipMorph({
           const hubCoords = KG_HUBS.map((h) => ({
             x: stageCx + h.nx * gW * (0.25 + 0.75 * enter),
             y: stageCy + h.ny * gH * (0.25 + 0.75 * enter),
-            label: h.label,
+            field: h.field,
           }));
           const leafCoords = KG_LEAVES.map((l) => ({
             x: stageCx + l.nx * gW * (0.15 + 0.85 * enter),
@@ -1203,7 +1199,7 @@ export function GlobeToMentorshipMorph({
             isExpert: l.isExpert,
           }));
 
-          // Cross-hub backbone edges (pentagon + star links to center BLOCKCHAIN hub)
+          // Cross-hub backbone edges
           const hubLinks = [
             [0, 1],
             [0, 2],
@@ -1219,15 +1215,14 @@ export function GlobeToMentorshipMorph({
             const p1 = hubCoords[u];
             const p2 = hubCoords[v];
             ctx.save();
-            ctx.globalAlpha = a * 0.55;
+            ctx.globalAlpha = a * 0.56;
             ctx.beginPath();
             ctx.moveTo(p1.x, p1.y);
             ctx.lineTo(p2.x, p2.y);
             ctx.strokeStyle = idx % 2 === 0 ? "#DB0D75" : "#134371";
-            ctx.lineWidth = idx < 5 ? 1.8 : 1.25;
+            ctx.lineWidth = idx < 5 ? 1.85 : 1.3;
             ctx.stroke();
 
-            // Flowing knowledge pulse
             if (!reducedMotion) {
               const pt = (st * 0.55 + idx * 0.19) % 1;
               ctx.beginPath();
@@ -1238,66 +1233,59 @@ export function GlobeToMentorshipMorph({
             ctx.restore();
           });
 
-          // Hub -> Leaf expert/learner edges
+          // Hub -> Leaf edges
           leafCoords.forEach((lf, idx) => {
             const h = hubCoords[lf.hubIdx];
             ctx.save();
-            ctx.globalAlpha = a * 0.45;
+            ctx.globalAlpha = a * 0.48;
             ctx.beginPath();
             ctx.moveTo(h.x, h.y);
             ctx.lineTo(lf.x, lf.y);
             ctx.strokeStyle = lf.isExpert ? "#134371" : "#546E8A";
-            ctx.lineWidth = 1.2;
+            ctx.lineWidth = 1.25;
             ctx.stroke();
 
             if (!reducedMotion) {
-              const pt = (st * 0.7 + idx * 0.14) % 1;
+              const pt = (st * 0.72 + idx * 0.14) % 1;
               ctx.beginPath();
-              ctx.arc(h.x + (lf.x - h.x) * pt, h.y + (lf.y - h.y) * pt, 2.2, 0, Math.PI * 2);
+              ctx.arc(h.x + (lf.x - h.x) * pt, h.y + (lf.y - h.y) * pt, 2.3, 0, Math.PI * 2);
               ctx.fillStyle = lf.isExpert ? "#DB0D75" : "#134371";
               ctx.fill();
             }
             ctx.restore();
           });
 
-          // Leaf Expert & Learner nodes
+          // 10 orbiting Person icon nodes (zero text)
           leafCoords.forEach((lf) => {
-            ctx.save();
-            ctx.globalAlpha = a;
-            ctx.beginPath();
-            ctx.arc(lf.x, lf.y, lf.isExpert ? 7 : 5.5, 0, Math.PI * 2);
-            ctx.fillStyle = lf.isExpert ? "#FFFFFF" : "#F4F7FA";
-            ctx.fill();
-            ctx.lineWidth = lf.isExpert ? 2 : 1.5;
-            ctx.strokeStyle = lf.isExpert ? "#DB0D75" : "#134371";
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.arc(lf.x, lf.y, 2.2, 0, Math.PI * 2);
-            ctx.fillStyle = lf.isExpert ? "#DB0D75" : "#134371";
-            ctx.fill();
-            ctx.restore();
+            drawPersonMedallion(ctx, lf.x, lf.y, isDesktop ? (lf.isExpert ? 14 : 11.5) : 8.5, {
+              bg: lf.isExpert ? "#FFFFFF" : "#F4F7FA",
+              stroke: lf.isExpert ? "#DB0D75" : "#134371",
+              fg: lf.isExpert ? "#DB0D75" : "#134371",
+              alpha: a,
+              lineWidth: lf.isExpert ? 2 : 1.5,
+              shadow: isDesktop,
+            });
           });
 
-          // 5 Central Chamfered Deep-Navy Topic Hubs
+          // 5 Deep-Navy circular Field-Icon hubs (zero text)
           hubCoords.forEach((h) => {
-            const bw = isDesktop ? 104 : 60;
-            const bh = isDesktop ? 32 : 20;
+            const hr = isDesktop ? 24 : 16;
             ctx.save();
             ctx.globalAlpha = a;
-            drawChamferedRect(ctx, h.x - bw / 2, h.y - bh / 2, bw, bh, 7);
+            ctx.shadowColor = "rgba(19, 67, 113, 0.22)";
+            ctx.shadowBlur = 14;
+            ctx.shadowOffsetY = 5;
+            ctx.beginPath();
+            ctx.arc(h.x, h.y, hr, 0, Math.PI * 2);
             ctx.fillStyle = "#134371";
             ctx.fill();
-            ctx.lineWidth = 1.6;
+            ctx.shadowBlur = 0;
+            ctx.shadowOffsetY = 0;
+            ctx.lineWidth = 2.1;
             ctx.strokeStyle = "#DB0D75";
             ctx.stroke();
 
-            if (isDesktop) {
-              ctx.font = "800 8.8px Inter, system-ui, sans-serif";
-              ctx.textAlign = "center";
-              ctx.textBaseline = "middle";
-              ctx.fillStyle = "#FFFFFF";
-              ctx.fillText(h.label, h.x, h.y + 0.5);
-            }
+            drawFieldIcon(ctx, h.field, h.x, h.y, isDesktop ? 13 : 9, "#FFFFFF");
             ctx.restore();
           });
         }
