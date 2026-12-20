@@ -88,13 +88,13 @@ const DEG = Math.PI / 180;
 // India anchor
 const INDIA_GEO = { id: "in", lon: 78.96, lat: 20.59 };
 
-// 8 global peers spanning the full Flat World Map (Americas, Europe, Middle East, Asia, Australia)
+// 8 global peers spanning all 6 continents with clean spacing around India & Europe
 const GLOBAL_PEERS: GeoPeer[] = [
   { id: "us", lon: -98.5, lat: 39.8, field: "security", isCandidate: true, isTopMatch: false, bubbleSide: "top" },
   { id: "br", lon: -51.9, lat: -14.2, field: "code", isCandidate: false, isTopMatch: false, bubbleSide: "top" },
-  { id: "uk", lon: -1.5, lat: 52.8, field: "ai", isCandidate: false, isTopMatch: false, bubbleSide: "top" },
+  { id: "za", lon: 24.0, lat: -29.0, field: "ai", isCandidate: false, isTopMatch: false, bubbleSide: "top" },
   { id: "de", lon: 10.45, lat: 51.16, field: "security", isCandidate: true, isTopMatch: true, bubbleSide: "right" },
-  { id: "ae", lon: 54.4, lat: 24.4, field: "blockchain", isCandidate: false, isTopMatch: false, bubbleSide: "left" },
+  { id: "eg", lon: 31.2, lat: 26.8, field: "blockchain", isCandidate: false, isTopMatch: false, bubbleSide: "left" },
   { id: "sg", lon: 103.8, lat: 1.35, field: "security", isCandidate: true, isTopMatch: false, bubbleSide: "top" },
   { id: "jp", lon: 138.2, lat: 36.2, field: "ai", isCandidate: false, isTopMatch: false, bubbleSide: "left" },
   { id: "au", lon: 133.8, lat: -25.3, field: "blockchain", isCandidate: false, isTopMatch: false, bubbleSide: "left" },
@@ -110,7 +110,7 @@ const MULTI_WAVE_LINKS: MultiWaveLink[] = [
   { fromId: "in", toId: "us", field: "security", delay: 0.0, microLabel: "Audit Live" },
   { fromId: "in", toId: "jp", field: "ai", delay: 0.25, microLabel: "AI Agent?" },
   { fromId: "br", toId: "de", field: "blockchain", delay: 0.45, microLabel: "Solidity Fix" },
-  { fromId: "uk", toId: "sg", field: "security", delay: 0.65 },
+  { fromId: "za", toId: "sg", field: "security", delay: 0.65 },
 ];
 
 // 5 standalone Field-Icon Knowledge Graph hubs (Stage 5)

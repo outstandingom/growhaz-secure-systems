@@ -113,8 +113,8 @@ function getSceneStyle(scene: BgScene, mentorshipMapMode: MentorshipMapMode): CS
     case "mentorship":
       if (mentorshipMapMode === "flat") {
         return {
-          opacity: 0.9,
-          transform: "translateY(-50%) translateX(-24px) scale(0.78)",
+          opacity: 0.95,
+          transform: "translateY(-50%) translateX(-18px) scale(0.84)",
           transition:
             "transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease",
         };
@@ -177,6 +177,8 @@ export function NeuralBackground() {
 
   const globeRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<any>(null);
+  const bgSeriesRef = useRef<any>(null);
+  const graticuleSeriesRef = useRef<any>(null);
   const sankeySeriesRef = useRef<any>(null);
   const currentProjRef = useRef<"globe" | "flat">("globe");
   const rotationAnimRef = useRef<any>(null);
@@ -228,10 +230,12 @@ export function NeuralBackground() {
         chart.set("projection", flatProj);
         chart.set("rotationX", 0);
         chart.set("rotationY", 0);
-        chart.set("zoomLevel", 1.04);
+        chart.set("zoomLevel", 0.88);
       } catch (err) {
         console.warn("Flat map projection switch warning:", err);
       }
+      bgSeriesRef.current?.set("visible", false);
+      graticuleSeriesRef.current?.set("visible", false);
       sankeySeriesRef.current?.set("visible", false);
       currentProjRef.current = "flat";
     } else if (desiredProj === "globe") {
@@ -245,6 +249,8 @@ export function NeuralBackground() {
         } catch (err) {
           console.warn("Globe projection restore warning:", err);
         }
+        bgSeriesRef.current?.set("visible", true);
+        graticuleSeriesRef.current?.set("visible", true);
         sankeySeriesRef.current?.set("visible", true);
         currentProjRef.current = "globe";
       }
@@ -292,6 +298,7 @@ export function NeuralBackground() {
         currentProjRef.current = "globe";
 
         const bgSeries = chart.series.push(am5map.MapPolygonSeries.new(root, {}));
+        bgSeriesRef.current = bgSeries;
         bgSeries.mapPolygons.template.setAll({
           fill: oceanIce,
           fillOpacity: 0.55,
@@ -304,6 +311,7 @@ export function NeuralBackground() {
         });
 
         const graticuleSeries = chart.series.push(am5map.GraticuleSeries.new(root, {}));
+        graticuleSeriesRef.current = graticuleSeries;
         graticuleSeries.mapLines.template.setAll({
           stroke: deepBlue,
           strokeOpacity: 0.14,
@@ -317,10 +325,10 @@ export function NeuralBackground() {
         );
         polygonSeries.mapPolygons.template.setAll({
           fill: pureWhite,
-          fillOpacity: 0.85,
+          fillOpacity: 0.92,
           stroke: deepBlue,
-          strokeWidth: 0.5,
-          strokeOpacity: 0.28,
+          strokeWidth: 0.65,
+          strokeOpacity: 0.34,
         });
 
         const coreHubs = ["IN", "US", "DE", "GB"];
@@ -433,6 +441,8 @@ export function NeuralBackground() {
         rotationAnimRef.current.stop();
         rotationAnimRef.current = null;
       }
+      bgSeriesRef.current = null;
+      graticuleSeriesRef.current = null;
       sankeySeriesRef.current = null;
       currentProjRef.current = "globe";
       chartRef.current = null;
