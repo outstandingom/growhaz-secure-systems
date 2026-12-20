@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { GlobeToNeuralMorph } from "./GlobeToNeuralMorph";
 
@@ -78,18 +78,40 @@ function ensureAmChartsLoaded(): Promise<void> {
 
 type BgScene = "home" | "security" | "blockchain" | "automation" | "inner";
 
-function getSceneStyle(scene: BgScene): { opacity: number; transform: string } {
+function getSceneStyle(scene: BgScene): CSSProperties {
   switch (scene) {
     case "home":
-      return { opacity: 0.78, transform: "translateY(-50%) scale(1)" };
+      return {
+        opacity: 0.78,
+        transform: "translateY(-50%) scale(1)",
+        transition: "transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 450ms ease",
+      };
     case "security":
-      return { opacity: 0.42, transform: "translateY(-50%) translateX(24px) scale(0.95)" };
+      return {
+        opacity: 0.42,
+        transform: "translateY(-50%) translateX(24px) scale(0.95)",
+        transition: "transform 550ms ease-out, opacity 450ms ease",
+      };
     case "blockchain":
-      return { opacity: 0.48, transform: "translateY(-50%) translateX(16px) scale(0.96)" };
+      return {
+        opacity: 0.48,
+        transform: "translateY(-50%) translateX(16px) scale(0.96)",
+        transition: "transform 550ms ease-out, opacity 450ms ease",
+      };
     case "automation":
-      return { opacity: 0, transform: "translateY(-50%) scale(0.84)" };
+      // Stage 1: Smoothly shrink the 3D World Globe down into the right-half Neural Block origin
+      return {
+        opacity: 0,
+        transform: "translateY(-50%) translateX(-18px) scale(0.13)",
+        transition:
+          "transform 520ms cubic-bezier(0.4, 0, 0.2, 1), opacity 260ms ease 260ms",
+      };
     default:
-      return { opacity: 0.36, transform: "translateY(-50%) translateX(32px) scale(0.92)" };
+      return {
+        opacity: 0.36,
+        transform: "translateY(-50%) translateX(32px) scale(0.92)",
+        transition: "transform 550ms ease-out, opacity 450ms ease",
+      };
   }
 }
 
@@ -312,14 +334,14 @@ export function NeuralBackground() {
     >
       <div className="absolute inset-0 grid-pattern opacity-45" />
 
-      {/* Persistent amCharts 5 3D World Globe (deconstructs into particles on /automation) */}
+      {/* Persistent amCharts 5 3D World Globe (shrinks into central AI Core block on /automation) */}
       <div
         ref={globeRef}
-        className="absolute top-1/2 -right-24 sm:-right-20 lg:-right-10 w-[520px] h-[520px] sm:w-[680px] sm:h-[680px] lg:w-[820px] lg:h-[820px] transition-all duration-500 ease-out"
+        className="absolute top-1/2 -right-24 sm:-right-20 lg:-right-10 w-[520px] h-[520px] sm:w-[680px] sm:h-[680px] lg:w-[820px] lg:h-[820px]"
         style={globeStyle}
       />
 
-      {/* Globe -> Particle Destruct -> ML Neural Network Assembly on /automation */}
+      {/* Globe Shrink -> AI Neural Block -> Replicating Business Task Neural Network on /automation */}
       <GlobeToNeuralMorph active={scene === "automation"} />
     </div>
   );

@@ -125,9 +125,9 @@ export default function Automation() {
         description={"Convert any website into an Android APK for free (custom branding from ₹99), run forensic file scans, and use AI automation tools built by GrowHaz."}
         path="/automation"
       />
-      {/* Hero Section – left-aligned on desktop so right half-screen Neural Network has a clean stage like Home */}
+      {/* Hero Section – left half on desktop so right half-screen Business Neural Network has a clean stage */}
       <section className="section-container px-4 sm:px-6">
-        <div className="max-w-2xl mx-auto lg:mx-0 text-center lg:text-left">
+        <div className="max-w-2xl lg:max-w-[46%] mx-auto lg:mx-0 text-center lg:text-left">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#134371] border border-[#DB0D75]/70 text-white mb-4 sm:mb-6">
             <span className="w-2 h-2 rounded-full bg-[#DB0D75]" />
             <Zap className="w-3.5 h-3.5 text-white" />
