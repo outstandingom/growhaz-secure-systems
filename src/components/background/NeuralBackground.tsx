@@ -225,7 +225,7 @@ export function NeuralBackground() {
               const bullets = dataItem.bullets;
               if (bullets) {
                 am5.array.each(bullets, (bullet: any) => {
-                  const randomDur = 2800 + Math.random() * 2600;
+                  const randomDur = 2100 + Math.random() * 1900;
                   const delay = Math.random() * randomDur;
                   const tid = window.setTimeout(() => {
                     if (disposed) return;
@@ -250,7 +250,7 @@ export function NeuralBackground() {
             key: "rotationX",
             from: -72,
             to: -72 + 360,
-            duration: 120000,
+            duration: 55000,
             loops: Infinity,
             easing: am5.ease.linear,
           });
