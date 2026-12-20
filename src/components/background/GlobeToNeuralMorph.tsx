@@ -93,9 +93,76 @@ const TASK_BLUEPRINTS: TaskBlueprint[] = [
 ];
 
 const COL_COUNTS = [4, 3, 4];
-const SPHERE_NODE_COUNT = 68;
-const SPHERE_PULSE_COUNT = 24;
+const SPHERE_NODE_COUNT = 135;
+const SPHERE_PULSE_COUNT = 44;
 const SPHERE_TILT_X = 0.31;
+
+function drawMini3DNeuralBlock(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  isAccent: boolean,
+  alpha: number
+) {
+  const rx = size;
+  const ry = size * 0.58;
+  const h = size * 1.12;
+  const topY = cy - h * 0.5;
+  const botY = topY + h;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  // Left vertical 3D facet
+  ctx.fillStyle = isAccent ? "#0D2F52" : "#285685";
+  ctx.beginPath();
+  ctx.moveTo(cx - rx, topY);
+  ctx.lineTo(cx, topY + ry);
+  ctx.lineTo(cx, botY + ry);
+  ctx.lineTo(cx - rx, botY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Right vertical 3D facet
+  ctx.fillStyle = isAccent ? "#134371" : "#D8E2EB";
+  ctx.beginPath();
+  ctx.moveTo(cx, topY + ry);
+  ctx.lineTo(cx + rx, topY);
+  ctx.lineTo(cx + rx, botY);
+  ctx.lineTo(cx, botY + ry);
+  ctx.closePath();
+  ctx.fill();
+
+  // Top diamond 3D facet
+  ctx.fillStyle = isAccent ? "#1E5B94" : "#FFFFFF";
+  ctx.beginPath();
+  ctx.moveTo(cx, topY - ry);
+  ctx.lineTo(cx + rx, topY);
+  ctx.lineTo(cx, topY + ry);
+  ctx.lineTo(cx - rx, topY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Crisp beveled edge highlight
+  ctx.strokeStyle = isAccent ? "rgba(219, 13, 117, 0.9)" : "rgba(19, 67, 113, 0.65)";
+  ctx.lineWidth = 0.95;
+  ctx.beginPath();
+  ctx.moveTo(cx - rx, topY);
+  ctx.lineTo(cx, topY + ry);
+  ctx.lineTo(cx + rx, topY);
+  ctx.moveTo(cx, topY + ry);
+  ctx.lineTo(cx, botY + ry);
+  ctx.stroke();
+
+  // Glowing fuchsia neural core dot on top facet
+  ctx.beginPath();
+  ctx.arc(cx, topY, Math.max(1.5, size * 0.28), 0, Math.PI * 2);
+  ctx.fillStyle = "#DB0D75";
+  ctx.fill();
+
+  ctx.restore();
+}
 
 function getMatchingGlobeMetrics(w: number, h: number) {
   const isLg = w >= 1024;
@@ -124,12 +191,12 @@ function buildFibonacciNeuralSphere(count: number): {
       x: Math.cos(theta) * r,
       y,
       z: Math.sin(theta) * r,
-      isAccent: i < 11 ? i === 5 || i % 3 === 0 : i % 5 === 0,
+      isAccent: i < 11 ? i === 5 || i % 2 === 0 : i % 5 === 0,
       activation: i % 7 === 0 ? 0.75 : 0.2,
     });
   }
 
-  // Nearest-neighbor geodesic synaptic edges (dist3D < 0.58, capped at 4-5 edges per node)
+  // Nearest-neighbor geodesic synaptic edges (dist3D < 0.44, capped at 6 edges per node)
   const degrees = new Array<number>(count).fill(0);
   const edgeSet = new Set<string>();
   const edges: SphereEdge[] = [];
@@ -142,14 +209,14 @@ function buildFibonacciNeuralSphere(count: number): {
       const dy = nodes[i].y - nodes[j].y;
       const dz = nodes[i].z - nodes[j].z;
       const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (d < 0.58) {
+      if (d < 0.44) {
         candidates.push({ j, d });
       }
     }
     candidates.sort((a, b) => a.d - b.d);
 
     for (const c of candidates) {
-      if (degrees[i] >= 5 || degrees[c.j] >= 5) continue;
+      if (degrees[i] >= 6 || degrees[c.j] >= 6) continue;
       const a = Math.min(i, c.j);
       const b = Math.max(i, c.j);
       const key = `${a}-${b}`;
@@ -368,7 +435,7 @@ function drawChamferedBlock(
  * - At scroll top: Globe shrinks -> AI CORE Neural Block -> 11-node Business Task Network
  *   on the right half-screen with crisp labels and forward-propagation pulses.
  * - On scroll down (scrollY 60px -> 360px): Smoothly morphs & replicates into a rotating
- *   68-node 3D Neural Network Globe at the exact right-side position and radius of the Home globe.
+ *   135-node 3D Neural Block/Synapse Globe at the exact right-side position and radius of the Home globe.
  */
 export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -629,7 +696,7 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
           const a = projected[se.from];
           const b = projected[se.to];
           const depthFactor = (a.depthNorm + b.depthNorm) * 0.5;
-          const eAlpha = sphereEdgeFade * (0.12 + depthFactor * 0.28);
+          const eAlpha = sphereEdgeFade * (0.14 + depthFactor * 0.34);
           if (eAlpha <= 0.015) continue;
 
           ctx.beginPath();
@@ -764,7 +831,7 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
         ctx.restore();
       }
 
-      // Replicate & draw the 57 extra neural-globe nodes (depth-sorted back-to-front)
+      // Replicate & draw the 124 extra neural-globe nodes (depth-sorted back-to-front)
       if (sm > 0.01 && projected.length > 0) {
         const sphereNodeFade = sm * Math.min(1, p * 1.2) * (isDesktop ? 1 : 0.45);
         const order = [];
@@ -776,37 +843,42 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
         for (const i of order) {
           const sp = sphere.nodes[i];
           const pt = projected[i];
-          const nAlpha = sphereNodeFade * (0.18 + pt.depthNorm * 0.40);
+          const nAlpha = sphereNodeFade * (0.22 + pt.depthNorm * 0.54);
           if (nAlpha <= 0.02) continue;
 
-          const baseR = (2.6 + pt.depthNorm * 2.8 + sp.activation * 1.2) * Math.min(1, sm * 1.15);
-          const isHot = sp.isAccent || sp.activation > 0.55;
+          if (sp.isAccent) {
+            const blockSize = (6.2 + pt.depthNorm * 3.8 + sp.activation * 1.0) * Math.min(1, sm * 1.15);
+            drawMini3DNeuralBlock(ctx, pt.x, pt.y, blockSize, true, Math.min(0.92, nAlpha * 1.2));
+          } else {
+            const baseR = (2.4 + pt.depthNorm * 2.5 + sp.activation * 1.1) * Math.min(1, sm * 1.15);
+            const isHot = sp.activation > 0.55;
 
-          ctx.save();
-          if (isHot && pt.depthNorm > 0.55) {
+            ctx.save();
+            if (isHot && pt.depthNorm > 0.55) {
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, baseR + 4.2, 0, Math.PI * 2);
+              ctx.fillStyle = `rgba(219, 13, 117, ${0.18 * nAlpha})`;
+              ctx.fill();
+            }
+
             ctx.beginPath();
-            ctx.arc(pt.x, pt.y, baseR + 4.5, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(219, 13, 117, ${0.18 * nAlpha})`;
+            ctx.arc(pt.x, pt.y, baseR, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.95, nAlpha * 1.4)})`;
             ctx.fill();
+            ctx.lineWidth = 1.3;
+            ctx.strokeStyle = isHot
+              ? `rgba(219, 13, 117, ${Math.min(0.9, nAlpha * 1.3)})`
+              : `rgba(19, 67, 113, ${Math.min(0.85, nAlpha * 1.25)})`;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, Math.max(1.0, baseR * 0.36), 0, Math.PI * 2);
+            ctx.fillStyle = isHot
+              ? `rgba(219, 13, 117, ${Math.min(0.9, nAlpha * 1.3)})`
+              : `rgba(19, 67, 113, ${Math.min(0.8, nAlpha * 1.15)})`;
+            ctx.fill();
+            ctx.restore();
           }
-
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, baseR, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.95, nAlpha * 1.6)})`;
-          ctx.fill();
-          ctx.lineWidth = 1.4;
-          ctx.strokeStyle = isHot
-            ? `rgba(219, 13, 117, ${Math.min(0.9, nAlpha * 1.5)})`
-            : `rgba(19, 67, 113, ${Math.min(0.85, nAlpha * 1.4)})`;
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, Math.max(1.1, baseR * 0.36), 0, Math.PI * 2);
-          ctx.fillStyle = isHot
-            ? `rgba(219, 13, 117, ${Math.min(0.9, nAlpha * 1.5)})`
-            : `rgba(19, 67, 113, ${Math.min(0.8, nAlpha * 1.3)})`;
-          ctx.fill();
-          ctx.restore();
         }
       }
 
@@ -897,39 +969,21 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
           ctx.restore();
         }
 
-        // 2) Glowing circular neural node emerges on the exact vertex as scroll morph completes
+        // 2) Crisp 3D beveled neural block emerges on the exact vertex as scroll morph completes
         if (sm > 0.15 && sp) {
           const orbT = Math.min(1, (sm - 0.15) / 0.85);
-          const depthAlpha = 0.22 + sp.depthNorm * 0.36;
+          const depthAlpha = 0.28 + sp.depthNorm * 0.52;
           const orbAlpha = orbT * pos.alpha * (isDesktop ? depthAlpha : depthAlpha * 0.45);
-          const orbR = (n.isOriginCore ? 6.2 : 3.8) * (0.75 + sp.depthNorm * 0.35);
+          const blockSize = (n.isOriginCore ? 11.5 : n.role === "core" ? 9.2 : 7.4) * (0.72 + sp.depthNorm * 0.38);
 
-          ctx.save();
-          if (n.isOriginCore || n.role === "core") {
-            ctx.beginPath();
-            ctx.arc(pos.x, pos.y, orbR + 5.5, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(219, 13, 117, ${0.24 * orbAlpha})`;
-            ctx.fill();
-          }
-
-          ctx.beginPath();
-          ctx.arc(pos.x, pos.y, orbR, 0, Math.PI * 2);
-          ctx.fillStyle = n.isOriginCore
-            ? `rgba(19, 67, 113, ${Math.min(0.95, orbAlpha * 1.6)})`
-            : `rgba(255, 255, 255, ${Math.min(0.95, orbAlpha * 1.6)})`;
-          ctx.fill();
-          ctx.lineWidth = n.isOriginCore ? 2 : 1.5;
-          ctx.strokeStyle =
-            n.isOriginCore || n.role === "core"
-              ? `rgba(219, 13, 117, ${Math.min(0.95, orbAlpha * 1.6)})`
-              : `rgba(19, 67, 113, ${Math.min(0.9, orbAlpha * 1.5)})`;
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.arc(pos.x, pos.y, Math.max(1.3, orbR * 0.38), 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(219, 13, 117, ${Math.min(0.95, orbAlpha * 1.5)})`;
-          ctx.fill();
-          ctx.restore();
+          drawMini3DNeuralBlock(
+            ctx,
+            pos.x,
+            pos.y,
+            blockSize,
+            Boolean(n.isOriginCore || n.role === "core"),
+            Math.min(0.95, orbAlpha)
+          );
         }
       }
 

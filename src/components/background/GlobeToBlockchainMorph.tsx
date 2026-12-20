@@ -104,7 +104,7 @@ const NAVY_PALETTE: IsoPalette = {
   glow: "rgba(19, 67, 113, ",
 };
 
-const SPHERE_BLOCK_COUNT = 28;
+const SPHERE_BLOCK_COUNT = 72;
 const SPHERE_TILT_X = 0.31;
 
 function getMatchingGlobeMetrics(w: number, h: number) {
@@ -147,7 +147,7 @@ function buildFibonacciBlockSphere(count: number): {
     });
   }
 
-  // Geodesic chain links (dist3D < 0.78, capped at 4 links per block for crisp mesh)
+  // Geodesic chain links (dist3D < 0.56, capped at 5 links per block for dense 72-cube mesh)
   const degrees = new Array<number>(count).fill(0);
   const linkSet = new Set<string>();
   const links: SphereChainLink[] = [];
@@ -160,14 +160,14 @@ function buildFibonacciBlockSphere(count: number): {
       const dy = nodes[i].y - nodes[j].y;
       const dz = nodes[i].z - nodes[j].z;
       const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (d < 0.78) {
+      if (d < 0.56) {
         candidates.push({ j, d });
       }
     }
     candidates.sort((a, b) => a.d - b.d);
 
     for (const c of candidates) {
-      if (degrees[i] >= 4 || degrees[c.j] >= 4) continue;
+      if (degrees[i] >= 5 || degrees[c.j] >= 5) continue;
       const a = Math.min(i, c.j);
       const b = Math.max(i, c.j);
       const key = `${a}-${b}`;
@@ -185,8 +185,8 @@ function buildFibonacciBlockSphere(count: number): {
 
   const pulses: SphereChainPulse[] = [];
   if (links.length > 0) {
-    for (let i = 0; i < 16; i++) {
-      const linkIdx = (i * 3) % links.length;
+    for (let i = 0; i < 28; i++) {
+      const linkIdx = (i * 5) % links.length;
       pulses.push({
         linkIdx,
         t: (i * 0.37) % 1,
@@ -263,7 +263,7 @@ function drawIsoCube(
   ctx.fillStyle = "rgba(19, 67, 113, 0.11)";
   ctx.fill();
 
-  if (activation > 0.25) {
+  if (activation > 0.35 && alpha > 0.42) {
     ctx.shadowColor = `${palette.glow}${Math.min(0.6, activation * 0.55)})`;
     ctx.shadowBlur = 14 + activation * 12;
   }
@@ -758,7 +758,7 @@ function buildBlockchainLayout(w: number, h: number): {
  * - At scroll top: Globe shrinks -> GENESIS 3D cube -> 5 Fuchsia blocks + pending block +
  *   2 Deep-Blue validator side-chains + 2 dApp platforms with zero overlap.
  * - On scroll down (scrollY 60px -> 360px): Smoothly morphs & replicates into a rotating
- *   28-block 3D Blockchain Cube-Network Globe matching the Home page globe position & radius.
+ *   72-cube 3D Blockchain Cube-Network Globe matching the Home page globe position & radius.
  */
 export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -1061,7 +1061,7 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
           const a = projected[sl.from];
           const b = projected[sl.to];
           const depthFactor = (a.depthNorm + b.depthNorm) * 0.5;
-          const lAlpha = sphereLinkFade * (0.12 + depthFactor * 0.30);
+          const lAlpha = sphereLinkFade * (0.14 + depthFactor * 0.34);
           if (lAlpha <= 0.015) continue;
 
           ctx.beginPath();
@@ -1070,7 +1070,7 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
           ctx.strokeStyle = sl.isFuchsia
             ? `rgba(219, 13, 117, ${lAlpha})`
             : `rgba(19, 67, 113, ${lAlpha})`;
-          ctx.lineWidth = sl.isFuchsia ? 1.5 : 1.05;
+          ctx.lineWidth = sl.isFuchsia ? 1.7 : 1.2;
           ctx.stroke();
         }
         ctx.restore();
@@ -1191,10 +1191,10 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
           sortKey,
           render: () => {
             const targetDepth = sp ? sp.depthNorm : 0.7;
-            const sphereScaleFactor = 0.68 + 0.38 * targetDepth;
-            const miniRx = (b.kind === "main" || b.isGenesis ? 13.5 : 11.5) * sphereScaleFactor;
+            const sphereScaleFactor = 0.62 + 0.44 * targetDepth;
+            const miniRx = (b.kind === "main" || b.isGenesis ? 16.5 : 14) * sphereScaleFactor;
             const miniRy = miniRx * 0.58;
-            const miniH = miniRx * 1.08;
+            const miniH = miniRx * 1.28;
 
             const flatRx = b.rx * pose.scale;
             const flatRy = b.ry * pose.scale;
@@ -1205,8 +1205,8 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
             const bh = flatH + (miniH - flatH) * sm;
 
             const sphereAlpha = isDesktop
-              ? 0.16 + targetDepth * 0.40
-              : (0.16 + targetDepth * 0.32) * 0.45;
+              ? 0.22 + targetDepth * 0.56
+              : (0.22 + targetDepth * 0.56) * 0.45;
             const baseFlatAlpha = pose.alpha * globalFade;
             const alpha = baseFlatAlpha + (sphereAlpha * pose.alpha - baseFlatAlpha) * sm;
             const act = sp ? Math.max(b.activation * (1 - sm), sp.depthNorm * sm * 0.45) : b.activation;
@@ -1273,7 +1273,7 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
         });
       }
 
-      // 2) Replicated 14 extra mini 3D isometric blocks on the sphere (indices 14..27)
+      // 2) Replicated 58 extra mini 3D isometric blocks on the sphere (indices 14..71)
       if (sm > 0.01 && projected.length > 0) {
         const extraFade = sm * Math.min(1, p * 1.2);
         for (let i = blocks.length; i < sphere.nodes.length; i++) {
@@ -1282,12 +1282,13 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
           items.push({
             sortKey: sp.z * 1000,
             render: () => {
-              const sFactor = (0.68 + 0.38 * sp.depthNorm) * Math.min(1, sm * 1.15);
-              const rx = (sn.isFuchsia ? 12.5 : 11) * sFactor;
+              const sFactor = (0.62 + 0.44 * sp.depthNorm) * Math.min(1, sm * 1.15);
+              const rx = (sn.isFuchsia ? 15.5 : 13.5) * sFactor;
               const ry = rx * 0.58;
-              const bh = rx * 1.08;
+              const bh = rx * 1.28;
               const alpha =
-                extraFade * (isDesktop ? 0.16 + sp.depthNorm * 0.40 : (0.16 + sp.depthNorm * 0.30) * 0.45);
+                extraFade *
+                (isDesktop ? 0.22 + sp.depthNorm * 0.56 : (0.22 + sp.depthNorm * 0.56) * 0.45);
               if (alpha <= 0.02) return;
               drawIsoCube(
                 ctx,
