@@ -1,9 +1,10 @@
 "use client";
 
-import { type CSSProperties, useEffect, useRef } from "react";
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { GlobeToNeuralMorph } from "./GlobeToNeuralMorph";
 import { GlobeToBlockchainMorph } from "./GlobeToBlockchainMorph";
+import { GlobeToMentorshipMorph } from "./GlobeToMentorshipMorph";
 
 declare global {
   interface Window {
@@ -77,9 +78,9 @@ function ensureAmChartsLoaded(): Promise<void> {
   return amChartsLoadPromise;
 }
 
-type BgScene = "home" | "security" | "blockchain" | "automation" | "inner";
+type BgScene = "home" | "security" | "blockchain" | "automation" | "mentorship" | "inner";
 
-function getSceneStyle(scene: BgScene): CSSProperties {
+function getSceneStyle(scene: BgScene, mentorshipGlobeVisible: boolean): CSSProperties {
   switch (scene) {
     case "home":
       return {
@@ -109,6 +110,19 @@ function getSceneStyle(scene: BgScene): CSSProperties {
         transition:
           "transform 520ms cubic-bezier(0.4, 0, 0.2, 1), opacity 260ms ease 260ms",
       };
+    case "mentorship":
+      return mentorshipGlobeVisible
+        ? {
+            opacity: 0.72,
+            transform: "translateY(-50%) scale(1)",
+            transition:
+              "transform 600ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease",
+          }
+        : {
+            opacity: 0,
+            transform: "translateY(-50%) scale(0.86)",
+            transition: "transform 520ms ease-in-out, opacity 420ms ease",
+          };
     default:
       return {
         opacity: 0.36,
@@ -135,8 +149,22 @@ export function NeuralBackground() {
       ? "blockchain"
       : pathname.startsWith("/automation")
       ? "automation"
+      : pathname.startsWith("/mentorship") || pathname.startsWith("/learning-requests")
+      ? "mentorship"
       : "inner";
-  const globeStyle = getSceneStyle(scene);
+
+  const [mentorshipGlobeVisible, setMentorshipGlobeVisible] = useState(true);
+  useEffect(() => {
+    if (scene !== "mentorship") {
+      setMentorshipGlobeVisible(true);
+    }
+  }, [scene]);
+
+  const handleMentorshipGlobeVis = useCallback((visible: boolean) => {
+    setMentorshipGlobeVisible(visible);
+  }, []);
+
+  const globeStyle = getSceneStyle(scene, mentorshipGlobeVisible);
 
   const globeRef = useRef<HTMLDivElement | null>(null);
 
@@ -349,6 +377,12 @@ export function NeuralBackground() {
 
       {/* Globe Shrink -> 3D Isometric Genesis Block -> Replicating Blockchain on /blockchain, /blockchain-enterprise, /verify */}
       <GlobeToBlockchainMorph active={scene === "blockchain"} />
+
+      {/* Global Request -> Skill Filter -> Live 1-on-1 Meet -> Multi-User Connections -> Knowledge Graph on /mentorship */}
+      <GlobeToMentorshipMorph
+        active={scene === "mentorship"}
+        onGlobeVisibilityChange={handleMentorshipGlobeVis}
+      />
     </div>
   );
 }

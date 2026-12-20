@@ -268,20 +268,20 @@ export default function Mentorship() {
       />
       {/* Hero Section */}
       <section className="section-container">
-        <div className="max-w-6xl mx-auto text-center">
+        <div className="max-w-2xl lg:max-w-[48%] mx-auto lg:mx-0 text-center lg:text-left">
           <Badge variant="outline" className="mb-4 px-4 py-1.5 text-xs font-medium uppercase tracking-wider">
-            Learn & Mentorship
+            Learn &amp; Mentorship
           </Badge>
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6">
             Learn Real Skills from <span className="text-gradient">Real People</span>
           </h1>
-          <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto mb-8">
+          <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto lg:mx-0 mb-8">
             Book 1-on-1 sessions with verified professionals or post what you want to learn 
             and get matched with skilled mentors and students in our community.
           </p>
           
           {/* Value Props */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-2 gap-4 mb-8">
             {[
               { icon: Video, label: "Live 1-on-1 Sessions" },
               { icon: Award, label: "Verified Professionals" },
@@ -295,7 +295,7 @@ export default function Mentorship() {
             ))}
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+          <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
             <LearningRequestForm onSuccess={() => setRefreshKey((k) => k + 1)} />
             <Button variant="outline" size="lg" onClick={() => {
               document.getElementById('mentors-section')?.scrollIntoView({ behavior: 'smooth' });
