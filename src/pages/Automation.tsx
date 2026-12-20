@@ -20,7 +20,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { ConverterModal } from "@/components/ConverterModal";
 import { ForensicScannerModal } from "@/components/ForensicScannerModal";
 import { TitleMarquee } from "@/components/TitleMarquee";
-import { GlobeToAutomationMorph } from "@/components/automation/GlobeToAutomationMorph";
 
 type Tool = {
   id: string;
@@ -160,11 +159,6 @@ export default function Automation() {
           </div>
 
           <TitleMarquee />
-        </div>
-
-        {/* Interactive Globe-to-AI-Automation Particle Morph Screen */}
-        <div className="max-w-5xl mx-auto mt-8 sm:mt-10">
-          <GlobeToAutomationMorph />
         </div>
       </section>
 

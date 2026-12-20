@@ -1,1 +1,0 @@
-import{i as e,n as t}from"./rolldown-runtime-8BhlS34s.js";import{aa as n,ea as r}from"./preload-helper-iffA2jTV.js";function i(e){let t=a.useContext(o);return e||t||`ltr`}var a,o,s=t((()=>{a=e(n(),1),r(),o=a.createContext(void 0)}));export{i as n,s as t};

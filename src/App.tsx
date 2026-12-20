@@ -36,6 +36,7 @@ const ForensicWhitepaper = lazy(() => import("./pages/ForensicWhitepaper"));
 const FounderOmUikey = lazy(() => import("./pages/FounderOmUikey"));
 
 import { FloatingInvestButton } from "@/components/FloatingInvestButton";
+import { NeuralBackground } from "@/components/background/NeuralBackground";
 
 const queryClient = new QueryClient();
 
@@ -45,6 +46,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <NeuralBackground />
         <FloatingInvestButton />
           <Suspense fallback={<div className="min-h-screen bg-background" aria-label="Loading page" />}>
             <Routes>

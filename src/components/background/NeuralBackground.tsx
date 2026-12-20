@@ -75,18 +75,65 @@ function ensureAmChartsLoaded(): Promise<void> {
   return amChartsLoadPromise;
 }
 
+const ML_LAYERS = [
+  { title: "MESSAGES", nodes: ["WhatsApp", "Web Chat", "Instagram", "Lead Form"] },
+  { title: "AI + DNA", nodes: ["NLP Intent", "DNA Memory", "CRM Graph"] },
+  { title: "AUTOMATION", nodes: ["Auto Quote", "Book Slot", "Follow-Up"] },
+  { title: "GROWTH", nodes: ["<2s Reply", "Hot Lead", "Closed Deal"] },
+];
+
+interface MorphParticle {
+  sx: number;
+  sy: number;
+  sz: number;
+  layerIdx: number;
+  nodeIdx: number;
+  accent: boolean;
+  jitterX: number;
+  jitterY: number;
+  size: number;
+}
+
+interface SignalPulse {
+  fromLayer: number;
+  fromNode: number;
+  toLayer: number;
+  toNode: number;
+  progress: number;
+  speed: number;
+  accent: boolean;
+}
+
+type BgScene = "home" | "automation" | "minimal";
+
 /**
- * Full-site fixed background featuring the theme-matched amCharts 5 Orthographic 3D World Globe
- * positioned on the right side of the #D8E2EB Ice Blue canvas with #134371 Deep Blue hubs
- * and animated #DB0D75 Fuchsia Pink security/verification flows.
+ * Persistent site-wide background mounted once above <Routes> in App.tsx.
+ * - On `/` (Home): displays the amCharts 5 3D World Globe on the right side.
+ * - Navigating to `/automation`: smoothly dissolves the globe into 3D particles that
+ *   morph across the background into the Brain-Freeze-ML neural automation network
+ *   (Messages -> AI + DNA -> Automation -> Growth) with live Fuchsia signal pulses.
+ * - Navigating back to `/`: morphs the neural particles back into the globe seamlessly.
+ * - On other routes: fades calmly into the clean #D8E2EB Ice Blue + grid surface.
  */
 export function NeuralBackground() {
   const location = useLocation();
-  const isHomePage = location.pathname === "/";
+  const scene: BgScene =
+    location.pathname === "/"
+      ? "home"
+      : location.pathname.startsWith("/automation")
+      ? "automation"
+      : "minimal";
+
+  const sceneRef = useRef<BgScene>(scene);
   const globeRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
-    if (!isHomePage) return;
+    sceneRef.current = scene;
+  }, [scene]);
+
+  // 1. Persistent amCharts 5 3D World Globe (mounted once, never destroyed on route switch)
+  useEffect(() => {
     let disposed = false;
     let root: any = null;
     const timers: number[] = [];
@@ -121,7 +168,6 @@ export function NeuralBackground() {
           })
         );
 
-        // Ocean sphere fill
         const bgSeries = chart.series.push(am5map.MapPolygonSeries.new(root, {}));
         bgSeries.mapPolygons.template.setAll({
           fill: oceanIce,
@@ -134,7 +180,6 @@ export function NeuralBackground() {
           geometry: am5map.getGeoRectangle(90, 180, -90, -180),
         });
 
-        // Subtle graticule grid
         const graticuleSeries = chart.series.push(am5map.GraticuleSeries.new(root, {}));
         graticuleSeries.mapLines.template.setAll({
           stroke: deepBlue,
@@ -142,7 +187,6 @@ export function NeuralBackground() {
           strokeWidth: 0.6,
         });
 
-        // World polygons
         const polygonSeries = chart.series.push(
           am5map.MapPolygonSeries.new(root, {
             geoJSON: am5geodata_worldLow,
@@ -170,7 +214,6 @@ export function NeuralBackground() {
           });
         });
 
-        // Animated security & trust flows
         const sankeySeries = chart.series.push(
           am5map.MapSankeySeries.new(root, {
             polygonSeries,
@@ -274,7 +317,273 @@ export function NeuralBackground() {
         root = null;
       }
     };
-  }, [isHomePage]);
+  }, []);
+
+  // 2. Persistent Particle Morph Canvas: seamlessly morphs from Globe sphere -> ML Neural Automation Network on /automation
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let rafId = 0;
+    let width = 0;
+    let height = 0;
+
+    const PARTICLE_COUNT = 160;
+    const particles: MorphParticle[] = [];
+    const flatNodes: { layerIdx: number; nodeIdx: number }[] = [];
+    ML_LAYERS.forEach((l, li) => l.nodes.forEach((_, ni) => flatNodes.push({ layerIdx: li, nodeIdx: ni })));
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const phi = Math.acos(-1 + (2 * i) / PARTICLE_COUNT);
+      const theta = Math.sqrt(PARTICLE_COUNT * Math.PI) * phi;
+      const target = flatNodes[i % flatNodes.length];
+      const angle = (i * 2.39996) % (Math.PI * 2);
+      const spread = (i % 6) * 2.8;
+      particles.push({
+        sx: Math.cos(theta) * Math.sin(phi),
+        sy: Math.sin(theta) * Math.sin(phi),
+        sz: Math.cos(phi),
+        layerIdx: target.layerIdx,
+        nodeIdx: target.nodeIdx,
+        accent: i % 5 === 0,
+        jitterX: Math.cos(angle) * spread,
+        jitterY: Math.sin(angle) * spread,
+        size: i % 5 === 0 ? 3.2 : 2.1,
+      });
+    }
+
+    let pulses: SignalPulse[] = [];
+    let morph = sceneRef.current === "automation" ? 1 : 0; // 0 = sphere at right-side globe position, 1 = full ML network
+    let visibility = sceneRef.current === "automation" ? 1 : 0; // canvas opacity (visible during transition & on /automation)
+    let rotY = 0;
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const getNodePos = (layerIdx: number, nodeIdx: number) => {
+      const padX = Math.max(70, width * 0.1);
+      const padTop = Math.max(110, height * 0.18);
+      const padBottom = Math.max(80, height * 0.14);
+      const usableW = Math.max(200, width - padX * 2);
+      const usableH = Math.max(200, height - padTop - padBottom);
+      const x = padX + (usableW * layerIdx) / (ML_LAYERS.length - 1);
+      const count = ML_LAYERS[layerIdx].nodes.length;
+      const y = padTop + ((nodeIdx + 0.5) / count) * usableH;
+      return { x, y };
+    };
+
+    resize();
+    window.addEventListener("resize", resize);
+
+    const draw = () => {
+      const currentScene = sceneRef.current;
+      const targetMorph = currentScene === "automation" ? 1 : 0;
+      const morphStep = reducedMotion ? 1 : 0.045;
+      morph += (targetMorph - morph) * morphStep;
+
+      // Keep canvas visible on /automation AND while particles are actively morphing between 0 and 1
+      const isTransitioning = Math.abs(targetMorph - morph) > 0.02;
+      const targetVisibility =
+        currentScene === "automation" ? 1 : isTransitioning ? 0.9 : 0;
+      visibility += (targetVisibility - visibility) * 0.08;
+
+      ctx.clearRect(0, 0, width, height);
+
+      if (visibility > 0.01) {
+        rotY += reducedMotion ? 0 : 0.014;
+        const eased =
+          morph < 0.5 ? 2 * morph * morph : 1 - Math.pow(-2 * morph + 2, 2) / 2;
+
+        // Globe center aligns with the right-side amCharts 5 globe
+        const globeRadius = Math.min(width * 0.28, height * 0.34, 240);
+        const gxCenter = width >= 1024 ? width - globeRadius * 0.85 : width * 0.72;
+        const gyCenter = height * 0.5;
+
+        // 1. Synaptic neural network connections (Brain-Freeze-ML style)
+        if (eased > 0.22) {
+          const lineAlpha = Math.min(1, (eased - 0.22) / 0.6) * visibility;
+          for (let l = 0; l < ML_LAYERS.length - 1; l++) {
+            for (let i = 0; i < ML_LAYERS[l].nodes.length; i++) {
+              const p1 = getNodePos(l, i);
+              for (let j = 0; j < ML_LAYERS[l + 1].nodes.length; j++) {
+                const p2 = getNodePos(l + 1, j);
+                const midX = (p1.x + p2.x) / 2;
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.bezierCurveTo(midX, p1.y, midX, p2.y, p2.x, p2.y);
+                const isPinkPath = (i + j) % 4 === 0;
+                ctx.strokeStyle = isPinkPath
+                  ? `rgba(219, 13, 117, ${(0.22 * lineAlpha).toFixed(3)})`
+                  : `rgba(19, 67, 113, ${(0.14 * lineAlpha).toFixed(3)})`;
+                ctx.lineWidth = isPinkPath ? 1.5 : 1;
+                ctx.stroke();
+              }
+            }
+          }
+        }
+
+        // 2. Morphing particles (3D globe sphere -> ML node clusters)
+        const cosR = Math.cos(rotY);
+        const sinR = Math.sin(rotY);
+        const pts: { x: number; y: number; accent: boolean; depth: number; size: number }[] = [];
+
+        for (const p of particles) {
+          const rx = p.sx * cosR - p.sz * sinR;
+          const rz = p.sx * sinR + p.sz * cosR;
+          const ry = p.sy;
+          const persp = 480 / (480 - rz * globeRadius * 0.55);
+          const gx = gxCenter + rx * globeRadius * persp;
+          const gy = gyCenter + ry * globeRadius * persp;
+
+          const node = getNodePos(p.layerIdx, p.nodeIdx);
+          const tx = node.x + p.jitterX;
+          const ty = node.y + p.jitterY;
+
+          pts.push({
+            x: gx + (tx - gx) * eased,
+            y: gy + (ty - gy) * eased,
+            accent: p.accent,
+            depth: (rz + 1) / 2,
+            size: p.size,
+          });
+        }
+
+        // Globe lattice lines while dissolving/reforming sphere
+        if (eased < 0.72) {
+          const latticeAlpha = (1 - eased / 0.72) * 0.25 * visibility;
+          ctx.lineWidth = 0.9;
+          for (let i = 0; i < pts.length; i += 2) {
+            const a = pts[i];
+            for (let j = i + 1; j < pts.length; j += 3) {
+              const b = pts[j];
+              const d = Math.hypot(a.x - b.x, a.y - b.y);
+              if (d < 62) {
+                ctx.strokeStyle =
+                  a.accent || b.accent
+                    ? `rgba(219, 13, 117, ${(latticeAlpha * (1 - d / 62)).toFixed(3)})`
+                    : `rgba(19, 67, 113, ${(latticeAlpha * (1 - d / 62)).toFixed(3)})`;
+                ctx.beginPath();
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+                ctx.stroke();
+              }
+            }
+          }
+        }
+
+        for (const pt of pts) {
+          const alpha = (0.35 + pt.depth * 0.5) * visibility * (1 - eased * 0.3);
+          ctx.fillStyle = pt.accent
+            ? `rgba(219, 13, 117, ${alpha.toFixed(3)})`
+            : `rgba(19, 67, 113, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 3. ML Node rings + labels + live traveling Fuchsia message pulses
+        if (eased > 0.45) {
+          const uiAlpha = Math.min(1, (eased - 0.45) / 0.45) * visibility;
+
+          if (!reducedMotion && Math.random() < 0.14 && pulses.length < 22) {
+            const l = Math.floor(Math.random() * 3);
+            pulses.push({
+              fromLayer: l,
+              fromNode: Math.floor(Math.random() * ML_LAYERS[l].nodes.length),
+              toLayer: l + 1,
+              toNode: Math.floor(Math.random() * ML_LAYERS[l + 1].nodes.length),
+              progress: 0,
+              speed: 0.015 + Math.random() * 0.012,
+              accent: Math.random() < 0.72,
+            });
+          }
+
+          pulses = pulses.filter((pl) => pl.progress <= 1.02);
+          for (const pl of pulses) {
+            pl.progress += pl.speed;
+            if (pl.progress < 0 || pl.progress > 1) continue;
+            const p1 = getNodePos(pl.fromLayer, pl.fromNode);
+            const p2 = getNodePos(pl.toLayer, pl.toNode);
+            const t = pl.progress;
+            const inv = 1 - t;
+            const midX = (p1.x + p2.x) / 2;
+            const px =
+              inv * inv * inv * p1.x +
+              3 * inv * inv * t * midX +
+              3 * inv * t * t * midX +
+              t * t * t * p2.x;
+            const py =
+              inv * inv * inv * p1.y +
+              3 * inv * inv * t * p1.y +
+              3 * inv * t * t * p2.y +
+              t * t * t * p2.y;
+
+            ctx.fillStyle = pl.accent
+              ? `rgba(219, 13, 117, ${(0.85 * uiAlpha).toFixed(3)})`
+              : `rgba(19, 67, 113, ${(0.75 * uiAlpha).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(px, py, pl.accent ? 4.2 : 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Subtle node circles + captions in background
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          for (let l = 0; l < ML_LAYERS.length; l++) {
+            const topNode = getNodePos(l, 0);
+            ctx.font = "700 10px Inter, system-ui, sans-serif";
+            ctx.fillStyle = `rgba(19, 67, 113, ${(0.45 * uiAlpha).toFixed(3)})`;
+            ctx.fillText(ML_LAYERS[l].title, topNode.x, Math.max(88, height * 0.13));
+
+            ML_LAYERS[l].nodes.forEach((label, ni) => {
+              const { x, y } = getNodePos(l, ni);
+              ctx.fillStyle = `rgba(255, 255, 255, ${(0.78 * uiAlpha).toFixed(3)})`;
+              ctx.strokeStyle =
+                ni === 0
+                  ? `rgba(219, 13, 117, ${(0.65 * uiAlpha).toFixed(3)})`
+                  : `rgba(19, 67, 113, ${(0.38 * uiAlpha).toFixed(3)})`;
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.arc(x, y, 16, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+
+              ctx.fillStyle =
+                ni === 0
+                  ? `rgba(219, 13, 117, ${(0.85 * uiAlpha).toFixed(3)})`
+                  : `rgba(19, 67, 113, ${(0.75 * uiAlpha).toFixed(3)})`;
+              ctx.beginPath();
+              ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.font = "700 10px Inter, system-ui, sans-serif";
+              ctx.fillStyle = `rgba(19, 67, 113, ${(0.55 * uiAlpha).toFixed(3)})`;
+              ctx.fillText(label, x, y + 27);
+            });
+          }
+        }
+      }
+
+      rafId = window.requestAnimationFrame(draw);
+    };
+
+    rafId = window.requestAnimationFrame(draw);
+    return () => {
+      window.removeEventListener("resize", resize);
+      window.cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   return (
     <div
@@ -286,13 +595,22 @@ export function NeuralBackground() {
       aria-hidden="true"
     >
       <div className="absolute inset-0 grid-pattern opacity-45" />
-      {/* Background amCharts 5 3D World Globe ONLY on the Home page */}
-      {isHomePage && (
-        <div
-          ref={globeRef}
-          className="absolute top-1/2 -translate-y-1/2 -right-24 sm:-right-20 lg:-right-10 w-[520px] h-[520px] sm:w-[680px] sm:h-[680px] lg:w-[820px] lg:h-[820px] opacity-65 sm:opacity-75"
-        />
-      )}
+
+      {/* Persistent amCharts 5 3D World Globe — smoothly cross-fades out when morphing on /automation */}
+      <div
+        ref={globeRef}
+        className="absolute top-1/2 -translate-y-1/2 -right-24 sm:-right-20 lg:-right-10 w-[520px] h-[520px] sm:w-[680px] sm:h-[680px] lg:w-[820px] lg:h-[820px] transition-all duration-700 ease-in-out"
+        style={{
+          opacity: scene === "home" ? 0.78 : 0,
+          transform:
+            scene === "home"
+              ? "translateY(-50%) scale(1)"
+              : "translateY(-50%) scale(0.92)",
+        }}
+      />
+
+      {/* Persistent Particle Morph Canvas — dissolves globe into Brain-Freeze-ML neural network on /automation */}
+      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
     </div>
   );
 }
