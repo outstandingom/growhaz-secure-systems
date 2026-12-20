@@ -234,7 +234,7 @@ export default function Blockchain() {
       />
       {/* Hero */}
       <section className="section-container">
-        <div className="max-w-4xl mx-auto text-center">
+        <div className="max-w-2xl lg:max-w-[48%] mx-auto lg:mx-0 text-center lg:text-left">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-primary/10 border border-primary/20 mb-4 sm:mb-6">
             <Sparkles className="w-4 h-4 text-primary" />
             <span className="text-xs sm:text-sm font-medium text-primary">AI + Blockchain</span>
@@ -242,12 +242,12 @@ export default function Blockchain() {
           <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-4 sm:mb-6">
             Intelligent <span className="gradient-text">Document Verification</span>
           </h1>
-          <p className="text-sm sm:text-base md:text-lg text-muted-foreground max-w-2xl mx-auto mb-6 sm:mb-8 px-2">
+          <p className="text-sm sm:text-base md:text-lg text-muted-foreground max-w-2xl mx-auto lg:mx-0 mb-6 sm:mb-8 px-2 lg:px-0">
             Decentralized authentication that combines blockchain trust, AI reasoning, and a knowledge
             graph to verify the meaning — not just the bytes — of any credential.
           </p>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-2 gap-3 sm:gap-4 mb-8">
             {features.map((item, idx) => (
               <div
                 key={idx}

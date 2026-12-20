@@ -74,7 +74,7 @@ export default function EnterpriseBlockchain() {
       />
 
       <section className="section-container">
-        <div className="max-w-4xl mx-auto text-center space-y-6">
+        <div className="max-w-2xl lg:max-w-[48%] mx-auto lg:mx-0 text-center lg:text-left space-y-6">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20">
             <Layers className="w-4 h-4 text-primary" />
             <span className="text-sm font-medium text-primary">
@@ -86,13 +86,13 @@ export default function EnterpriseBlockchain() {
             Add a <span className="gradient-text">Blockchain Trust Layer</span> to Your Existing System
           </h1>
 
-          <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto lg:mx-0">
             Plug our production Arbitrum One relayer &amp; ArDrive API directly into your college ERP,
             LMS, HRMS, or company backend. Issue 100 to 2,000 verifiable certificates in one batch
             with unique IDs, QR codes, and full process timelines — zero crypto wallets required.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
             {hasOrgAccess ? (
               <Button asChild variant="hero" size="lg">
                 <Link to="/org-dashboard">

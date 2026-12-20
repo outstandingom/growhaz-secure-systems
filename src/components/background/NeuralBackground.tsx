@@ -3,6 +3,7 @@
 import { type CSSProperties, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { GlobeToNeuralMorph } from "./GlobeToNeuralMorph";
+import { GlobeToBlockchainMorph } from "./GlobeToBlockchainMorph";
 
 declare global {
   interface Window {
@@ -93,10 +94,12 @@ function getSceneStyle(scene: BgScene): CSSProperties {
         transition: "transform 550ms ease-out, opacity 450ms ease",
       };
     case "blockchain":
+      // Stage 1: Smoothly shrink the 3D World Globe down into the right-half Genesis Block origin
       return {
-        opacity: 0.48,
-        transform: "translateY(-50%) translateX(16px) scale(0.96)",
-        transition: "transform 550ms ease-out, opacity 450ms ease",
+        opacity: 0,
+        transform: "translateY(-50%) translateX(-18px) scale(0.13)",
+        transition:
+          "transform 520ms cubic-bezier(0.4, 0, 0.2, 1), opacity 260ms ease 260ms",
       };
     case "automation":
       // Stage 1: Smoothly shrink the 3D World Globe down into the right-half Neural Block origin
@@ -343,6 +346,9 @@ export function NeuralBackground() {
 
       {/* Globe Shrink -> AI Neural Block -> Replicating Business Task Neural Network on /automation */}
       <GlobeToNeuralMorph active={scene === "automation"} />
+
+      {/* Globe Shrink -> 3D Isometric Genesis Block -> Replicating Blockchain on /blockchain, /blockchain-enterprise, /verify */}
+      <GlobeToBlockchainMorph active={scene === "blockchain"} />
     </div>
   );
 }
