@@ -54,6 +54,34 @@ interface RisingParticle {
   isAccent: boolean;
 }
 
+interface SphereBlockPoint {
+  x: number;
+  y: number;
+  z: number;
+  isFuchsia: boolean;
+  activation: number;
+}
+
+interface SphereChainLink {
+  from: number;
+  to: number;
+  isFuchsia: boolean;
+}
+
+interface SphereChainPulse {
+  linkIdx: number;
+  t: number;
+  speed: number;
+  isFuchsia: boolean;
+}
+
+interface ProjectedBlockPoint {
+  x: number;
+  y: number;
+  z: number;
+  depthNorm: number; // 0 (back) -> 1 (front)
+}
+
 const FUCHSIA_PALETTE: IsoPalette = {
   topStart: "#EC2B8B",
   topEnd: "#DB0D75",
@@ -75,6 +103,124 @@ const NAVY_PALETTE: IsoPalette = {
   edgeHighlight: "#D8E2EB",
   glow: "rgba(19, 67, 113, ",
 };
+
+const SPHERE_BLOCK_COUNT = 28;
+const SPHERE_TILT_X = 0.31;
+
+function getMatchingGlobeMetrics(w: number, h: number) {
+  const isLg = w >= 1024;
+  const isSm = w >= 640;
+  const size = isLg ? 820 : isSm ? 680 : 520;
+  const rightOffset = isLg ? -40 : isSm ? -80 : -96;
+  const cx = w - rightOffset - size / 2;
+  const cy = h * 0.5;
+  const radius = size * 0.37;
+  return { cx, cy, radius };
+}
+
+function buildFibonacciBlockSphere(count: number): {
+  nodes: SphereBlockPoint[];
+  links: SphereChainLink[];
+  pulses: SphereChainPulse[];
+} {
+  const nodes: SphereBlockPoint[] = [];
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+  for (let i = 0; i < count; i++) {
+    const y = 1 - (i / (count - 1)) * 2;
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
+    const theta = goldenAngle * i;
+    // Keep hero main spine blocks (0..4) fuchsia, validators (6..11) navy, extras alternating
+    let isFuchsia: boolean;
+    if (i <= 4) isFuchsia = true;
+    else if (i === 5 || (i >= 6 && i <= 11)) isFuchsia = false;
+    else if (i === 12) isFuchsia = true;
+    else if (i === 13) isFuchsia = false;
+    else isFuchsia = i % 2 === 0;
+
+    nodes.push({
+      x: Math.cos(theta) * r,
+      y,
+      z: Math.sin(theta) * r,
+      isFuchsia,
+      activation: i === 2 ? 0.85 : 0.2,
+    });
+  }
+
+  // Geodesic chain links (dist3D < 0.78, capped at 4 links per block for crisp mesh)
+  const degrees = new Array<number>(count).fill(0);
+  const linkSet = new Set<string>();
+  const links: SphereChainLink[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const candidates: { j: number; d: number }[] = [];
+    for (let j = 0; j < count; j++) {
+      if (i === j) continue;
+      const dx = nodes[i].x - nodes[j].x;
+      const dy = nodes[i].y - nodes[j].y;
+      const dz = nodes[i].z - nodes[j].z;
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (d < 0.78) {
+        candidates.push({ j, d });
+      }
+    }
+    candidates.sort((a, b) => a.d - b.d);
+
+    for (const c of candidates) {
+      if (degrees[i] >= 4 || degrees[c.j] >= 4) continue;
+      const a = Math.min(i, c.j);
+      const b = Math.max(i, c.j);
+      const key = `${a}-${b}`;
+      if (linkSet.has(key)) continue;
+      linkSet.add(key);
+      degrees[a]++;
+      degrees[b]++;
+      links.push({
+        from: a,
+        to: b,
+        isFuchsia: nodes[a].isFuchsia && nodes[b].isFuchsia,
+      });
+    }
+  }
+
+  const pulses: SphereChainPulse[] = [];
+  if (links.length > 0) {
+    for (let i = 0; i < 16; i++) {
+      const linkIdx = (i * 3) % links.length;
+      pulses.push({
+        linkIdx,
+        t: (i * 0.37) % 1,
+        speed: 0.38 + (i % 4) * 0.1,
+        isFuchsia: links[linkIdx].isFuchsia || i % 2 === 0,
+      });
+    }
+  }
+
+  return { nodes, links, pulses };
+}
+
+function projectSpherePoint(
+  p: SphereBlockPoint,
+  cx: number,
+  cy: number,
+  radius: number,
+  cosY: number,
+  sinY: number,
+  cosX: number,
+  sinX: number
+): ProjectedBlockPoint {
+  const rx = p.x * cosY + p.z * sinY;
+  const rz1 = -p.x * sinY + p.z * cosY;
+  const ry = p.y * cosX - rz1 * sinX;
+  const rz = p.y * sinX + rz1 * cosX;
+  const persp = 1 / (1 - rz * 0.14);
+  return {
+    x: cx + rx * radius * persp,
+    y: cy + ry * radius * persp,
+    z: rz,
+    depthNorm: Math.max(0, Math.min(1, (rz + 1) * 0.5)),
+  };
+}
 
 function easeOutBack(t: number) {
   const c1 = 1.45;
@@ -163,7 +309,7 @@ function drawIsoCube(
   ctx.fillStyle = topGrad;
   ctx.fill();
 
-  // Inner translucent white cube facet (recreating SVG opacity="0.12" inner cube)
+  // Inner translucent white cube facet
   const s = 0.62;
   const irx = rx * s;
   const iry = ry * s;
@@ -171,7 +317,6 @@ function drawIsoCube(
   const iBotY = botY - h * 0.14;
   ctx.fillStyle = `rgba(255, 255, 255, ${0.14 + activation * 0.16})`;
 
-  // Inner top
   ctx.beginPath();
   ctx.moveTo(cx, iTopY - iry);
   ctx.lineTo(cx + irx, iTopY);
@@ -180,7 +325,6 @@ function drawIsoCube(
   ctx.closePath();
   ctx.fill();
 
-  // Inner left
   ctx.beginPath();
   ctx.moveTo(cx - irx, iTopY);
   ctx.lineTo(cx, iTopY + iry);
@@ -189,7 +333,6 @@ function drawIsoCube(
   ctx.closePath();
   ctx.fill();
 
-  // Inner right
   ctx.beginPath();
   ctx.moveTo(cx, iTopY + iry);
   ctx.lineTo(cx + irx, iTopY);
@@ -200,7 +343,7 @@ function drawIsoCube(
 
   // Specular top-edge & front spine highlights
   ctx.strokeStyle = palette.edgeHighlight;
-  ctx.lineWidth = 1.25;
+  ctx.lineWidth = 1.15;
   ctx.globalAlpha = alpha * (0.68 + activation * 0.3);
   ctx.beginPath();
   ctx.moveTo(cx - rx, topY);
@@ -212,7 +355,7 @@ function drawIsoCube(
 
   // Subtle rim around top face
   ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-  ctx.lineWidth = 0.85;
+  ctx.lineWidth = 0.8;
   ctx.beginPath();
   ctx.moveTo(cx, topY - ry);
   ctx.lineTo(cx + rx, topY);
@@ -243,7 +386,6 @@ function drawDashedIsoCube(
   ctx.save();
   ctx.globalAlpha = alpha;
 
-  // Translucent fill faces
   ctx.fillStyle = "rgba(19, 67, 113, 0.08)";
   ctx.beginPath();
   ctx.moveTo(cx - rx, topY);
@@ -271,7 +413,6 @@ function drawDashedIsoCube(
   ctx.closePath();
   ctx.fill();
 
-  // Animated dashed wireframe
   ctx.strokeStyle = "#134371";
   ctx.lineWidth = 1.4;
   ctx.setLineDash([4, 4]);
@@ -295,8 +436,7 @@ function drawDashedIsoCube(
 }
 
 /**
- * Draws the 3-tier stacked isometric dApp/platform node (slate bottom, fuchsia middle,
- * deep-blue top with white link glyph) plus an upward holographic light beam.
+ * Draws the 3-tier stacked isometric dApp/platform node plus an upward holographic light beam.
  */
 function drawIsoPlatform(
   ctx: CanvasRenderingContext2D,
@@ -305,7 +445,8 @@ function drawIsoPlatform(
   rx: number,
   ry: number,
   alpha: number,
-  activation: number
+  activation: number,
+  beamAlpha: number
 ) {
   const tierH = 6.5 * (rx / 32);
   const gap = 8.5 * (rx / 32);
@@ -314,26 +455,27 @@ function drawIsoPlatform(
   ctx.globalAlpha = alpha;
 
   // Upward vertical light beam gradient
-  const beamH = rx * 1.9;
-  const beamGrad = ctx.createLinearGradient(cx, cy - gap * 2, cx, cy - gap * 2 - beamH);
-  beamGrad.addColorStop(0, `rgba(219, 13, 117, ${0.22 + activation * 0.14})`);
-  beamGrad.addColorStop(0.55, "rgba(19, 67, 113, 0.08)");
-  beamGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
-  ctx.fillStyle = beamGrad;
-  ctx.beginPath();
-  ctx.moveTo(cx - rx * 0.92, cy - gap * 1.35);
-  ctx.lineTo(cx - rx * 0.92, cy - gap * 1.35 - beamH);
-  ctx.lineTo(cx + rx * 0.92, cy - gap * 1.35 - beamH);
-  ctx.lineTo(cx + rx * 0.92, cy - gap * 1.35);
-  ctx.lineTo(cx, cy - gap * 1.35 + ry * 0.92);
-  ctx.closePath();
-  ctx.fill();
+  if (beamAlpha > 0.02) {
+    const beamH = rx * 1.9;
+    const beamGrad = ctx.createLinearGradient(cx, cy - gap * 2, cx, cy - gap * 2 - beamH);
+    beamGrad.addColorStop(0, `rgba(219, 13, 117, ${(0.22 + activation * 0.14) * beamAlpha})`);
+    beamGrad.addColorStop(0.55, `rgba(19, 67, 113, ${0.08 * beamAlpha})`);
+    beamGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(cx - rx * 0.92, cy - gap * 1.35);
+    ctx.lineTo(cx - rx * 0.92, cy - gap * 1.35 - beamH);
+    ctx.lineTo(cx + rx * 0.92, cy - gap * 1.35 - beamH);
+    ctx.lineTo(cx + rx * 0.92, cy - gap * 1.35);
+    ctx.lineTo(cx, cy - gap * 1.35 + ry * 0.92);
+    ctx.closePath();
+    ctx.fill();
+  }
 
   const drawTier = (offsetY: number, topFill: string, leftFill: string, rightFill: string) => {
     const ty = cy + offsetY;
     const by = ty + tierH;
 
-    // Left bevel
     ctx.fillStyle = leftFill;
     ctx.beginPath();
     ctx.moveTo(cx - rx, ty);
@@ -343,7 +485,6 @@ function drawIsoPlatform(
     ctx.closePath();
     ctx.fill();
 
-    // Right bevel
     ctx.fillStyle = rightFill;
     ctx.beginPath();
     ctx.moveTo(cx, ty + ry);
@@ -353,7 +494,6 @@ function drawIsoPlatform(
     ctx.closePath();
     ctx.fill();
 
-    // Top diamond
     ctx.fillStyle = topFill;
     ctx.beginPath();
     ctx.moveTo(cx, ty - ry);
@@ -364,14 +504,10 @@ function drawIsoPlatform(
     ctx.fill();
   };
 
-  // Bottom tier: Slate
   drawTier(gap * 0.65, "#9CB0C4", "#546E8A", "#7A93AC");
-  // Middle tier: Fuchsia Pink
   drawTier(-gap * 0.35, "#EC2B8B", "#9D0954", "#DB0D75");
-  // Top tier: Deep Blue
   drawTier(-gap * 1.35, "#285685", "#0D2F52", "#134371");
 
-  // White chain-link glyph on top face
   const gy = cy - gap * 1.35;
   ctx.strokeStyle = "#FFFFFF";
   ctx.lineWidth = 1.6;
@@ -403,7 +539,6 @@ function drawLabelPill(
   const pillW = Math.max(textW, subW) + 14;
   const pillH = sublabel ? 25 : 16;
 
-  // Soft white backing pill for crisp legibility over ice-blue grid
   const rx = x - pillW / 2;
   const ry = y - pillH / 2;
   ctx.fillStyle = accent ? "rgba(19, 67, 113, 0.94)" : "rgba(255, 255, 255, 0.92)";
@@ -462,7 +597,7 @@ function buildBlockchainLayout(w: number, h: number): {
   const blocks: ChainBlock[] = [];
   const links: ChainLink[] = [];
 
-  // Main Spine: indices 0..4 = 5 fuchsia 3D cubes, index 5 = dashed pending block
+  // Main Spine: indices 0..4 = 5 fuchsia 3D cubes
   const mainSpecs = [
     { id: "doc-hash", label: "DOC HASH", sublabel: "SHA-256", offset: -2, delay: 0.24 },
     { id: "merkle", label: "MERKLE", sublabel: "ROOT TREE", offset: -1, delay: 0.14 },
@@ -508,7 +643,6 @@ function buildBlockchainLayout(w: number, h: number): {
     bobPhase: 4.5,
   });
 
-  // Main spine links (0->1->2->3->4) + pending link (4->5)
   for (let i = 0; i < 4; i++) {
     links.push({ from: i, to: i + 1, kind: "spine" });
   }
@@ -558,7 +692,7 @@ function buildBlockchainLayout(w: number, h: number): {
   links.push({ from: lowerStart, to: lowerStart + 1, kind: "validator" });
   links.push({ from: lowerStart + 1, to: lowerStart + 2, kind: "validator" });
 
-  // Floating Isometric Platform 1 — ORG API (upper-left of the right half, clear of val-up-0 and DOC HASH)
+  // Floating Isometric Platform 1 — ORG API (index 12)
   const plat1Idx = blocks.length;
   blocks.push({
     id: "org-api",
@@ -576,7 +710,7 @@ function buildBlockchainLayout(w: number, h: number): {
     bobPhase: 0.6,
   });
 
-  // Floating Isometric Platform 2 — QR VERIFY (lower-right of the right half, clear of val-dn-2 and ARBITRUM/NEXT)
+  // Floating Isometric Platform 2 — QR VERIFY (index 13)
   const plat2Idx = blocks.length;
   blocks.push({
     id: "qr-verify",
@@ -594,13 +728,11 @@ function buildBlockchainLayout(w: number, h: number): {
     bobPhase: 2.1,
   });
 
-  // Dashed isometric bridges connecting platforms & validator chains to the main spine
-  links.push({ from: plat1Idx, to: 1, kind: "bridge" }); // ORG API -> MERKLE
-  links.push({ from: plat2Idx, to: 3, kind: "bridge" }); // QR VERIFY -> ML-DSA
-  links.push({ from: upperStart + 1, to: 2, kind: "bridge" }); // Upper Validator -> GENESIS
-  links.push({ from: lowerStart + 1, to: 2, kind: "bridge" }); // Lower Validator -> GENESIS
+  links.push({ from: plat1Idx, to: 1, kind: "bridge" });
+  links.push({ from: plat2Idx, to: 3, kind: "bridge" });
+  links.push({ from: upperStart + 1, to: 2, kind: "bridge" });
+  links.push({ from: lowerStart + 1, to: 2, kind: "bridge" });
 
-  // Pre-seed rising holographic particles for main blocks and platforms
   const particles: RisingParticle[] = [];
   blocks.forEach((b, bIdx) => {
     if (b.kind === "main" || b.kind === "platform") {
@@ -622,22 +754,25 @@ function buildBlockchainLayout(w: number, h: number): {
 }
 
 /**
- * 4-Stage Isometric Blockchain Visual Narrative on the right half-screen:
- * 1) Globe shrinks down toward the right-half center (synchronized with NeuralBackground)
- * 2) Transforms into the central 3D Isometric Fuchsia "GENESIS" Block
- * 3) Replicates outward along the diagonal isometric axis into:
- *    - 5 Main Fuchsia blocks (DOC HASH -> MERKLE -> GENESIS -> ML-DSA -> ARBITRUM) + pending dashed block
- *    - Upper & lower Deep-Blue validator side-chains
- *    - 2 stacked 3-tier dApp platforms (ORG API & QR VERIFY) with light beams & rising particles
- * 4) Continuously animates diagonal verification pulses & floating glints across all chains.
+ * 4-Stage Isometric Blockchain Visual Narrative + Scroll-Driven 3D Blockchain Globe:
+ * - At scroll top: Globe shrinks -> GENESIS 3D cube -> 5 Fuchsia blocks + pending block +
+ *   2 Deep-Blue validator side-chains + 2 dApp platforms with zero overlap.
+ * - On scroll down (scrollY 60px -> 360px): Smoothly morphs & replicates into a rotating
+ *   28-block 3D Blockchain Cube-Network Globe matching the Home page globe position & radius.
  */
 export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const activeRef = useRef(active);
   const timelineRef = useRef(active ? 1 : 0);
+  const targetScrollRef = useRef(0);
+  const scrollMorphRef = useRef(0);
 
   useEffect(() => {
     activeRef.current = active;
+    if (active && typeof window !== "undefined" && window.scrollY < 40) {
+      targetScrollRef.current = 0;
+      scrollMorphRef.current = 0;
+    }
   }, [active]);
 
   useEffect(() => {
@@ -653,7 +788,13 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     let layout = buildBlockchainLayout(width, height);
+    let globeMetrics = getMatchingGlobeMetrics(width, height);
+    const sphere = buildFibonacciBlockSphere(SPHERE_BLOCK_COUNT);
     const pulses: ChainPulse[] = [];
+
+    const updateScrollTarget = () => {
+      targetScrollRef.current = Math.max(0, Math.min(1, (window.scrollY - 60) / 300));
+    };
 
     const resize = () => {
       width = window.innerWidth;
@@ -665,10 +806,13 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       layout = buildBlockchainLayout(width, height);
+      globeMetrics = getMatchingGlobeMetrics(width, height);
+      updateScrollTarget();
     };
 
     resize();
     window.addEventListener("resize", resize);
+    window.addEventListener("scroll", updateScrollTarget, { passive: true });
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -698,10 +842,19 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
 
       if (reducedMotion) {
         timelineRef.current = target;
-      } else if (timelineRef.current < target) {
-        timelineRef.current = Math.min(1, timelineRef.current + dt * rate);
-      } else if (timelineRef.current > target) {
-        timelineRef.current = Math.max(0, timelineRef.current - dt * rate);
+        scrollMorphRef.current = targetScrollRef.current;
+      } else {
+        if (timelineRef.current < target) {
+          timelineRef.current = Math.min(1, timelineRef.current + dt * rate);
+        } else if (timelineRef.current > target) {
+          timelineRef.current = Math.max(0, timelineRef.current - dt * rate);
+        }
+        const targetScroll = activeRef.current ? targetScrollRef.current : 0;
+        scrollMorphRef.current +=
+          (targetScroll - scrollMorphRef.current) * Math.min(1, dt * 7.5);
+        if (Math.abs(targetScroll - scrollMorphRef.current) < 0.001) {
+          scrollMorphRef.current = targetScroll;
+        }
       }
 
       const p = timelineRef.current;
@@ -712,43 +865,108 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
         return;
       }
 
+      const sm = easeInOutCubic(Math.max(0, Math.min(1, scrollMorphRef.current)));
+      const flatOnlyAlpha = Math.max(0, 1 - sm * 2.4);
+      const flatLinkFade = Math.max(0, 1 - sm * 1.4);
+
       const isDesktop = width >= 1024;
       const globalFade = isDesktop ? 1 : 0.22;
       const timeSec = now * 0.001;
       const { blocks, links, originX, originY, particles } = layout;
 
+      // Project 3D Fibonacci Blockchain Sphere vertices
+      const rotY = reducedMotion ? 0.4 : timeSec * 0.24;
+      const cosY = Math.cos(rotY);
+      const sinY = Math.sin(rotY);
+      const cosX = Math.cos(SPHERE_TILT_X);
+      const sinX = Math.sin(SPHERE_TILT_X);
+      const projected =
+        sm > 0.01
+          ? sphere.nodes.map((sp) =>
+              projectSpherePoint(
+                sp,
+                globeMetrics.cx,
+                globeMetrics.cy,
+                globeMetrics.radius,
+                cosY,
+                sinY,
+                cosX,
+                sinX
+              )
+            )
+          : [];
+
+      // Scroll Blockchain Globe subtle translucent sphere backdrop + crisp orbit rim
+      if (sm > 0.01) {
+        const sphereFade = sm * Math.min(1, p * 1.2) * (isDesktop ? 1 : 0.52);
+        ctx.save();
+        const bgGrad = ctx.createRadialGradient(
+          globeMetrics.cx - globeMetrics.radius * 0.22,
+          globeMetrics.cy - globeMetrics.radius * 0.22,
+          globeMetrics.radius * 0.08,
+          globeMetrics.cx,
+          globeMetrics.cy,
+          globeMetrics.radius
+        );
+        bgGrad.addColorStop(0, `rgba(235, 243, 250, ${0.28 * sphereFade})`);
+        bgGrad.addColorStop(0.68, `rgba(200, 216, 230, ${0.24 * sphereFade})`);
+        bgGrad.addColorStop(1, `rgba(19, 67, 113, ${0.14 * sphereFade})`);
+
+        ctx.beginPath();
+        ctx.arc(globeMetrics.cx, globeMetrics.cy, globeMetrics.radius, 0, Math.PI * 2);
+        ctx.fillStyle = bgGrad;
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = `rgba(19, 67, 113, ${0.20 * sphereFade})`;
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // Stage 2: Central GENESIS block formation (p: 0.16 -> 0.42)
       const genesisFormT = Math.max(0, Math.min(1, (p - 0.16) / 0.26));
       const liveAlpha = Math.max(0, Math.min(1, (p - 0.72) / 0.28));
 
-      // Compute each block's animated position, scale, and alpha
-      const poses = blocks.map((b) => {
-        const bob = reducedMotion ? 0 : Math.sin(timeSec * 1.9 + b.bobPhase) * 2.5 * liveAlpha;
+      // Compute each of the 14 hero blocks' animated position (flat -> lerped to sphere vertex)
+      const poses = blocks.map((b, idx) => {
+        const bob =
+          reducedMotion ? 0 : Math.sin(timeSec * 1.9 + b.bobPhase) * 2.5 * liveAlpha * (1 - sm);
+        let fx: number;
+        let fy: number;
+        let fScale: number;
+        let fAlpha: number;
+
         if (b.isGenesis) {
+          fx = originX;
+          fy = originY + bob;
+          fScale = genesisFormT > 0 ? easeOutBack(genesisFormT) : 0;
+          fAlpha = genesisFormT;
+        } else {
+          const startP = 0.34 + b.spawnDelay * 0.7;
+          const rawT = Math.max(0, Math.min(1, (p - startP) / 0.34));
+          const moveT = easeInOutCubic(rawT);
+          fx = originX + (b.x - originX) * moveT;
+          fy = originY + (b.y - originY) * moveT + bob;
+          fScale = rawT > 0 ? easeOutBack(Math.min(1, rawT * 1.15)) : 0;
+          fAlpha = Math.min(1, rawT * 1.45);
+        }
+
+        if (sm > 0.01 && projected[idx]) {
+          const sp = projected[idx];
           return {
-            x: originX,
-            y: originY + bob,
-            scale: genesisFormT > 0 ? easeOutBack(genesisFormT) : 0,
-            alpha: genesisFormT,
+            x: fx + (sp.x - fx) * sm,
+            y: fy + (sp.y - fy) * sm,
+            scale: fScale,
+            alpha: fAlpha,
           };
         }
-        const startP = 0.34 + b.spawnDelay * 0.7;
-        const rawT = Math.max(0, Math.min(1, (p - startP) / 0.34));
-        const moveT = easeInOutCubic(rawT);
-        const popScale = rawT > 0 ? easeOutBack(Math.min(1, rawT * 1.15)) : 0;
-        return {
-          x: originX + (b.x - originX) * moveT,
-          y: originY + (b.y - originY) * moveT + bob,
-          scale: popScale,
-          alpha: Math.min(1, rawT * 1.45),
-        };
+        return { x: fx, y: fy, scale: fScale, alpha: fAlpha };
       });
 
       // Stage 2 Transformation Pulse Ring when globe condenses into GENESIS cube
-      if (genesisFormT > 0.05 && p < 0.72) {
+      if (genesisFormT > 0.05 && p < 0.72 && flatLinkFade > 0.05) {
         const ringT = Math.max(0, Math.min(1, (p - 0.18) / 0.52));
         const ringR = 18 + ringT * 145;
-        const ringA = (1 - ringT) * 0.45 * globalFade;
+        const ringA = (1 - ringT) * 0.45 * globalFade * flatLinkFade;
         ctx.save();
         ctx.beginPath();
         ctx.arc(originX, originY, ringR, 0, Math.PI * 2);
@@ -764,8 +982,8 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
         ctx.restore();
       }
 
-      // Subtle isometric diamond guide rail bounding the chain (reminiscent of reference linepath polygon)
-      if (liveAlpha > 0.02) {
+      // Subtle isometric diamond guide rail (fades out cleanly on scroll)
+      if (liveAlpha > 0.02 && flatOnlyAlpha > 0.02) {
         const a = poses[0];
         const b = poses[4];
         const dx = b.x - a.x;
@@ -773,7 +991,7 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
         const padX = dx * 0.14;
         const padY = dy * 0.14;
         ctx.save();
-        ctx.globalAlpha = liveAlpha * globalFade * 0.24;
+        ctx.globalAlpha = liveAlpha * globalFade * 0.24 * flatOnlyAlpha;
         ctx.strokeStyle = "#134371";
         ctx.lineWidth = 1.2;
         ctx.setLineDash([6, 6]);
@@ -784,57 +1002,122 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
         ctx.restore();
       }
 
-      // Draw diagonal connecting links (main fuchsia spine, validator side-chains, dashed bridges)
-      for (let i = 0; i < links.length; i++) {
-        const link = links[i];
-        const a = poses[link.from];
-        const b = poses[link.to];
-        const linkAlpha = Math.min(a.alpha, b.alpha) * globalFade;
-        if (linkAlpha <= 0.02) continue;
+      // Draw flat diagonal connecting links (fade out smoothly on scroll)
+      if (flatLinkFade > 0.01) {
+        for (let i = 0; i < links.length; i++) {
+          const link = links[i];
+          const a = poses[link.from];
+          const b = poses[link.to];
+          const linkAlpha = Math.min(a.alpha, b.alpha) * globalFade * flatLinkFade;
+          if (linkAlpha <= 0.02) continue;
 
-        ctx.save();
-        ctx.globalAlpha = linkAlpha;
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
-
-        if (link.kind === "spine") {
-          ctx.strokeStyle = "#DB0D75";
-          ctx.lineWidth = 3;
-          ctx.lineCap = "round";
-        } else if (link.kind === "pending") {
-          ctx.strokeStyle = "#DB0D75";
-          ctx.lineWidth = 2;
-          ctx.setLineDash([5, 5]);
-          ctx.lineDashOffset = -(timeSec * 22);
-        } else if (link.kind === "validator") {
-          ctx.strokeStyle = "rgba(19, 67, 113, 0.55)";
-          ctx.lineWidth = 2.2;
-          ctx.lineCap = "round";
-        } else {
-          ctx.strokeStyle = "rgba(19, 67, 113, 0.42)";
-          ctx.lineWidth = 1.3;
-          ctx.setLineDash([3, 4]);
-          ctx.lineDashOffset = -(timeSec * 16);
-        }
-        ctx.stroke();
-
-        // Sliding white specular glint on validator links
-        if (link.kind === "validator" && !reducedMotion && liveAlpha > 0.2) {
-          const gt = (timeSec * 0.45 + i * 0.28) % 1;
-          const gx = a.x + (b.x - a.x) * gt;
-          const gy = a.y + (b.y - a.y) * gt;
+          ctx.save();
+          ctx.globalAlpha = linkAlpha;
           ctx.beginPath();
-          ctx.arc(gx, gy, 2.2, 0, Math.PI * 2);
-          ctx.fillStyle = "#FFFFFF";
-          ctx.globalAlpha = linkAlpha * 0.85 * liveAlpha;
-          ctx.fill();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+
+          if (link.kind === "spine") {
+            ctx.strokeStyle = "#DB0D75";
+            ctx.lineWidth = 3;
+            ctx.lineCap = "round";
+          } else if (link.kind === "pending") {
+            ctx.strokeStyle = "#DB0D75";
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            ctx.lineDashOffset = -(timeSec * 22);
+          } else if (link.kind === "validator") {
+            ctx.strokeStyle = "rgba(19, 67, 113, 0.55)";
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = "round";
+          } else {
+            ctx.strokeStyle = "rgba(19, 67, 113, 0.42)";
+            ctx.lineWidth = 1.3;
+            ctx.setLineDash([3, 4]);
+            ctx.lineDashOffset = -(timeSec * 16);
+          }
+          ctx.stroke();
+
+          if (link.kind === "validator" && !reducedMotion && liveAlpha > 0.2) {
+            const gt = (timeSec * 0.45 + i * 0.28) % 1;
+            const gx = a.x + (b.x - a.x) * gt;
+            const gy = a.y + (b.y - a.y) * gt;
+            ctx.beginPath();
+            ctx.arc(gx, gy, 2.2, 0, Math.PI * 2);
+            ctx.fillStyle = "#FFFFFF";
+            ctx.globalAlpha = linkAlpha * 0.85 * liveAlpha;
+            ctx.fill();
+          }
+          ctx.restore();
         }
-        ctx.restore();
       }
 
-      // Stage 4: Live verification data pulses across links
-      if (liveAlpha > 0.2 && !reducedMotion) {
+      // Draw 3D geodesic blockchain-globe links + traveling consensus pulses on scroll
+      if (sm > 0.01 && projected.length > 0) {
+        const sphereLinkFade = sm * Math.min(1, p * 1.2) * (isDesktop ? 1 : 0.45);
+        ctx.save();
+        for (let i = 0; i < sphere.links.length; i++) {
+          const sl = sphere.links[i];
+          const a = projected[sl.from];
+          const b = projected[sl.to];
+          const depthFactor = (a.depthNorm + b.depthNorm) * 0.5;
+          const lAlpha = sphereLinkFade * (0.12 + depthFactor * 0.30);
+          if (lAlpha <= 0.015) continue;
+
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = sl.isFuchsia
+            ? `rgba(219, 13, 117, ${lAlpha})`
+            : `rgba(19, 67, 113, ${lAlpha})`;
+          ctx.lineWidth = sl.isFuchsia ? 1.5 : 1.05;
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        for (let i = 0; i < sphere.nodes.length; i++) {
+          const floor = sphere.nodes[i].isFuchsia ? 0.24 : 0.14;
+          sphere.nodes[i].activation = Math.max(floor, sphere.nodes[i].activation - dt * 0.75);
+        }
+
+        for (let i = 0; i < sphere.pulses.length; i++) {
+          const sp = sphere.pulses[i];
+          if (!reducedMotion) {
+            sp.t += dt * sp.speed;
+            if (sp.t >= 1) {
+              const finished = sphere.links[sp.linkIdx];
+              if (finished && sphere.nodes[finished.to]) {
+                sphere.nodes[finished.to].activation = 1;
+              }
+              sp.t = 0;
+              sp.linkIdx = (sp.linkIdx + 2) % sphere.links.length;
+            }
+          }
+          const sl = sphere.links[sp.linkIdx];
+          if (!sl) continue;
+          const a = projected[sl.from];
+          const b = projected[sl.to];
+          const px = a.x + (b.x - a.x) * sp.t;
+          const py = a.y + (b.y - a.y) * sp.t;
+          const depthFactor = a.depthNorm + (b.depthNorm - a.depthNorm) * sp.t;
+          const pAlpha = sphereLinkFade * (0.24 + depthFactor * 0.62);
+
+          ctx.save();
+          ctx.globalAlpha = pAlpha;
+          ctx.beginPath();
+          ctx.arc(px, py, 2.3 + depthFactor * 1.4, 0, Math.PI * 2);
+          ctx.fillStyle = sp.isFuchsia ? "#DB0D75" : "#134371";
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(px, py, 1.1, 0, Math.PI * 2);
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Stage 4: Live flat verification pulses (fade out cleanly on scroll)
+      if (liveAlpha > 0.2 && flatLinkFade > 0.05 && !reducedMotion) {
         spawnAccum += dt;
         if (spawnAccum > 0.24) {
           spawnAccum = 0;
@@ -866,12 +1149,13 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
           const py = a.y + (b.y - a.y) * pulse.t;
 
           ctx.save();
-          ctx.globalAlpha = liveAlpha * globalFade;
+          ctx.globalAlpha = liveAlpha * globalFade * flatLinkFade;
           ctx.beginPath();
           ctx.arc(px, py, 6, 0, Math.PI * 2);
-          ctx.fillStyle = pulse.color === "#DB0D75"
-            ? "rgba(219, 13, 117, 0.25)"
-            : "rgba(19, 67, 113, 0.22)";
+          ctx.fillStyle =
+            pulse.color === "#DB0D75"
+              ? "rgba(219, 13, 117, 0.25)"
+              : "rgba(19, 67, 113, 0.22)";
           ctx.fill();
 
           ctx.beginPath();
@@ -887,31 +1171,147 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
         }
       }
 
-      // Draw blocks sorted back-to-front by Y so isometric overlaps look naturally 3D
-      const drawOrder = blocks.map((b, idx) => ({ b, idx })).sort((u, v) => poses[u.idx].y - poses[v.idx].y);
+      // Draw all blocks sorted back-to-front by Z (when on sphere) or Y (when flat)
+      type DrawItem = {
+        sortKey: number;
+        render: () => void;
+      };
+      const items: DrawItem[] = [];
 
-      for (const { b, idx } of drawOrder) {
+      // 1) Existing 14 hero blocks morphing into mini 3D isometric cubes on the sphere
+      for (let idx = 0; idx < blocks.length; idx++) {
+        const b = blocks[idx];
         const pose = poses[idx];
-        const alpha = pose.alpha * globalFade;
-        if (alpha <= 0.02 || pose.scale <= 0.05) continue;
+        if (pose.alpha <= 0.02 || pose.scale <= 0.05) continue;
 
-        const rx = b.rx * pose.scale;
-        const ry = b.ry * pose.scale;
-        const bh = b.h * pose.scale;
+        const sp = projected[idx];
+        const sortKey = sm > 0.25 && sp ? sp.z * 1000 : pose.y;
 
-        if (b.kind === "main") {
-          drawIsoCube(ctx, pose.x, pose.y, rx, ry, bh, FUCHSIA_PALETTE, alpha, b.activation);
-        } else if (b.kind === "validator") {
-          drawIsoCube(ctx, pose.x, pose.y, rx, ry, bh, NAVY_PALETTE, alpha, b.activation);
-        } else if (b.kind === "pending") {
-          drawDashedIsoCube(ctx, pose.x, pose.y, rx, ry, bh, alpha * 0.9, timeSec * 14);
-        } else if (b.kind === "platform") {
-          drawIsoPlatform(ctx, pose.x, pose.y, rx, ry, alpha, b.activation);
+        items.push({
+          sortKey,
+          render: () => {
+            const targetDepth = sp ? sp.depthNorm : 0.7;
+            const sphereScaleFactor = 0.68 + 0.38 * targetDepth;
+            const miniRx = (b.kind === "main" || b.isGenesis ? 13.5 : 11.5) * sphereScaleFactor;
+            const miniRy = miniRx * 0.58;
+            const miniH = miniRx * 1.08;
+
+            const flatRx = b.rx * pose.scale;
+            const flatRy = b.ry * pose.scale;
+            const flatH = b.h * pose.scale;
+
+            const rx = flatRx + (miniRx - flatRx) * sm;
+            const ry = flatRy + (miniRy - flatRy) * sm;
+            const bh = flatH + (miniH - flatH) * sm;
+
+            const sphereAlpha = isDesktop
+              ? 0.16 + targetDepth * 0.40
+              : (0.16 + targetDepth * 0.32) * 0.45;
+            const baseFlatAlpha = pose.alpha * globalFade;
+            const alpha = baseFlatAlpha + (sphereAlpha * pose.alpha - baseFlatAlpha) * sm;
+            const act = sp ? Math.max(b.activation * (1 - sm), sp.depthNorm * sm * 0.45) : b.activation;
+
+            if (b.kind === "main") {
+              drawIsoCube(ctx, pose.x, pose.y, rx, ry, bh, FUCHSIA_PALETTE, alpha, act);
+            } else if (b.kind === "validator") {
+              drawIsoCube(ctx, pose.x, pose.y, rx, ry, bh, NAVY_PALETTE, alpha, act);
+            } else if (b.kind === "pending") {
+              if (sm < 0.5) {
+                drawDashedIsoCube(
+                  ctx,
+                  pose.x,
+                  pose.y,
+                  rx,
+                  ry,
+                  bh,
+                  alpha * 0.9 * (1 - sm * 1.6),
+                  timeSec * 14
+                );
+              }
+              if (sm > 0.25) {
+                drawIsoCube(
+                  ctx,
+                  pose.x,
+                  pose.y,
+                  rx,
+                  ry,
+                  bh,
+                  NAVY_PALETTE,
+                  alpha * Math.min(1, (sm - 0.25) / 0.75),
+                  act
+                );
+              }
+            } else if (b.kind === "platform") {
+              if (flatOnlyAlpha > 0.02) {
+                drawIsoPlatform(
+                  ctx,
+                  pose.x,
+                  pose.y,
+                  flatRx * (1 - sm * 0.45),
+                  flatRy * (1 - sm * 0.45),
+                  baseFlatAlpha * flatOnlyAlpha,
+                  b.activation,
+                  flatOnlyAlpha
+                );
+              }
+              if (sm > 0.2) {
+                const platCubePalette = b.id === "org-api" ? FUCHSIA_PALETTE : NAVY_PALETTE;
+                drawIsoCube(
+                  ctx,
+                  pose.x,
+                  pose.y,
+                  miniRx,
+                  miniRy,
+                  miniH,
+                  platCubePalette,
+                  alpha * Math.min(1, (sm - 0.2) / 0.8),
+                  act
+                );
+              }
+            }
+          },
+        });
+      }
+
+      // 2) Replicated 14 extra mini 3D isometric blocks on the sphere (indices 14..27)
+      if (sm > 0.01 && projected.length > 0) {
+        const extraFade = sm * Math.min(1, p * 1.2);
+        for (let i = blocks.length; i < sphere.nodes.length; i++) {
+          const sn = sphere.nodes[i];
+          const sp = projected[i];
+          items.push({
+            sortKey: sp.z * 1000,
+            render: () => {
+              const sFactor = (0.68 + 0.38 * sp.depthNorm) * Math.min(1, sm * 1.15);
+              const rx = (sn.isFuchsia ? 12.5 : 11) * sFactor;
+              const ry = rx * 0.58;
+              const bh = rx * 1.08;
+              const alpha =
+                extraFade * (isDesktop ? 0.16 + sp.depthNorm * 0.40 : (0.16 + sp.depthNorm * 0.30) * 0.45);
+              if (alpha <= 0.02) return;
+              drawIsoCube(
+                ctx,
+                sp.x,
+                sp.y,
+                rx,
+                ry,
+                bh,
+                sn.isFuchsia ? FUCHSIA_PALETTE : NAVY_PALETTE,
+                alpha,
+                sn.activation * sp.depthNorm
+              );
+            },
+          });
         }
       }
 
-      // Rising holographic particles above main chain blocks & platforms
-      if (liveAlpha > 0.15) {
+      items.sort((u, v) => u.sortKey - v.sortKey);
+      for (const item of items) {
+        item.render();
+      }
+
+      // Rising holographic particles (fade out cleanly on scroll)
+      if (liveAlpha > 0.15 && flatOnlyAlpha > 0.02) {
         for (let i = 0; i < particles.length; i++) {
           const pt = particles[i];
           if (!reducedMotion) {
@@ -924,7 +1324,7 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
           const lift = b.kind === "platform" ? 56 : 44;
           const px = pose.x + pt.ox * b.rx * 0.9;
           const py = pose.y - b.h * 0.7 - pt.progress * lift;
-          const fade = Math.sin(pt.progress * Math.PI) * liveAlpha * globalFade;
+          const fade = Math.sin(pt.progress * Math.PI) * liveAlpha * globalFade * flatOnlyAlpha;
 
           ctx.save();
           ctx.globalAlpha = fade * 0.9;
@@ -936,8 +1336,8 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
         }
       }
 
-      // Desktop-only compact label pills underneath main blocks & platforms
-      if (isDesktop && liveAlpha > 0.08) {
+      // Desktop-only compact label pills underneath main blocks & platforms (fade out on scroll)
+      if (isDesktop && liveAlpha > 0.08 && flatOnlyAlpha > 0.02) {
         for (let i = 0; i < blocks.length; i++) {
           const b = blocks[i];
           if (!b.label) continue;
@@ -953,7 +1353,7 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
             b.label,
             b.sublabel,
             Boolean(b.isGenesis),
-            liveAlpha * pose.alpha
+            liveAlpha * pose.alpha * flatOnlyAlpha
           );
         }
       }
@@ -966,6 +1366,7 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", updateScrollTarget);
     };
   }, []);
 

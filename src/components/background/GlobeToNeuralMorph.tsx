@@ -34,6 +34,34 @@ interface DataPulse {
   isAccent: boolean;
 }
 
+interface SpherePoint {
+  x: number;
+  y: number;
+  z: number;
+  isAccent: boolean;
+  activation: number;
+}
+
+interface SphereEdge {
+  from: number;
+  to: number;
+  isAccent: boolean;
+}
+
+interface SpherePulse {
+  edgeIdx: number;
+  t: number;
+  speed: number;
+  isAccent: boolean;
+}
+
+interface ProjectedPoint {
+  x: number;
+  y: number;
+  z: number;
+  depthNorm: number; // 0 (back) -> 1 (front)
+}
+
 interface TaskBlueprint {
   id: string;
   label: string;
@@ -65,6 +93,178 @@ const TASK_BLUEPRINTS: TaskBlueprint[] = [
 ];
 
 const COL_COUNTS = [4, 3, 4];
+const SPHERE_NODE_COUNT = 68;
+const SPHERE_PULSE_COUNT = 24;
+const SPHERE_TILT_X = 0.31;
+
+function getMatchingGlobeMetrics(w: number, h: number) {
+  const isLg = w >= 1024;
+  const isSm = w >= 640;
+  const size = isLg ? 820 : isSm ? 680 : 520;
+  const rightOffset = isLg ? -40 : isSm ? -80 : -96;
+  const cx = w - rightOffset - size / 2;
+  const cy = h * 0.5;
+  const radius = size * 0.37;
+  return { cx, cy, radius };
+}
+
+function buildFibonacciNeuralSphere(count: number): {
+  nodes: SpherePoint[];
+  edges: SphereEdge[];
+  pulses: SpherePulse[];
+} {
+  const nodes: SpherePoint[] = [];
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+  for (let i = 0; i < count; i++) {
+    const y = 1 - (i / (count - 1)) * 2;
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
+    const theta = goldenAngle * i;
+    nodes.push({
+      x: Math.cos(theta) * r,
+      y,
+      z: Math.sin(theta) * r,
+      isAccent: i < 11 ? i === 5 || i % 3 === 0 : i % 5 === 0,
+      activation: i % 7 === 0 ? 0.75 : 0.2,
+    });
+  }
+
+  // Nearest-neighbor geodesic synaptic edges (dist3D < 0.58, capped at 4-5 edges per node)
+  const degrees = new Array<number>(count).fill(0);
+  const edgeSet = new Set<string>();
+  const edges: SphereEdge[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const candidates: { j: number; d: number }[] = [];
+    for (let j = 0; j < count; j++) {
+      if (i === j) continue;
+      const dx = nodes[i].x - nodes[j].x;
+      const dy = nodes[i].y - nodes[j].y;
+      const dz = nodes[i].z - nodes[j].z;
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (d < 0.58) {
+        candidates.push({ j, d });
+      }
+    }
+    candidates.sort((a, b) => a.d - b.d);
+
+    for (const c of candidates) {
+      if (degrees[i] >= 5 || degrees[c.j] >= 5) continue;
+      const a = Math.min(i, c.j);
+      const b = Math.max(i, c.j);
+      const key = `${a}-${b}`;
+      if (edgeSet.has(key)) continue;
+      edgeSet.add(key);
+      degrees[a]++;
+      degrees[b]++;
+      edges.push({
+        from: a,
+        to: b,
+        isAccent: (nodes[a].isAccent && nodes[b].isAccent) || edges.length % 7 === 0,
+      });
+    }
+  }
+
+  // Pre-seeded spherical pulse particles gliding smoothly along geodesic arcs
+  const pulses: SpherePulse[] = [];
+  if (edges.length > 0) {
+    for (let i = 0; i < SPHERE_PULSE_COUNT; i++) {
+      const edgeIdx = (i * 5) % edges.length;
+      pulses.push({
+        edgeIdx,
+        t: (i * 0.29) % 1,
+        speed: 0.36 + (i % 5) * 0.08,
+        isAccent: i % 3 === 0 || edges[edgeIdx].isAccent,
+      });
+    }
+  }
+
+  return { nodes, edges, pulses };
+}
+
+function projectSpherePoint(
+  p: SpherePoint,
+  cx: number,
+  cy: number,
+  radius: number,
+  cosY: number,
+  sinY: number,
+  cosX: number,
+  sinX: number
+): ProjectedPoint {
+  // Rotate around Y axis
+  const rx = p.x * cosY + p.z * sinY;
+  const rz1 = -p.x * sinY + p.z * cosY;
+  // Tilt around X axis
+  const ry = p.y * cosX - rz1 * sinX;
+  const rz = p.y * sinX + rz1 * cosX;
+  // Gentle perspective factor
+  const persp = 1 / (1 - rz * 0.14);
+  return {
+    x: cx + rx * radius * persp,
+    y: cy + ry * radius * persp,
+    z: rz,
+    depthNorm: Math.max(0, Math.min(1, (rz + 1) * 0.5)),
+  };
+}
+
+function drawSphereMeridians(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  rotY: number,
+  alpha: number
+) {
+  const cosX = Math.cos(SPHERE_TILT_X);
+  const sinX = Math.sin(SPHERE_TILT_X);
+  const steps = 48;
+
+  ctx.save();
+  ctx.lineWidth = 0.85;
+  ctx.strokeStyle = `rgba(19, 67, 113, ${0.14 * alpha})`;
+
+  // 2 longitudinal meridians + 1 equator latitude arc
+  const meridianAngles = [rotY, rotY + Math.PI * 0.5];
+  for (const ang of meridianAngles) {
+    const cY = Math.cos(ang);
+    const sY = Math.sin(ang);
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const phi = (i / steps) * Math.PI * 2;
+      const x = Math.cos(phi);
+      const y = Math.sin(phi);
+      const rx = x * cY;
+      const rz1 = -x * sY;
+      const ry = y * cosX - rz1 * sinX;
+      const rz = y * sinX + rz1 * cosX;
+      const persp = 1 / (1 - rz * 0.14);
+      const sx = cx + rx * radius * persp;
+      const sy = cy + ry * radius * persp;
+      if (i === 0) ctx.moveTo(sx, sy);
+      else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+  }
+
+  // Equator arc
+  ctx.beginPath();
+  for (let i = 0; i <= steps; i++) {
+    const theta = (i / steps) * Math.PI * 2 + rotY;
+    const x = Math.cos(theta);
+    const z = Math.sin(theta);
+    const ry = -z * sinX;
+    const rz = z * cosX;
+    const persp = 1 / (1 - rz * 0.14);
+    const sx = cx + x * radius * persp;
+    const sy = cy + ry * radius * persp;
+    if (i === 0) ctx.moveTo(sx, sy);
+    else ctx.lineTo(sx, sy);
+  }
+  ctx.strokeStyle = `rgba(219, 13, 117, ${0.12 * alpha})`;
+  ctx.stroke();
+  ctx.restore();
+}
 
 function buildBusinessNetwork(w: number, h: number): {
   nodes: BusinessNode[];
@@ -164,25 +364,25 @@ function drawChamferedBlock(
 }
 
 /**
- * 4-Stage Automation Visual Narrative on the right half-screen:
- * 1) Globe shrinks down toward the right-half center (synchronized with NeuralBackground)
- * 2) Transforms into the central chamfered "AI CORE" Neural Block
- * 3) Replicates outward (cloning along glowing pathways) into a Business Task Neural Network
- *    where every node represents a real business workflow (WhatsApp, Leads, Docs, Meetings ->
- *    NLP Engine, AI Core, Workflow AI -> 24/7 Replies, CRM Sync, APK & Apps, Audit & Docs)
- * 4) Continuously fires forward-propagation pulses lighting up each automated business task.
+ * 4-Stage Automation Visual Narrative + Scroll-Driven 3D Neural Network Globe:
+ * - At scroll top: Globe shrinks -> AI CORE Neural Block -> 11-node Business Task Network
+ *   on the right half-screen with crisp labels and forward-propagation pulses.
+ * - On scroll down (scrollY 60px -> 360px): Smoothly morphs & replicates into a rotating
+ *   68-node 3D Neural Network Globe at the exact right-side position and radius of the Home globe.
  */
 export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const activeRef = useRef(active);
-  // Master timeline progress:
-  // 0.00 -> 0.25 : Globe is shrinking down to originX, originY
-  // 0.20 -> 0.45 : Central AI CORE Neural Block materializes & locks in
-  // 0.42 -> 1.00 : Central Neural Block replicates outward into the full Business Task Network
   const timelineRef = useRef(active ? 1 : 0);
+  const targetScrollRef = useRef(0);
+  const scrollMorphRef = useRef(0);
 
   useEffect(() => {
     activeRef.current = active;
+    if (active && typeof window !== "undefined" && window.scrollY < 40) {
+      targetScrollRef.current = 0;
+      scrollMorphRef.current = 0;
+    }
   }, [active]);
 
   useEffect(() => {
@@ -198,7 +398,13 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     let net = buildBusinessNetwork(width, height);
+    let globeMetrics = getMatchingGlobeMetrics(width, height);
+    const sphere = buildFibonacciNeuralSphere(SPHERE_NODE_COUNT);
     const pulses: DataPulse[] = [];
+
+    const updateScrollTarget = () => {
+      targetScrollRef.current = Math.max(0, Math.min(1, (window.scrollY - 60) / 300));
+    };
 
     const resize = () => {
       width = window.innerWidth;
@@ -210,10 +416,13 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       net = buildBusinessNetwork(width, height);
+      globeMetrics = getMatchingGlobeMetrics(width, height);
+      updateScrollTarget();
     };
 
     resize();
     window.addEventListener("resize", resize);
+    window.addEventListener("scroll", updateScrollTarget, { passive: true });
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -238,16 +447,24 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
       lastTime = now;
 
       const target = activeRef.current ? 1 : 0;
-      // Forward: ~1.9s total (shrink -> form AI Core block -> replicate network)
-      // Reverse: ~0.9s smooth collapse back into core -> expand back to Globe
       const rate = activeRef.current ? 0.54 : 1.1;
 
       if (reducedMotion) {
         timelineRef.current = target;
-      } else if (timelineRef.current < target) {
-        timelineRef.current = Math.min(1, timelineRef.current + dt * rate);
-      } else if (timelineRef.current > target) {
-        timelineRef.current = Math.max(0, timelineRef.current - dt * rate);
+        scrollMorphRef.current = targetScrollRef.current;
+      } else {
+        if (timelineRef.current < target) {
+          timelineRef.current = Math.min(1, timelineRef.current + dt * rate);
+        } else if (timelineRef.current > target) {
+          timelineRef.current = Math.max(0, timelineRef.current - dt * rate);
+        }
+        // Smooth scroll-morph damping
+        const targetScroll = activeRef.current ? targetScrollRef.current : 0;
+        scrollMorphRef.current +=
+          (targetScroll - scrollMorphRef.current) * Math.min(1, dt * 7.5);
+        if (Math.abs(targetScroll - scrollMorphRef.current) < 0.001) {
+          scrollMorphRef.current = targetScroll;
+        }
       }
 
       const p = timelineRef.current;
@@ -258,41 +475,107 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
         return;
       }
 
+      const sm = easeInOutCubic(Math.max(0, Math.min(1, scrollMorphRef.current)));
+      const flatLabelAlpha = Math.max(0, 1 - sm * 2.4);
+      const flatEdgeFade = Math.max(0, 1 - sm * 1.4);
+
       const isDesktop = width >= 1024;
-      const globalFade = isDesktop ? 1 : 0.24; // Subtle on narrow mobile so hero text stays spotless
+      const globalFade = isDesktop ? 1 : 0.24;
       const { nodes, edges, originX, originY } = net;
+      const timeSec = now * 0.001;
+
+      // Project 3D Fibonacci Neural Sphere vertices
+      const rotY = reducedMotion ? 0.45 : timeSec * 0.22;
+      const cosY = Math.cos(rotY);
+      const sinY = Math.sin(rotY);
+      const cosX = Math.cos(SPHERE_TILT_X);
+      const sinX = Math.sin(SPHERE_TILT_X);
+      const projected =
+        sm > 0.01
+          ? sphere.nodes.map((sp) =>
+              projectSpherePoint(
+                sp,
+                globeMetrics.cx,
+                globeMetrics.cy,
+                globeMetrics.radius,
+                cosY,
+                sinY,
+                cosX,
+                sinX
+              )
+            )
+          : [];
+
+      // Scroll Neural Globe backdrop: ocean-ice translucent sphere + fine rim + 3 meridian arcs
+      if (sm > 0.01) {
+        const sphereFade = sm * Math.min(1, p * 1.2) * (isDesktop ? 1 : 0.55);
+        ctx.save();
+        const bgGrad = ctx.createRadialGradient(
+          globeMetrics.cx - globeMetrics.radius * 0.22,
+          globeMetrics.cy - globeMetrics.radius * 0.22,
+          globeMetrics.radius * 0.08,
+          globeMetrics.cx,
+          globeMetrics.cy,
+          globeMetrics.radius
+        );
+        bgGrad.addColorStop(0, `rgba(235, 243, 250, ${0.32 * sphereFade})`);
+        bgGrad.addColorStop(0.65, `rgba(200, 216, 230, ${0.26 * sphereFade})`);
+        bgGrad.addColorStop(1, `rgba(19, 67, 113, ${0.14 * sphereFade})`);
+
+        ctx.beginPath();
+        ctx.arc(globeMetrics.cx, globeMetrics.cy, globeMetrics.radius, 0, Math.PI * 2);
+        ctx.fillStyle = bgGrad;
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = `rgba(19, 67, 113, ${0.20 * sphereFade})`;
+        ctx.stroke();
+        ctx.restore();
+
+        drawSphereMeridians(ctx, globeMetrics.cx, globeMetrics.cy, globeMetrics.radius, rotY, sphereFade);
+      }
 
       // Stage 2: Central AI CORE block formation (p: 0.16 -> 0.42)
       const coreFormT = Math.max(0, Math.min(1, (p - 0.16) / 0.26));
 
-      // Compute each node's animated replicated position from originX, originY -> target (x, y)
-      const nodePositions = nodes.map((n) => {
+      // Compute each of the 11 Business Task nodes' animated position (flat -> lerped to sphere vertex)
+      const nodePositions = nodes.map((n, idx) => {
+        let fx: number;
+        let fy: number;
+        let fScale: number;
+        let fAlpha: number;
+
         if (n.isOriginCore) {
+          fx = originX;
+          fy = originY;
+          fScale = coreFormT > 0 ? easeOutBack(coreFormT) : 0;
+          fAlpha = coreFormT;
+        } else {
+          const startP = 0.38 + n.spawnDelay * 0.72;
+          const rawT = Math.max(0, Math.min(1, (p - startP) / 0.34));
+          const moveT = easeInOutCubic(rawT);
+          fx = originX + (n.x - originX) * moveT;
+          fy = originY + (n.y - originY) * moveT;
+          fScale = rawT > 0 ? easeOutBack(Math.min(1, rawT * 1.15)) : 0;
+          fAlpha = Math.min(1, rawT * 1.4);
+        }
+
+        if (sm > 0.01 && projected[idx]) {
+          const sp = projected[idx];
           return {
-            x: originX,
-            y: originY,
-            scale: coreFormT > 0 ? easeOutBack(coreFormT) : 0,
-            alpha: coreFormT,
+            x: fx + (sp.x - fx) * sm,
+            y: fy + (sp.y - fy) * sm,
+            scale: fScale,
+            alpha: fAlpha,
           };
         }
-        // Stage 3: Replication outward from the central AI CORE block (p: 0.38 + delay -> +0.34)
-        const startP = 0.38 + n.spawnDelay * 0.72;
-        const rawT = Math.max(0, Math.min(1, (p - startP) / 0.34));
-        const moveT = easeInOutCubic(rawT);
-        const popScale = rawT > 0 ? easeOutBack(Math.min(1, rawT * 1.15)) : 0;
-        return {
-          x: originX + (n.x - originX) * moveT,
-          y: originY + (n.y - originY) * moveT,
-          scale: popScale,
-          alpha: Math.min(1, rawT * 1.4),
-        };
+        return { x: fx, y: fy, scale: fScale, alpha: fAlpha };
       });
 
       // Stage 2 Energy Ring when globe condenses into the central Neural Block
-      if (coreFormT > 0.05 && p < 0.72) {
+      if (coreFormT > 0.05 && p < 0.72 && flatEdgeFade > 0.05) {
         const ringT = Math.max(0, Math.min(1, (p - 0.18) / 0.52));
         const ringRadius = 18 + ringT * 135;
-        const ringAlpha = (1 - ringT) * 0.45 * globalFade;
+        const ringAlpha = (1 - ringT) * 0.45 * globalFade * flatEdgeFade;
         ctx.beginPath();
         ctx.arc(originX, originY, ringRadius, 0, Math.PI * 2);
         ctx.strokeStyle = `rgba(219, 13, 117, ${ringAlpha})`;
@@ -306,38 +589,100 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
         ctx.stroke();
       }
 
-      // Draw synaptic pathways connecting replicated nodes
-      ctx.save();
-      for (let i = 0; i < edges.length; i++) {
-        const e = edges[i];
-        const a = nodePositions[e.from];
-        const b = nodePositions[e.to];
-        const edgeAlpha = Math.min(a.alpha, b.alpha) * globalFade;
-        if (edgeAlpha <= 0.02) continue;
+      // Draw flat 2D synaptic pathways (fade out smoothly on scroll)
+      if (flatEdgeFade > 0.01) {
+        ctx.save();
+        for (let i = 0; i < edges.length; i++) {
+          const e = edges[i];
+          const a = nodePositions[e.from];
+          const b = nodePositions[e.to];
+          const edgeAlpha = Math.min(a.alpha, b.alpha) * globalFade * flatEdgeFade;
+          if (edgeAlpha <= 0.02) continue;
 
-        const isBackbone = nodes[e.from].col === 1 && nodes[e.to].col === 1;
-        ctx.beginPath();
-        if (isBackbone) {
+          const isBackbone = nodes[e.from].col === 1 && nodes[e.to].col === 1;
+          ctx.beginPath();
+          if (isBackbone) {
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+          } else {
+            const midX = (a.x + b.x) * 0.5;
+            ctx.moveTo(a.x, a.y);
+            ctx.bezierCurveTo(midX, a.y, midX, b.y, b.x, b.y);
+          }
+
+          const isStrong = e.weight > 0.85;
+          ctx.strokeStyle = isStrong
+            ? `rgba(219, 13, 117, ${0.26 * edgeAlpha})`
+            : `rgba(19, 67, 113, ${0.18 * edgeAlpha})`;
+          ctx.lineWidth = isBackbone ? 2 : isStrong ? 1.5 : 1.05;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Draw 3D geodesic neural-globe edges + traveling spherical pulses on scroll
+      if (sm > 0.01 && projected.length > 0) {
+        const sphereEdgeFade = sm * Math.min(1, p * 1.2) * (isDesktop ? 1 : 0.45);
+        ctx.save();
+        for (let i = 0; i < sphere.edges.length; i++) {
+          const se = sphere.edges[i];
+          const a = projected[se.from];
+          const b = projected[se.to];
+          const depthFactor = (a.depthNorm + b.depthNorm) * 0.5;
+          const eAlpha = sphereEdgeFade * (0.12 + depthFactor * 0.28);
+          if (eAlpha <= 0.015) continue;
+
+          ctx.beginPath();
           ctx.moveTo(a.x, a.y);
           ctx.lineTo(b.x, b.y);
-        } else {
-          const midX = (a.x + b.x) * 0.5;
-          ctx.moveTo(a.x, a.y);
-          ctx.bezierCurveTo(midX, a.y, midX, b.y, b.x, b.y);
+          ctx.strokeStyle = se.isAccent
+            ? `rgba(219, 13, 117, ${eAlpha})`
+            : `rgba(19, 67, 113, ${eAlpha})`;
+          ctx.lineWidth = se.isAccent ? 1.15 : 0.85;
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Update & draw traveling spherical signal pulses
+        for (let i = 0; i < sphere.nodes.length; i++) {
+          const floor = sphere.nodes[i].isAccent ? 0.35 : 0.16;
+          sphere.nodes[i].activation = Math.max(floor, sphere.nodes[i].activation - dt * 0.7);
         }
 
-        const isStrong = e.weight > 0.85;
-        ctx.strokeStyle = isStrong
-          ? `rgba(219, 13, 117, ${0.26 * edgeAlpha})`
-          : `rgba(19, 67, 113, ${0.18 * edgeAlpha})`;
-        ctx.lineWidth = isBackbone ? 2 : isStrong ? 1.5 : 1.05;
-        ctx.stroke();
-      }
-      ctx.restore();
+        for (let i = 0; i < sphere.pulses.length; i++) {
+          const sp = sphere.pulses[i];
+          if (!reducedMotion) {
+            sp.t += dt * sp.speed;
+            if (sp.t >= 1) {
+              const finished = sphere.edges[sp.edgeIdx];
+              if (finished && sphere.nodes[finished.to]) {
+                sphere.nodes[finished.to].activation = 1;
+              }
+              sp.t = 0;
+              sp.edgeIdx = (sp.edgeIdx + 1 + (i % 3)) % sphere.edges.length;
+            }
+          }
+          const se = sphere.edges[sp.edgeIdx];
+          if (!se) continue;
+          const a = projected[se.from];
+          const b = projected[se.to];
+          const px = a.x + (b.x - a.x) * sp.t;
+          const py = a.y + (b.y - a.y) * sp.t;
+          const depthFactor = a.depthNorm + (b.depthNorm - a.depthNorm) * sp.t;
+          const pAlpha = sphereEdgeFade * (0.22 + depthFactor * 0.65);
 
-      // Stage 4: Live forward-propagation pulses once replication is mostly complete
+          ctx.beginPath();
+          ctx.arc(px, py, 2.0 + depthFactor * 1.4, 0, Math.PI * 2);
+          ctx.fillStyle = sp.isAccent
+            ? `rgba(219, 13, 117, ${pAlpha})`
+            : `rgba(19, 67, 113, ${pAlpha})`;
+          ctx.fill();
+        }
+      }
+
+      // Stage 4: Live flat forward-propagation pulses (fade out cleanly as globe takes over)
       const liveAlpha = Math.max(0, Math.min(1, (p - 0.72) / 0.28));
-      if (liveAlpha > 0.2 && !reducedMotion) {
+      if (liveAlpha > 0.2 && flatEdgeFade > 0.05 && !reducedMotion) {
         spawnAccum += dt;
         if (spawnAccum > 0.16) {
           spawnAccum = 0;
@@ -391,14 +736,14 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
           ctx.beginPath();
           ctx.arc(px, py, pulse.isAccent ? 3.5 : 2.6, 0, Math.PI * 2);
           ctx.fillStyle = pulse.isAccent
-            ? `rgba(219, 13, 117, ${0.9 * liveAlpha * globalFade})`
-            : `rgba(19, 67, 113, ${0.75 * liveAlpha * globalFade})`;
+            ? `rgba(219, 13, 117, ${0.9 * liveAlpha * globalFade * flatEdgeFade})`
+            : `rgba(19, 67, 113, ${0.75 * liveAlpha * globalFade * flatEdgeFade})`;
           ctx.fill();
         }
       }
 
-      // Column headers on desktop once replicated (Inputs -> AI Blocks -> Outcomes)
-      if (isDesktop && liveAlpha > 0.05) {
+      // Column headers on desktop once replicated (fade out as flat labels disappear on scroll)
+      if (isDesktop && liveAlpha > 0.05 && flatLabelAlpha > 0.02) {
         const headers = [
           { x: nodes[0].x, text: "BUSINESS INPUTS" },
           { x: originX, text: "AI NEURAL BLOCKS" },
@@ -412,99 +757,180 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
         headers.forEach((hd, idx) => {
           ctx.fillStyle =
             idx === 1
-              ? `rgba(219, 13, 117, ${0.85 * liveAlpha})`
-              : `rgba(19, 67, 113, ${0.65 * liveAlpha})`;
+              ? `rgba(219, 13, 117, ${0.85 * liveAlpha * flatLabelAlpha})`
+              : `rgba(19, 67, 113, ${0.65 * liveAlpha * flatLabelAlpha})`;
           ctx.fillText(hd.text, hd.x, headerY);
         });
         ctx.restore();
       }
 
-      // Draw each Business Task Neural Block node
+      // Replicate & draw the 57 extra neural-globe nodes (depth-sorted back-to-front)
+      if (sm > 0.01 && projected.length > 0) {
+        const sphereNodeFade = sm * Math.min(1, p * 1.2) * (isDesktop ? 1 : 0.45);
+        const order = [];
+        for (let i = 11; i < sphere.nodes.length; i++) {
+          order.push(i);
+        }
+        order.sort((u, v) => projected[u].z - projected[v].z);
+
+        for (const i of order) {
+          const sp = sphere.nodes[i];
+          const pt = projected[i];
+          const nAlpha = sphereNodeFade * (0.18 + pt.depthNorm * 0.40);
+          if (nAlpha <= 0.02) continue;
+
+          const baseR = (2.6 + pt.depthNorm * 2.8 + sp.activation * 1.2) * Math.min(1, sm * 1.15);
+          const isHot = sp.isAccent || sp.activation > 0.55;
+
+          ctx.save();
+          if (isHot && pt.depthNorm > 0.55) {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, baseR + 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(219, 13, 117, ${0.18 * nAlpha})`;
+            ctx.fill();
+          }
+
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, baseR, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.95, nAlpha * 1.6)})`;
+          ctx.fill();
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = isHot
+            ? `rgba(219, 13, 117, ${Math.min(0.9, nAlpha * 1.5)})`
+            : `rgba(19, 67, 113, ${Math.min(0.85, nAlpha * 1.4)})`;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, Math.max(1.1, baseR * 0.36), 0, Math.PI * 2);
+          ctx.fillStyle = isHot
+            ? `rgba(219, 13, 117, ${Math.min(0.9, nAlpha * 1.5)})`
+            : `rgba(19, 67, 113, ${Math.min(0.8, nAlpha * 1.3)})`;
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Draw each of the 11 Business Task nodes (chamfered card -> morphs smoothly to glowing circle node on scroll)
       const pulseWave = 0.5 + 0.5 * Math.sin(now * 0.004);
+      const cardMorphKeep = Math.max(0, 1 - sm * 1.25);
+
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
         const pos = nodePositions[i];
-        const alpha = pos.alpha * globalFade;
-        if (alpha <= 0.02 || pos.scale <= 0.05) continue;
+        const sp = projected[i];
+        if (pos.alpha <= 0.02 || pos.scale <= 0.05) continue;
 
-        const isCore = n.role === "core";
-        const blockW = (n.isOriginCore ? 112 : isCore ? 104 : 98) * pos.scale;
-        const blockH = (n.isOriginCore ? 48 : 42) * pos.scale;
-        const cut = 9 * pos.scale;
+        // 1) Chamfered Business Task block fades/shrinks as scroll progresses
+        if (cardMorphKeep > 0.02) {
+          const alpha = pos.alpha * globalFade * cardMorphKeep;
+          const isCore = n.role === "core";
+          const shrinkCard = 1 - sm * 0.52;
+          const blockW = (n.isOriginCore ? 112 : isCore ? 104 : 98) * pos.scale * shrinkCard;
+          const blockH = (n.isOriginCore ? 48 : 42) * pos.scale * shrinkCard;
+          const cut = 9 * pos.scale * shrinkCard;
 
-        ctx.save();
+          ctx.save();
+          if (n.activation > 0.35 || n.isOriginCore) {
+            const glowStrength = n.isOriginCore
+              ? (0.14 + pulseWave * 0.12) * alpha
+              : (n.activation - 0.25) * 0.24 * alpha;
+            ctx.shadowColor = `rgba(219, 13, 117, ${glowStrength})`;
+            ctx.shadowBlur = n.isOriginCore ? 22 : 14;
+          }
 
-        // Activation glow behind active block
-        if (n.activation > 0.35 || n.isOriginCore) {
-          const glowStrength = n.isOriginCore
-            ? (0.14 + pulseWave * 0.12) * alpha
-            : (n.activation - 0.25) * 0.24 * alpha;
-          ctx.shadowColor = `rgba(219, 13, 117, ${glowStrength})`;
-          ctx.shadowBlur = n.isOriginCore ? 22 : 14;
-        }
-
-        // Chamfered Neural Block body (matching GrowHaz .tech-corner-card language)
-        drawChamferedBlock(ctx, pos.x, pos.y, blockW, blockH, cut);
-        ctx.fillStyle = n.isOriginCore
-          ? `rgba(19, 67, 113, ${0.96 * alpha})`
-          : `rgba(255, 255, 255, ${0.95 * alpha})`;
-        ctx.fill();
-
-        ctx.shadowBlur = 0;
-        ctx.lineWidth = n.isOriginCore ? 2 : n.activation > 0.6 ? 1.8 : 1.3;
-        ctx.strokeStyle =
-          n.isOriginCore || n.activation > 0.6
-            ? `rgba(219, 13, 117, ${0.92 * alpha})`
-            : `rgba(19, 67, 113, ${0.42 * alpha})`;
-        ctx.stroke();
-
-        // Tiny top-left fuchsia corner tick on white task blocks
-        if (!n.isOriginCore) {
-          const left = pos.x - blockW / 2;
-          const top = pos.y - blockH / 2;
-          ctx.beginPath();
-          ctx.moveTo(left, top + cut + 6);
-          ctx.lineTo(left, top + cut);
-          ctx.lineTo(left + cut, top);
-          ctx.lineTo(left + cut + 10, top);
-          ctx.strokeStyle = `rgba(219, 13, 117, ${0.85 * alpha})`;
-          ctx.lineWidth = 1.8;
-          ctx.stroke();
-        }
-
-        // Render crisp Business Task label inside the neural block on desktop
-        if (isDesktop && pos.scale > 0.65) {
-          // Status indicator dot
-          const dotX = pos.x - blockW / 2 + 12;
-          const dotY = pos.y - 5;
-          ctx.beginPath();
-          ctx.arc(dotX, dotY, 2.7, 0, Math.PI * 2);
-          ctx.fillStyle =
-            n.isOriginCore || n.activation > 0.55
-              ? `rgba(219, 13, 117, ${alpha})`
-              : `rgba(19, 67, 113, ${0.65 * alpha})`;
+          drawChamferedBlock(ctx, pos.x, pos.y, blockW, blockH, cut);
+          ctx.fillStyle = n.isOriginCore
+            ? `rgba(19, 67, 113, ${0.96 * alpha})`
+            : `rgba(255, 255, 255, ${0.95 * alpha})`;
           ctx.fill();
 
-          // Primary task name
-          ctx.font = n.isOriginCore
-            ? "800 11px Inter, system-ui, sans-serif"
-            : "700 10.5px Inter, system-ui, sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillStyle = n.isOriginCore
-            ? `rgba(255, 255, 255, ${alpha})`
-            : `rgba(19, 67, 113, ${alpha})`;
-          ctx.fillText(n.label, pos.x + 4, pos.y - 5);
+          ctx.shadowBlur = 0;
+          ctx.lineWidth = n.isOriginCore ? 2 : n.activation > 0.6 ? 1.8 : 1.3;
+          ctx.strokeStyle =
+            n.isOriginCore || n.activation > 0.6
+              ? `rgba(219, 13, 117, ${0.92 * alpha})`
+              : `rgba(19, 67, 113, ${0.42 * alpha})`;
+          ctx.stroke();
 
-          // Sub-label describing the business role
-          ctx.font = "600 8.5px Inter, system-ui, sans-serif";
-          ctx.fillStyle = n.isOriginCore
-            ? `rgba(216, 226, 235, ${0.9 * alpha})`
-            : `rgba(84, 110, 138, ${0.9 * alpha})`;
-          ctx.fillText(n.sublabel.toUpperCase(), pos.x + 2, pos.y + 9);
+          if (!n.isOriginCore) {
+            const left = pos.x - blockW / 2;
+            const top = pos.y - blockH / 2;
+            ctx.beginPath();
+            ctx.moveTo(left, top + cut + 6);
+            ctx.lineTo(left, top + cut);
+            ctx.lineTo(left + cut, top);
+            ctx.lineTo(left + cut + 10, top);
+            ctx.strokeStyle = `rgba(219, 13, 117, ${0.85 * alpha})`;
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+          }
+
+          if (isDesktop && pos.scale > 0.65 && flatLabelAlpha > 0.03) {
+            const labelAlpha = alpha * flatLabelAlpha;
+            const dotX = pos.x - blockW / 2 + 12;
+            const dotY = pos.y - 5;
+            ctx.beginPath();
+            ctx.arc(dotX, dotY, 2.7, 0, Math.PI * 2);
+            ctx.fillStyle =
+              n.isOriginCore || n.activation > 0.55
+                ? `rgba(219, 13, 117, ${labelAlpha})`
+                : `rgba(19, 67, 113, ${0.65 * labelAlpha})`;
+            ctx.fill();
+
+            ctx.font = n.isOriginCore
+              ? "800 11px Inter, system-ui, sans-serif"
+              : "700 10.5px Inter, system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = n.isOriginCore
+              ? `rgba(255, 255, 255, ${labelAlpha})`
+              : `rgba(19, 67, 113, ${labelAlpha})`;
+            ctx.fillText(n.label, pos.x + 4, pos.y - 5);
+
+            ctx.font = "600 8.5px Inter, system-ui, sans-serif";
+            ctx.fillStyle = n.isOriginCore
+              ? `rgba(216, 226, 235, ${0.9 * labelAlpha})`
+              : `rgba(84, 110, 138, ${0.9 * labelAlpha})`;
+            ctx.fillText(n.sublabel.toUpperCase(), pos.x + 2, pos.y + 9);
+          }
+
+          ctx.restore();
         }
 
-        ctx.restore();
+        // 2) Glowing circular neural node emerges on the exact vertex as scroll morph completes
+        if (sm > 0.15 && sp) {
+          const orbT = Math.min(1, (sm - 0.15) / 0.85);
+          const depthAlpha = 0.22 + sp.depthNorm * 0.36;
+          const orbAlpha = orbT * pos.alpha * (isDesktop ? depthAlpha : depthAlpha * 0.45);
+          const orbR = (n.isOriginCore ? 6.2 : 3.8) * (0.75 + sp.depthNorm * 0.35);
+
+          ctx.save();
+          if (n.isOriginCore || n.role === "core") {
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, orbR + 5.5, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(219, 13, 117, ${0.24 * orbAlpha})`;
+            ctx.fill();
+          }
+
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, orbR, 0, Math.PI * 2);
+          ctx.fillStyle = n.isOriginCore
+            ? `rgba(19, 67, 113, ${Math.min(0.95, orbAlpha * 1.6)})`
+            : `rgba(255, 255, 255, ${Math.min(0.95, orbAlpha * 1.6)})`;
+          ctx.fill();
+          ctx.lineWidth = n.isOriginCore ? 2 : 1.5;
+          ctx.strokeStyle =
+            n.isOriginCore || n.role === "core"
+              ? `rgba(219, 13, 117, ${Math.min(0.95, orbAlpha * 1.6)})`
+              : `rgba(19, 67, 113, ${Math.min(0.9, orbAlpha * 1.5)})`;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, Math.max(1.3, orbR * 0.38), 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(219, 13, 117, ${Math.min(0.95, orbAlpha * 1.5)})`;
+          ctx.fill();
+          ctx.restore();
+        }
       }
 
       rafId = requestAnimationFrame(tick);
@@ -515,6 +941,7 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", updateScrollTarget);
     };
   }, []);
 
