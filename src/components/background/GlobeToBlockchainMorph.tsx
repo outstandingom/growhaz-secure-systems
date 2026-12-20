@@ -442,7 +442,7 @@ function buildBlockchainLayout(w: number, h: number): {
   // Responsive scale factor tuned to keep the full isometric chain inside x: 54%–96%, y: 14%–86%
   const availW = isDesktop ? w * 0.41 : w * 0.76;
   const availH = h * 0.70;
-  const scale = Math.max(0.56, Math.min(1.06, Math.min(availW / 540, availH / 520)));
+  const scale = Math.max(0.54, Math.min(1.02, Math.min(availW / 565, availH / 540)));
 
   // Diagonal isometric spine vector (bottom-left -> top-right, angle ~ -30°)
   const stepX = 82 * scale;
@@ -515,16 +515,16 @@ function buildBlockchainLayout(w: number, h: number): {
   links.push({ from: 4, to: pendingIdx, kind: "pending" });
 
   // Upper Validator Side-Chain (3 Deep-Blue cubes, indices 6..8)
-  const upperOffsetX = -58 * scale;
-  const upperOffsetY = -102 * scale;
+  const upperOffsetX = -18 * scale;
+  const upperOffsetY = -132 * scale;
   const upperStart = blocks.length;
   [-1, 0, 1].forEach((offset, idx) => {
     blocks.push({
       id: `val-up-${idx}`,
       kind: "validator",
       chainIndex: idx,
-      x: originX + upperOffsetX + stepX * 0.96 * offset,
-      y: originY + upperOffsetY + stepY * 0.96 * offset,
+      x: originX + upperOffsetX + stepX * 0.92 * offset,
+      y: originY + upperOffsetY + stepY * 0.92 * offset,
       rx: valRx,
       ry: valRy,
       h: valH,
@@ -537,16 +537,16 @@ function buildBlockchainLayout(w: number, h: number): {
   links.push({ from: upperStart + 1, to: upperStart + 2, kind: "validator" });
 
   // Lower Validator Side-Chain (3 Deep-Blue cubes, indices 9..11)
-  const lowerOffsetX = 64 * scale;
-  const lowerOffsetY = 104 * scale;
+  const lowerOffsetX = 26 * scale;
+  const lowerOffsetY = 142 * scale;
   const lowerStart = blocks.length;
   [-1, 0, 1].forEach((offset, idx) => {
     blocks.push({
       id: `val-dn-${idx}`,
       kind: "validator",
       chainIndex: idx,
-      x: originX + lowerOffsetX + stepX * 0.96 * offset,
-      y: originY + lowerOffsetY + stepY * 0.96 * offset,
+      x: originX + lowerOffsetX + stepX * 0.92 * offset,
+      y: originY + lowerOffsetY + stepY * 0.92 * offset,
       rx: valRx,
       ry: valRy,
       h: valH,
@@ -558,7 +558,7 @@ function buildBlockchainLayout(w: number, h: number): {
   links.push({ from: lowerStart, to: lowerStart + 1, kind: "validator" });
   links.push({ from: lowerStart + 1, to: lowerStart + 2, kind: "validator" });
 
-  // Floating Isometric Platform 1 — ORG API (upper-left of the right half)
+  // Floating Isometric Platform 1 — ORG API (upper-left of the right half, clear of val-up-0 and DOC HASH)
   const plat1Idx = blocks.length;
   blocks.push({
     id: "org-api",
@@ -566,8 +566,8 @@ function buildBlockchainLayout(w: number, h: number): {
     sublabel: "ISSUERS",
     kind: "platform",
     chainIndex: 0,
-    x: originX - 152 * scale,
-    y: originY - 58 * scale,
+    x: originX - 192 * scale,
+    y: originY - 44 * scale,
     rx: platRx,
     ry: platRy,
     h: 18 * scale,
@@ -576,7 +576,7 @@ function buildBlockchainLayout(w: number, h: number): {
     bobPhase: 0.6,
   });
 
-  // Floating Isometric Platform 2 — QR VERIFY (lower-right of the right half)
+  // Floating Isometric Platform 2 — QR VERIFY (lower-right of the right half, clear of val-dn-2 and ARBITRUM/NEXT)
   const plat2Idx = blocks.length;
   blocks.push({
     id: "qr-verify",
@@ -584,8 +584,8 @@ function buildBlockchainLayout(w: number, h: number): {
     sublabel: "PUBLIC PROOF",
     kind: "platform",
     chainIndex: 1,
-    x: originX + 148 * scale,
-    y: originY + 58 * scale,
+    x: originX + 205 * scale,
+    y: originY + 62 * scale,
     rx: platRx,
     ry: platRy,
     h: 18 * scale,
