@@ -124,7 +124,7 @@ export function Navbar() {
           <Link to="/" className="flex items-center gap-2.5 group shrink-0">
             <div className="w-9 h-9 rounded-[6px] overflow-hidden flex items-center justify-center">
               <img
-                src="/favicon.png"
+                src="/growhaz-logo.webp"
                 alt="GROWHAZ Logo"
                 className="w-full h-full object-contain"
               />

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Shield, Mail, MapPin, Github, Linkedin } from "lucide-react";
+import { Mail, MapPin, Github, Linkedin } from "lucide-react";
 import { toast } from "sonner";
 
 const footerLinks = {
@@ -46,8 +46,12 @@ export function Footer() {
           {/* Brand */}
           <div className="lg:col-span-1">
             <Link to="/" className="flex items-center gap-2.5 mb-4">
-              <div className="w-10 h-10 rounded-lg bg-white border border-[#DB0D75]/60 flex items-center justify-center shadow-sm">
-                <Shield className="w-5 h-5 text-[#DB0D75]" />
+              <div className="w-10 h-10 rounded-lg bg-white border border-[#DB0D75]/60 flex items-center justify-center shadow-sm overflow-hidden">
+                <img
+                  src="/growhaz-logo.webp"
+                  alt="GROWHAZ Logo"
+                  className="w-7 h-7 object-contain"
+                />
               </div>
               <span className="text-xl font-extrabold tracking-tight text-white">
                 GROW<span className="text-[#DB0D75]">HAZ</span>
