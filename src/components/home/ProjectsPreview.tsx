@@ -7,6 +7,7 @@ import {
   HeartHandshake,
   MessageSquare,
   TrendingUp,
+  Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -22,6 +23,7 @@ interface CaseStudy {
   href: string;
   ctaLabel: string;
   external?: boolean;
+  googleSearchUrl?: string;
 }
 
 const caseStudies: CaseStudy[] = [
@@ -40,6 +42,7 @@ const caseStudies: CaseStudy[] = [
     href: "https://khandelwalborewells.in/",
     ctaLabel: "Visit Live Site",
     external: true,
+    googleSearchUrl: "https://www.google.com/search?q=best+borewell+services+in+neelbad",
   },
   {
     id: "jaiswal-restaurant",
@@ -56,6 +59,7 @@ const caseStudies: CaseStudy[] = [
     href: "https://jaiswalrestaurant.com/",
     ctaLabel: "Visit Live Site",
     external: true,
+    googleSearchUrl: "https://www.google.com/search?q=best+family+restaurant+in+neelbad",
   },
   {
     id: "prayas-ngo",
@@ -88,6 +92,7 @@ const caseStudies: CaseStudy[] = [
     href: "/automation/whatsapp",
     ctaLabel: "Explore WhatsApp AI",
     external: false,
+    googleSearchUrl: "https://www.google.com/search?q=best+ai+services+in+betul",
   },
 ];
 
@@ -131,10 +136,23 @@ export function ProjectsPreview() {
                     <span className="text-xs font-medium text-[#546E8A]">{study.category}</span>
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1 rounded-full bg-[#134371] text-white border border-[#DB0D75]/70">
-                  <TrendingUp className="w-3 h-3 text-[#DB0D75]" />
-                  {study.badge}
-                </span>
+                {study.googleSearchUrl ? (
+                  <a
+                    href={study.googleSearchUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1 rounded-full bg-[#134371] text-white border border-[#DB0D75]/70 hover:bg-[#0D2F52] hover:border-[#DB0D75] transition-colors cursor-pointer"
+                  >
+                    <TrendingUp className="w-3 h-3 text-[#DB0D75]" />
+                    {study.badge}
+                    <ExternalLink className="w-3 h-3 text-white/80" />
+                  </a>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1 rounded-full bg-[#134371] text-white border border-[#DB0D75]/70">
+                    <TrendingUp className="w-3 h-3 text-[#DB0D75]" />
+                    {study.badge}
+                  </span>
+                )}
               </div>
 
               <div className="space-y-3 text-sm flex-1 mb-5">
@@ -158,7 +176,7 @@ export function ProjectsPreview() {
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-[#134371]/10 mt-auto">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#134371]/10 mt-auto">
                 {study.external ? (
                   <a
                     href={study.href}
@@ -177,6 +195,19 @@ export function ProjectsPreview() {
                     {study.ctaLabel}
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
+                )}
+
+                {study.googleSearchUrl && (
+                  <a
+                    href={study.googleSearchUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#134371] hover:text-[#DB0D75] transition-colors"
+                  >
+                    <Search className="w-3.5 h-3.5" />
+                    Verify on Google
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
                 )}
               </div>
             </div>

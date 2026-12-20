@@ -4,11 +4,21 @@ import { Button } from "@/components/ui/button";
 import { 
   Layers, 
   ExternalLink,
-  ArrowRight
+  ArrowRight,
+  Search
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
-const projects = [
+interface ProjectItem {
+  title: string;
+  category: string;
+  description: string;
+  url: string;
+  tags: string[];
+  googleSearchUrl?: string;
+}
+
+const projects: ProjectItem[] = [
   {
     title: "Student Management System",
     category: "Web Application",
@@ -29,13 +39,22 @@ const projects = [
     description: "Professional business website ranking for multiple borewell service keywords in Bhopal. Proven SEO success.",
     url: "https://khandelwalborewells.in",
     tags: ["Business", "SEO", "Local Search"],
+    googleSearchUrl: "https://www.google.com/search?q=best+borewell+services+in+neelbad",
   },
   {
-    title: "Restaurant Website",
+    title: "Jaiswal Family Restaurant",
     category: "Business Website",
     description: "JaiswalRestaurant.com branding reference. Modern restaurant website with menu and booking features.",
     url: "https://jaiswalrestaurant.com/",
     tags: ["Restaurant", "Branding", "UI/UX"],
+    googleSearchUrl: "https://www.google.com/search?q=best+family+restaurant+in+neelbad",
+  },
+  {
+    title: "Prayas Samaj Sevi Sanstha",
+    category: "Non-Profit Platform",
+    description: "Indore-based NGO website showcasing on-ground social impact programs and community outreach.",
+    url: "https://prayassamajsevisanstha.org/",
+    tags: ["NGO", "Indore", "Social Impact"],
   },
   {
     title: "Land Measurement Website",
@@ -142,16 +161,32 @@ export default function Projects() {
                   ))}
                 </div>
                 
-                {project.url !== "#" && (
-                  <a
-                    href={project.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
-                  >
-                    Visit Live Site
-                    <ExternalLink className="w-4 h-4" />
-                  </a>
+                {(project.url !== "#" || project.googleSearchUrl) && (
+                  <div className="flex flex-wrap items-center gap-4">
+                    {project.url !== "#" && (
+                      <a
+                        href={project.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+                      >
+                        Visit Live Site
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
+                    )}
+                    {project.googleSearchUrl && (
+                      <a
+                        href={project.googleSearchUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-sm font-medium text-[#134371] hover:text-[#DB0D75] hover:underline"
+                      >
+                        <Search className="w-3.5 h-3.5" />
+                        Verify on Google
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                  </div>
                 )}
               </div>
             </article>

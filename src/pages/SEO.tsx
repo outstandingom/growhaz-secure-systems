@@ -29,7 +29,16 @@ const offPageSEO = [
   "Content marketing",
 ];
 
-const projects = [
+interface SeoProject {
+  title: string;
+  url: string;
+  description: string;
+  status: string;
+  keywords?: string[];
+  googleSearchUrl?: string;
+}
+
+const projects: SeoProject[] = [
   {
     title: "Student Management System",
     url: "https://outstandingom.github.io/Stumanagement.github.io/",
@@ -53,6 +62,7 @@ const projects = [
       "Borewell services in Ratibad",
       "Borewell services in Sehore",
     ],
+    googleSearchUrl: "https://www.google.com/search?q=best+borewell+services+in+neelbad",
   },
   {
     title: "Sakuntala Website",
@@ -67,10 +77,20 @@ const projects = [
     status: "SEO Structure",
   },
   {
-    title: "Restaurant Website",
-    url: "https://outstandingom.github.io/not.github.io/",
-    description: "JaiswalRestaurant.com branding reference.",
-    status: "Branding Done",
+    title: "Jaiswal Family Restaurant",
+    url: "https://jaiswalrestaurant.com/",
+    description: "Ranked #1 direct restaurant website in Neelbad.",
+    status: "Ranking Live",
+    keywords: ["Best family restaurant in Neelbad"],
+    googleSearchUrl: "https://www.google.com/search?q=best+family+restaurant+in+neelbad",
+  },
+  {
+    title: "GrowHaz AI — Betul",
+    url: "https://www.growhaz.com/blog/ai-automation-services-in-betul",
+    description: "Ranking #1 on Google above AI Overview for local AI automation searches.",
+    status: "#1 Above AI Overview",
+    keywords: ["Best AI services in Betul"],
+    googleSearchUrl: "https://www.google.com/search?q=best+ai+services+in+betul",
   },
 ];
 
@@ -143,7 +163,7 @@ export default function SEO() {
       <section className="section-container bg-white/95">
         <div className="text-center mb-12">
           <h2 className="text-2xl md:text-3xl font-bold mb-4">
-            📊 Real SEO <span className="gradient-text">Projects</span>
+            Real SEO <span className="gradient-text">Projects</span>
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
             These projects prove that ranking is possible even with basic SEO when structure is correct.
@@ -163,25 +183,46 @@ export default function SEO() {
               <p className="text-xs text-muted-foreground text-center">{project.description}</p>
               
               {project.keywords && (
-                <div className="w-full">
+                <div className="w-full space-y-1">
                   {project.keywords.map((keyword) => (
-                    <div key={keyword} className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <a
+                      key={keyword}
+                      href={`https://www.google.com/search?q=${encodeURIComponent(keyword)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-[#DB0D75] hover:underline transition-colors"
+                    >
                       <TrendingUp className="w-3 h-3 text-primary flex-shrink-0" />
                       <span className="truncate">{keyword}</span>
-                    </div>
+                      <ExternalLink className="w-2.5 h-2.5 shrink-0 opacity-70" />
+                    </a>
                   ))}
                 </div>
               )}
 
-              <a
-                href={project.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline mt-auto"
-              >
-                Visit Site
-                <ExternalLink className="w-3 h-3" />
-              </a>
+              <div className="flex flex-wrap items-center justify-center gap-3 mt-auto pt-1">
+                <a
+                  href={project.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                >
+                  Visit Site
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+                {project.googleSearchUrl && (
+                  <a
+                    href={project.googleSearchUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#134371] hover:text-[#DB0D75] hover:underline"
+                  >
+                    <Search className="w-3 h-3" />
+                    Verify on Google
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+              </div>
             </div>
           ))}
         </div>
