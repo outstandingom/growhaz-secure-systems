@@ -1,400 +1,292 @@
 "use client";
 
-import { useRef, useMemo, useEffect, useState } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import * as THREE from "three";
+import { useEffect, useRef } from "react";
 
-const STAR_COUNT = 260;
+declare global {
+  interface Window {
+    am5?: any;
+    am5map?: any;
+    am5geodata_worldLow?: any;
+    am5themes_Animated?: any;
+  }
+}
 
-// High-contrast light-mode palettes for click/tap color transitions on #D8E2EB
-const LIGHT_GLOBE_PALETTES = [
-  { primary: 0x134371, accent: 0xdb0d75 }, // Deep Blue + Fuchsia Pink
-  { primary: 0xdb0d75, accent: 0x134371 }, // Fuchsia Pink + Deep Blue
-  { primary: 0x0f5288, accent: 0xb80a62 }, // Royal Navy + Deep Fuchsia
-  { primary: 0x1d4ed8, accent: 0xdb0d75 }, // Security Blue + Fuchsia Pink
-  { primary: 0x134371, accent: 0x0d9488 }, // Deep Blue + Slate Teal
+const AMCHARTS_SCRIPTS = [
+  "https://cdn.amcharts.com/lib/5/index.js",
+  "https://cdn.amcharts.com/lib/5/map.js",
+  "https://cdn.amcharts.com/lib/5/geodata/worldLow.js",
+  "https://cdn.amcharts.com/lib/5/themes/Animated.js",
 ];
 
-function isWebGLAvailable(): boolean {
-  try {
-    const canvas = document.createElement("canvas");
-    return !!(
-      window.WebGLRenderingContext &&
-      (canvas.getContext("webgl") || canvas.getContext("experimental-webgl"))
-    );
-  } catch {
-    return false;
-  }
-}
+let amChartsLoadPromise: Promise<void> | null = null;
 
-function isLowPowerDevice(): boolean {
-  if (typeof window === "undefined") return false;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function createCrispNodeTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext("2d")!;
-  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
-  g.addColorStop(0, "rgba(255, 255, 255, 1)");
-  g.addColorStop(0.45, "rgba(255, 255, 255, 0.85)");
-  g.addColorStop(0.75, "rgba(255, 255, 255, 0.25)");
-  g.addColorStop(1, "rgba(255, 255, 255, 0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(canvas);
-}
-
-interface CometData {
-  id: number;
-  position: THREE.Vector3;
-  velocity: THREE.Vector3;
-  life: number;
-  color: number;
-  trailHistory: THREE.Vector3[];
-}
-
-function Comet({ data, onDead }: { data: CometData; onDead: (id: number) => void }) {
-  const headRef = useRef<THREE.Mesh>(null);
-  const trailRef = useRef<THREE.Line>(null);
-  const cometData = useRef(data);
-
-  useFrame(() => {
-    const c = cometData.current;
-
-    c.position.add(c.velocity);
-    c.velocity.multiplyScalar(0.98);
-
-    if (headRef.current) {
-      headRef.current.position.copy(c.position);
-      headRef.current.scale.setScalar(c.life);
-    }
-
-    c.trailHistory.shift();
-    c.trailHistory.push(c.position.clone());
-
-    if (trailRef.current) {
-      const positions = trailRef.current.geometry.attributes.position.array as Float32Array;
-      for (let i = 0; i < c.trailHistory.length; i++) {
-        const p = c.trailHistory[i];
-        positions[i * 3] = p.x;
-        positions[i * 3 + 1] = p.y;
-        positions[i * 3 + 2] = p.z;
+function loadScriptSequential(src: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`);
+    if (existing) {
+      if (existing.dataset.loaded === "true") {
+        resolve();
+        return;
       }
-      trailRef.current.geometry.attributes.position.needsUpdate = true;
-      (trailRef.current.material as THREE.LineBasicMaterial).opacity = c.life * 0.65;
-    }
-
-    c.life -= 0.018;
-    if (c.life <= 0) onDead(c.id);
-  });
-
-  const trailLine = useMemo(() => {
-    const geo = new THREE.BufferGeometry();
-    const positions = new Float32Array(15 * 3);
-    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    return new THREE.Line(
-      geo,
-      new THREE.LineBasicMaterial({
-        color: data.color,
-        transparent: true,
-        opacity: 0.65,
-      })
-    );
-  }, [data.color]);
-
-  return (
-    <group>
-      <mesh ref={headRef} position={data.position}>
-        <sphereGeometry args={[2.2, 8, 8]} />
-        <meshBasicMaterial color={data.color} transparent opacity={0.85} />
-      </mesh>
-      <primitive object={trailLine} ref={trailRef} />
-    </group>
-  );
-}
-
-interface NeuralCoreProps {
-  starCount: number;
-  connectionDistance: number;
-  reducedMotion: boolean;
-}
-
-function NeuralCore({ starCount, connectionDistance, reducedMotion }: NeuralCoreProps) {
-  const groupRef = useRef<THREE.Group>(null);
-  const primaryStarsRef = useRef<THREE.Points>(null);
-  const accentStarsRef = useRef<THREE.Points>(null);
-  const primaryLinesRef = useRef<THREE.LineSegments>(null);
-  const accentLinesRef = useRef<THREE.LineSegments>(null);
-  const [comets, setComets] = useState<CometData[]>([]);
-  const cometIdRef = useRef(0);
-  const paletteIdxRef = useRef(0);
-  const { gl } = useThree();
-
-  const nodeTexture = useMemo(() => createCrispNodeTexture(), []);
-
-  const {
-    primaryStarPositions,
-    accentStarPositions,
-    primaryLinePositions,
-    accentLinePositions,
-    allPositions,
-  } = useMemo(() => {
-    const allPos: number[] = [];
-    const primaryPos: number[] = [];
-    const accentPos: number[] = [];
-    const radius = 128;
-
-    for (let i = 0; i < starCount; i++) {
-      const phi = Math.acos(-1 + (2 * i) / starCount);
-      const theta = Math.sqrt(starCount * Math.PI) * phi;
-      const x = radius * Math.cos(theta) * Math.sin(phi);
-      const y = radius * Math.sin(theta) * Math.sin(phi);
-      const z = radius * Math.cos(phi);
-      allPos.push(x, y, z);
-      if (i % 5 === 0) {
-        accentPos.push(x, y, z);
-      } else {
-        primaryPos.push(x, y, z);
-      }
-    }
-
-    const pLines: number[] = [];
-    const aLines: number[] = [];
-    for (let i = 0; i < starCount; i++) {
-      for (let j = i + 1; j < starCount; j++) {
-        const dx = allPos[i * 3] - allPos[j * 3];
-        const dy = allPos[i * 3 + 1] - allPos[j * 3 + 1];
-        const dz = allPos[i * 3 + 2] - allPos[j * 3 + 2];
-        const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-
-        if (dist < connectionDistance) {
-          const target = i % 5 === 0 || j % 5 === 0 ? aLines : pLines;
-          target.push(allPos[i * 3], allPos[i * 3 + 1], allPos[i * 3 + 2]);
-          target.push(allPos[j * 3], allPos[j * 3 + 1], allPos[j * 3 + 2]);
-        }
-      }
-    }
-
-    return {
-      primaryStarPositions: new Float32Array(primaryPos),
-      accentStarPositions: new Float32Array(accentPos),
-      primaryLinePositions: new Float32Array(pLines),
-      accentLinePositions: new Float32Array(aLines),
-      allPositions: allPos,
-    };
-  }, [connectionDistance, starCount]);
-
-  const shedSkin = () => {
-    if (!groupRef.current || reducedMotion) return;
-
-    const worldMatrix = groupRef.current.matrixWorld;
-    const count = allPositions.length / 3;
-    const prevPalette = LIGHT_GLOBE_PALETTES[paletteIdxRef.current];
-
-    const newComets: CometData[] = [];
-    for (let i = 0; i < count; i += 4) {
-      const vector = new THREE.Vector3(
-        allPositions[i * 3],
-        allPositions[i * 3 + 1],
-        allPositions[i * 3 + 2]
-      ).applyMatrix4(worldMatrix);
-      const direction = vector.clone().normalize().multiplyScalar(Math.random() * 8 + 4);
-      const trailHistory: THREE.Vector3[] = [];
-      for (let j = 0; j < 15; j++) trailHistory.push(vector.clone());
-
-      newComets.push({
-        id: cometIdRef.current++,
-        position: vector.clone(),
-        velocity: direction,
-        life: 1,
-        color: i % 8 === 0 ? prevPalette.accent : prevPalette.primary,
-        trailHistory,
+      existing.addEventListener("load", () => resolve(), { once: true });
+      existing.addEventListener("error", () => reject(new Error(`Failed to load ${src}`)), {
+        once: true,
       });
+      return;
     }
 
-    setComets((prev) => [...prev.slice(-45), ...newComets]);
+    const script = document.createElement("script");
+    script.src = src;
+    script.async = false;
+    script.addEventListener(
+      "load",
+      () => {
+        script.dataset.loaded = "true";
+        resolve();
+      },
+      { once: true }
+    );
+    script.addEventListener("error", () => reject(new Error(`Failed to load ${src}`)), {
+      once: true,
+    });
+    document.head.appendChild(script);
+  });
+}
 
-    paletteIdxRef.current = (paletteIdxRef.current + 1) % LIGHT_GLOBE_PALETTES.length;
-    const nextPalette = LIGHT_GLOBE_PALETTES[paletteIdxRef.current];
+function ensureAmChartsLoaded(): Promise<void> {
+  if (
+    window.am5 &&
+    window.am5map &&
+    window.am5geodata_worldLow &&
+    window.am5themes_Animated
+  ) {
+    return Promise.resolve();
+  }
+  if (!amChartsLoadPromise) {
+    amChartsLoadPromise = AMCHARTS_SCRIPTS.reduce(
+      (chain, src) => chain.then(() => loadScriptSequential(src)),
+      Promise.resolve()
+    ).catch((err) => {
+      amChartsLoadPromise = null;
+      throw err;
+    });
+  }
+  return amChartsLoadPromise;
+}
 
-    if (primaryStarsRef.current) {
-      (primaryStarsRef.current.material as THREE.PointsMaterial).color.setHex(nextPalette.primary);
-    }
-    if (accentStarsRef.current) {
-      (accentStarsRef.current.material as THREE.PointsMaterial).color.setHex(nextPalette.accent);
-    }
-    if (primaryLinesRef.current) {
-      (primaryLinesRef.current.material as THREE.LineBasicMaterial).color.setHex(nextPalette.primary);
-    }
-    if (accentLinesRef.current) {
-      (accentLinesRef.current.material as THREE.LineBasicMaterial).color.setHex(nextPalette.accent);
-    }
-  };
+/**
+ * Full-site fixed background featuring the theme-matched amCharts 5 Orthographic 3D World Globe
+ * positioned on the right side of the #D8E2EB Ice Blue canvas with #134371 Deep Blue hubs
+ * and animated #DB0D75 Fuchsia Pink security/verification flows.
+ */
+export function NeuralBackground() {
+  const globeRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (reducedMotion) return;
+    let disposed = false;
+    let root: any = null;
+    const timers: number[] = [];
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const handleClick = () => shedSkin();
-    gl.domElement.addEventListener("mousedown", handleClick);
-    gl.domElement.addEventListener("touchstart", handleClick, { passive: true });
+    ensureAmChartsLoaded()
+      .then(() => {
+        if (disposed || !globeRef.current) return;
+
+        const am5 = window.am5;
+        const am5map = window.am5map;
+        const am5geodata_worldLow = window.am5geodata_worldLow;
+        const am5themes_Animated = window.am5themes_Animated;
+
+        root = am5.Root.new(globeRef.current);
+        root.setThemes([am5themes_Animated.new(root)]);
+
+        const deepBlue = am5.color(0x134371);
+        const fuchsia = am5.color(0xdb0d75);
+        const pureWhite = am5.color(0xffffff);
+        const oceanIce = am5.color(0xc8d8e6);
+
+        const chart = root.container.children.push(
+          am5map.MapChart.new(root, {
+            panX: "none",
+            panY: "none",
+            wheelY: "none",
+            projection: am5map.geoOrthographic(),
+            rotationX: -72,
+            rotationY: -18,
+            zoomLevel: 0.96,
+          })
+        );
+
+        // Ocean sphere fill
+        const bgSeries = chart.series.push(am5map.MapPolygonSeries.new(root, {}));
+        bgSeries.mapPolygons.template.setAll({
+          fill: oceanIce,
+          fillOpacity: 0.55,
+          stroke: deepBlue,
+          strokeWidth: 1,
+          strokeOpacity: 0.22,
+        });
+        bgSeries.data.push({
+          geometry: am5map.getGeoRectangle(90, 180, -90, -180),
+        });
+
+        // Subtle graticule grid
+        const graticuleSeries = chart.series.push(am5map.GraticuleSeries.new(root, {}));
+        graticuleSeries.mapLines.template.setAll({
+          stroke: deepBlue,
+          strokeOpacity: 0.14,
+          strokeWidth: 0.6,
+        });
+
+        // World polygons
+        const polygonSeries = chart.series.push(
+          am5map.MapPolygonSeries.new(root, {
+            geoJSON: am5geodata_worldLow,
+          })
+        );
+        polygonSeries.mapPolygons.template.setAll({
+          fill: pureWhite,
+          fillOpacity: 0.85,
+          stroke: deepBlue,
+          strokeWidth: 0.5,
+          strokeOpacity: 0.28,
+        });
+
+        const coreHubs = ["IN", "US", "DE", "GB"];
+        const relayNodes = ["AE", "JP", "NL", "FR", "CA", "AU", "BR", "CH"];
+
+        polygonSeries.events.on("datavalidated", () => {
+          am5.array.each(polygonSeries.dataItems, (di: any) => {
+            const id = di.get("id");
+            if (id && coreHubs.includes(id)) {
+              di.get("mapPolygon").setAll({ fill: deepBlue, fillOpacity: 0.55 });
+            } else if (id && relayNodes.includes(id)) {
+              di.get("mapPolygon").setAll({ fill: am5.color(0x88a8c7), fillOpacity: 0.6 });
+            }
+          });
+        });
+
+        // Animated security & trust flows
+        const sankeySeries = chart.series.push(
+          am5map.MapSankeySeries.new(root, {
+            polygonSeries,
+            maxWidth: 2,
+            controlPointDistance: 0.42,
+            resolution: 50,
+            nodePadding: 0.3,
+          })
+        );
+
+        sankeySeries.mapPolygons.template.setAll({
+          fill: fuchsia,
+          fillOpacity: 0.42,
+          strokeOpacity: 0,
+        });
+
+        sankeySeries.nodes.mapPolygons.template.setAll({
+          fill: deepBlue,
+          stroke: fuchsia,
+          strokeWidth: 1.4,
+          fillOpacity: 0.85,
+          strokeOpacity: 0.9,
+        });
+
+        sankeySeries.bullets.push(() =>
+          am5.Bullet.new(root, {
+            locationX: 0,
+            autoRotate: true,
+            sprite: am5.Circle.new(root, {
+              radius: 3.2,
+              fill: fuchsia,
+              stroke: pureWhite,
+              strokeWidth: 1,
+              visible: false,
+            }),
+          })
+        );
+
+        sankeySeries.data.setAll([
+          { sourceId: "IN", targetId: "US", value: 420 },
+          { sourceId: "IN", targetId: "DE", value: 310 },
+          { sourceId: "IN", targetId: "GB", value: 260 },
+          { sourceId: "IN", targetId: "AE", value: 240 },
+          { sourceId: "IN", targetId: "JP", value: 190 },
+          { sourceId: "IN", targetId: "AU", value: 160 },
+          { sourceId: "DE", targetId: "FR", value: 130 },
+          { sourceId: "DE", targetId: "NL", value: 120 },
+          { sourceId: "US", targetId: "CA", value: 170 },
+          { sourceId: "US", targetId: "BR", value: 140 },
+          { sourceId: "US", targetId: "GB", value: 180 },
+        ]);
+
+        if (!reducedMotion) {
+          sankeySeries.events.on("datavalidated", () => {
+            am5.array.each(sankeySeries.dataItems, (dataItem: any) => {
+              const bullets = dataItem.bullets;
+              if (bullets) {
+                am5.array.each(bullets, (bullet: any) => {
+                  const randomDur = 2800 + Math.random() * 2600;
+                  const delay = Math.random() * randomDur;
+                  const tid = window.setTimeout(() => {
+                    if (disposed) return;
+                    const sprite = bullet.get("sprite");
+                    if (sprite) sprite.set("visible", true);
+                    bullet.animate({
+                      key: "locationX",
+                      from: 0,
+                      to: 1,
+                      duration: randomDur,
+                      easing: am5.ease.linear,
+                      loops: Infinity,
+                    });
+                  }, delay);
+                  timers.push(tid);
+                });
+              }
+            });
+          });
+
+          chart.animate({
+            key: "rotationX",
+            from: -72,
+            to: -72 + 360,
+            duration: 120000,
+            loops: Infinity,
+            easing: am5.ease.linear,
+          });
+        }
+
+        chart.appear(800, 100);
+      })
+      .catch((err) => {
+        console.warn("Background globe load warning:", err);
+      });
 
     return () => {
-      gl.domElement.removeEventListener("mousedown", handleClick);
-      gl.domElement.removeEventListener("touchstart", handleClick);
+      disposed = true;
+      timers.forEach((id) => window.clearTimeout(id));
+      if (root) {
+        root.dispose();
+        root = null;
+      }
     };
-  }, [gl, reducedMotion]);
-
-  useFrame(() => {
-    if (!groupRef.current) return;
-
-    if (!reducedMotion) {
-      const scrollY = window.pageYOffset;
-      const scrollP = scrollY / (document.body.scrollHeight - window.innerHeight || 1);
-
-      groupRef.current.rotation.y += 0.0035;
-      groupRef.current.rotation.x += 0.0012;
-
-      const scale = 1 + scrollP * 3.0;
-      groupRef.current.scale.set(scale, scale, scale);
-    }
-  });
-
-  const removeComet = (id: number) => {
-    setComets((prev) => prev.filter((c) => c.id !== id));
-  };
-
-  const initial = LIGHT_GLOBE_PALETTES[0];
-
-  return (
-    <>
-      <group ref={groupRef}>
-        <points ref={primaryStarsRef}>
-          <bufferGeometry>
-            <bufferAttribute
-              attach="attributes-position"
-              count={primaryStarPositions.length / 3}
-              array={primaryStarPositions}
-              itemSize={3}
-            />
-          </bufferGeometry>
-          <pointsMaterial
-            size={8}
-            map={nodeTexture}
-            transparent
-            opacity={0.55}
-            color={initial.primary}
-            depthWrite={false}
-          />
-        </points>
-
-        <points ref={accentStarsRef}>
-          <bufferGeometry>
-            <bufferAttribute
-              attach="attributes-position"
-              count={accentStarPositions.length / 3}
-              array={accentStarPositions}
-              itemSize={3}
-            />
-          </bufferGeometry>
-          <pointsMaterial
-            size={10}
-            map={nodeTexture}
-            transparent
-            opacity={0.75}
-            color={initial.accent}
-            depthWrite={false}
-          />
-        </points>
-
-        <lineSegments ref={primaryLinesRef}>
-          <bufferGeometry>
-            <bufferAttribute
-              attach="attributes-position"
-              count={primaryLinePositions.length / 3}
-              array={primaryLinePositions}
-              itemSize={3}
-            />
-          </bufferGeometry>
-          <lineBasicMaterial color={initial.primary} transparent opacity={0.18} />
-        </lineSegments>
-
-        <lineSegments ref={accentLinesRef}>
-          <bufferGeometry>
-            <bufferAttribute
-              attach="attributes-position"
-              count={accentLinePositions.length / 3}
-              array={accentLinePositions}
-              itemSize={3}
-            />
-          </bufferGeometry>
-          <lineBasicMaterial color={initial.accent} transparent opacity={0.22} />
-        </lineSegments>
-      </group>
-
-      {comets.map((comet) => (
-        <Comet key={comet.id} data={comet} onDead={removeComet} />
-      ))}
-    </>
-  );
-}
-
-function FallbackBackground() {
-  return (
-    <div
-      className="fixed inset-0 z-0 pointer-events-none"
-      style={{
-        background:
-          "radial-gradient(ellipse at 50% 30%, #E7EFF6 0%, #D8E2EB 65%, #CEDBE7 100%)",
-      }}
-    >
-      <div className="absolute inset-0 grid-pattern opacity-60" />
-    </div>
-  );
-}
-
-export function NeuralBackground() {
-  const [webGLSupported, setWebGLSupported] = useState<boolean | null>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [useLiteMode, setUseLiteMode] = useState(false);
-
-  useEffect(() => {
-    setWebGLSupported(isWebGLAvailable());
-    setReducedMotion(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    setUseLiteMode(isLowPowerDevice());
   }, []);
 
-  if (webGLSupported === null) {
-    return <FallbackBackground />;
-  }
-
-  if (!webGLSupported || useLiteMode) {
-    return <FallbackBackground />;
-  }
-
   return (
     <div
-      className="fixed inset-0 z-0"
+      className="fixed inset-0 z-0 pointer-events-none overflow-hidden"
       style={{
         background:
-          "radial-gradient(ellipse at 50% 25%, #E7EFF6 0%, #D8E2EB 65%, #CEDBE7 100%)",
+          "radial-gradient(ellipse at 25% 20%, #E7EFF6 0%, #D8E2EB 60%, #CEDBE7 100%)",
       }}
+      aria-hidden="true"
     >
-      <div className="absolute inset-0 grid-pattern opacity-45 pointer-events-none" />
-      <Canvas
-        dpr={[1, 1.5]}
-        camera={{ position: [0, 0, 500], fov: 60, near: 1, far: 3000 }}
-        gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-        onCreated={({ gl }) => {
-          gl.setClearColor(0xd8e2eb, 0);
-        }}
-        fallback={<FallbackBackground />}
-      >
-        <fog attach="fog" args={[0xd8e2eb, 380, 1100]} />
-        <NeuralCore starCount={STAR_COUNT} connectionDistance={48} reducedMotion={reducedMotion} />
-      </Canvas>
+      <div className="absolute inset-0 grid-pattern opacity-45" />
+      {/* Background amCharts 5 3D World Globe positioned on the right side */}
+      <div
+        ref={globeRef}
+        className="absolute top-1/2 -translate-y-1/2 -right-24 sm:-right-20 lg:-right-10 w-[520px] h-[520px] sm:w-[680px] sm:h-[680px] lg:w-[820px] lg:h-[820px] opacity-65 sm:opacity-75"
+      />
     </div>
   );
 }
