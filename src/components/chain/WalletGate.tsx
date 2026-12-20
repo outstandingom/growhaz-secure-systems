@@ -13,7 +13,7 @@ export function WalletGate({ children }: { children: React.ReactNode }) {
 
   if (!walletAddress) {
     return (
-      <div className="flex flex-col items-center gap-3 p-6 rounded-xl bg-white/95 border border-border">
+      <div className="tech-corner-card flex flex-col items-center gap-3 p-6 border border-border">
         <Wallet className="w-8 h-8 text-primary" />
         <p className="text-sm text-muted-foreground text-center">
           Connect MetaMask to use on-chain registries.

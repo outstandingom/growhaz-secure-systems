@@ -96,7 +96,7 @@ export default function Development() {
             </div>
           </div>
 
-          <div className="relative p-8 rounded-2xl bg-card border border-border">
+          <div className="tech-corner-card relative p-8 border border-border">
             <div className="space-y-6">
               {[
                 { label: "Secure Authentication", sub: "Implemented" },

@@ -64,7 +64,7 @@ export default function About() {
       {/* Mission */}
       <section className="section-container pt-0">
         <div className="max-w-3xl mx-auto">
-          <div className="p-8 rounded-2xl bg-card border border-border">
+          <div className="tech-corner-card p-8 border border-border">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
                 <Target className="w-6 h-6 text-primary" />
@@ -90,7 +90,7 @@ export default function About() {
       {/* Founder */}
       <section className="section-container pt-0">
         <div className="max-w-3xl mx-auto">
-          <div className="p-6 md:p-8 rounded-2xl bg-card border border-border flex flex-col md:flex-row items-center gap-6 text-center md:text-left">
+          <div className="tech-corner-card p-6 md:p-8 border border-border flex flex-col md:flex-row items-center gap-6 text-center md:text-left">
             <div className="relative w-32 h-32 shrink-0 rounded-2xl border border-border bg-card overflow-hidden">
               <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-transparent to-primary/5" />
               <div className="absolute inset-0 flex items-center justify-center">

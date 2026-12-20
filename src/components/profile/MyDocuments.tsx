@@ -81,7 +81,7 @@ export function MyDocuments({ userId }: { userId: string }) {
         {docs.map((d) => (
           <div
             key={d.id}
-            className="p-5 rounded-2xl bg-white/95 backdrop-blur-sm border border-border"
+            className="tech-corner-card p-5 backdrop-blur-sm border border-border"
           >
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div className="flex items-start gap-3 flex-1 min-w-0">

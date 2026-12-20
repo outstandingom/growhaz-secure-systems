@@ -421,7 +421,7 @@ export function ReportViewer({ report, onClose, showDownload = true }: ReportVie
   };
 
   return (
-    <div className="bg-card rounded-xl border border-border p-6 space-y-6 print:bg-white print:text-black print:border-0 print:shadow-none">
+    <div className="tech-corner-card border border-border p-6 space-y-6 print:bg-white print:text-black print:border-0 print:shadow-none">
       {/* Header with actions */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 no-print">
         <h2 className="text-xl font-bold flex items-center gap-2">

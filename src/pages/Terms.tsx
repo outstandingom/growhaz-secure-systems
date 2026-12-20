@@ -22,7 +22,7 @@ export default function Terms() {
 
           {/* Content */}
           <div className="prose prose-invert max-w-none space-y-8">
-            <section className="bg-card border border-border rounded-2xl p-6 md:p-8">
+            <section className="tech-corner-card border border-border p-6 md:p-8">
               <h2 className="text-2xl font-semibold mb-4 flex items-center gap-2">
                 <Shield className="w-5 h-5 text-primary" />
                 1. Acceptance of Terms
@@ -34,7 +34,7 @@ export default function Terms() {
               </p>
             </section>
 
-            <section className="bg-card border border-border rounded-2xl p-6 md:p-8">
+            <section className="tech-corner-card border border-border p-6 md:p-8">
               <h2 className="text-2xl font-semibold mb-4">2. Services Description</h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
                 GROWHAZ provides cybersecurity tools, web development services, SEO optimization, automation solutions, 
@@ -50,7 +50,7 @@ export default function Terms() {
               </ul>
             </section>
 
-            <section className="bg-card border border-border rounded-2xl p-6 md:p-8">
+            <section className="tech-corner-card border border-border p-6 md:p-8">
               <h2 className="text-2xl font-semibold mb-4">3. User Responsibilities</h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
                 As a user of our services, you agree to:
@@ -65,7 +65,7 @@ export default function Terms() {
               </ul>
             </section>
 
-            <section className="bg-card border border-border rounded-2xl p-6 md:p-8">
+            <section className="tech-corner-card border border-border p-6 md:p-8">
               <h2 className="text-2xl font-semibold mb-4">4. Payment Terms</h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
                 For paid services and mentorship sessions:
@@ -79,7 +79,7 @@ export default function Terms() {
               </ul>
             </section>
 
-            <section className="bg-card border border-border rounded-2xl p-6 md:p-8">
+            <section className="tech-corner-card border border-border p-6 md:p-8">
               <h2 className="text-2xl font-semibold mb-4">5. Mentorship Program Terms</h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
                 The Learn & Mentorship program is subject to the following specific terms:
@@ -100,7 +100,7 @@ export default function Terms() {
               </div>
             </section>
 
-            <section className="bg-card border border-border rounded-2xl p-6 md:p-8">
+            <section className="tech-corner-card border border-border p-6 md:p-8">
               <h2 className="text-2xl font-semibold mb-4">6. Intellectual Property</h2>
               <p className="text-muted-foreground leading-relaxed">
                 All content, features, and functionality of our services, including but not limited to text, graphics, 
@@ -110,7 +110,7 @@ export default function Terms() {
               </p>
             </section>
 
-            <section className="bg-card border border-border rounded-2xl p-6 md:p-8">
+            <section className="tech-corner-card border border-border p-6 md:p-8">
               <h2 className="text-2xl font-semibold mb-4">7. Limitation of Liability</h2>
               <p className="text-muted-foreground leading-relaxed">
                 GROWHAZ shall not be liable for any indirect, incidental, special, consequential, or punitive damages, 
@@ -120,7 +120,7 @@ export default function Terms() {
               </p>
             </section>
 
-            <section className="bg-card border border-border rounded-2xl p-6 md:p-8">
+            <section className="tech-corner-card border border-border p-6 md:p-8">
               <h2 className="text-2xl font-semibold mb-4">8. Privacy Policy</h2>
               <p className="text-muted-foreground leading-relaxed">
                 Your use of our services is also governed by our Privacy Policy. We collect, use, and protect your 
@@ -129,7 +129,7 @@ export default function Terms() {
               </p>
             </section>
 
-            <section className="bg-card border border-border rounded-2xl p-6 md:p-8">
+            <section className="tech-corner-card border border-border p-6 md:p-8">
               <h2 className="text-2xl font-semibold mb-4">9. Termination</h2>
               <p className="text-muted-foreground leading-relaxed">
                 We may terminate or suspend your account and access to our services immediately, without prior notice 
@@ -138,7 +138,7 @@ export default function Terms() {
               </p>
             </section>
 
-            <section className="bg-card border border-border rounded-2xl p-6 md:p-8">
+            <section className="tech-corner-card border border-border p-6 md:p-8">
               <h2 className="text-2xl font-semibold mb-4">10. Changes to Terms</h2>
               <p className="text-muted-foreground leading-relaxed">
                 We reserve the right to modify or replace these Terms at any time. If a revision is material, we will 
@@ -147,7 +147,7 @@ export default function Terms() {
               </p>
             </section>
 
-            <section className="bg-card border border-border rounded-2xl p-6 md:p-8">
+            <section className="tech-corner-card border border-border p-6 md:p-8">
               <h2 className="text-2xl font-semibold mb-4">11. Contact Information</h2>
               <p className="text-muted-foreground leading-relaxed">
                 If you have any questions about these Terms and Conditions, please contact us at:

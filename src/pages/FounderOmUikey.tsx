@@ -280,7 +280,7 @@ export default function FounderOmUikey() {
 
       {/* About */}
       <section className="section-container pt-0">
-        <div className="max-w-3xl mx-auto p-6 md:p-8 rounded-2xl bg-card border border-border">
+        <div className="tech-corner-card max-w-3xl mx-auto p-6 md:p-8 border border-border">
           <h2 className="text-2xl font-bold mb-4">About Om Uikey</h2>
           <div className="space-y-4 text-muted-foreground leading-relaxed">
             <p>
@@ -342,7 +342,7 @@ export default function FounderOmUikey() {
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl mx-auto">
           {featuredWork.map((p) => (
-            <article key={p.title} className="flex flex-col gap-3 p-6 rounded-2xl bg-card border border-border">
+            <article key={p.title} className="tech-corner-card flex flex-col gap-3 p-6 border border-border">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-lg font-semibold">{p.title}</h3>
                 {p.experimental && (
@@ -410,7 +410,7 @@ export default function FounderOmUikey() {
 
       {/* Building GrowHaz */}
       <section className="section-container pt-0">
-        <div className="max-w-3xl mx-auto p-6 md:p-8 rounded-2xl bg-card border border-border text-center">
+        <div className="tech-corner-card max-w-3xl mx-auto p-6 md:p-8 border border-border text-center">
           <h2 className="text-2xl font-bold mb-4">Building GrowHaz</h2>
           <p className="text-muted-foreground leading-relaxed mb-6">
             GrowHaz is the technology company/startup founded by Om Uikey. The company focuses on building software
@@ -477,7 +477,7 @@ export default function FounderOmUikey() {
           <h2 className="text-2xl md:text-3xl font-bold mb-8 text-center">Frequently Asked Questions</h2>
           <div className="space-y-4">
             {faq.map((f) => (
-              <div key={f.question} className="p-5 rounded-xl bg-card border border-border">
+              <div key={f.question} className="tech-corner-card p-5 border border-border">
                 <h3 className="text-base font-semibold mb-2">{f.question}</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">{f.answer}</p>
               </div>

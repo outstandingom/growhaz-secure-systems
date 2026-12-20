@@ -175,7 +175,7 @@ export default function Automation() {
               return (
                 <div
                   key={tool.id}
-                  className="group relative p-4 sm:p-6 rounded-2xl bg-white/95 border border-border hover:border-primary/40 transition-all hover:shadow-lg hover:shadow-primary/5 flex flex-col"
+                  className="tech-corner-card group relative p-4 sm:p-6 border border-border hover:border-primary/40 transition-all hover:shadow-lg hover:shadow-primary/5 flex flex-col"
                 >
                   {tool.status && (
                     <span className="absolute top-2 right-2 sm:top-3 sm:right-3 text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded-full bg-primary/10 text-primary">

@@ -106,7 +106,7 @@ export default function SEO() {
       <section className="section-container pt-0">
         <div className="grid md:grid-cols-2 gap-8">
           {/* On-Page SEO */}
-          <div className="p-8 rounded-2xl bg-card border border-border">
+          <div className="tech-corner-card p-8 border border-border">
             <div className="flex flex-col items-center gap-2 p-4 rounded-xl bg-white/95 border border-border mb-6">
               <FileText className="w-6 h-6 text-primary" />
               <span className="text-sm font-medium">On-Page SEO</span>
@@ -122,7 +122,7 @@ export default function SEO() {
           </div>
 
           {/* Off-Page SEO */}
-          <div className="p-8 rounded-2xl bg-card border border-border">
+          <div className="tech-corner-card p-8 border border-border">
             <div className="flex flex-col items-center gap-2 p-4 rounded-xl bg-white/95 border border-border mb-6">
               <LinkIcon className="w-6 h-6 text-primary" />
               <span className="text-sm font-medium">Off-Page SEO</span>

@@ -816,7 +816,7 @@ export default function Profile() {
           {/* Profile Tab */}
           {activeTab === "profile" && (
             <div className="space-y-6">
-              <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border">
+              <div className="tech-corner-card p-6 backdrop-blur-sm border border-border">
                 <div className="flex items-center justify-between mb-6">
                   <h2 className="text-xl font-semibold">Personal Information</h2>
                   {!isEditing ? (
@@ -892,17 +892,17 @@ export default function Profile() {
                 </div>
               </div>
               <div className="grid gap-4 md:grid-cols-3">
-                <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border text-center">
+                <div className="tech-corner-card p-6 backdrop-blur-sm border border-border text-center">
                   <Package className="w-8 h-8 text-primary mx-auto mb-2" />
                   <p className="text-3xl font-bold">{purchases.length}</p>
                   <p className="text-sm text-muted-foreground">Services Purchased</p>
                 </div>
-                <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border text-center">
+                <div className="tech-corner-card p-6 backdrop-blur-sm border border-border text-center">
                   <Shield className="w-8 h-8 text-primary mx-auto mb-2" />
                   <p className="text-3xl font-bold">{reports.length}</p>
                   <p className="text-sm text-muted-foreground">Security Reports</p>
                 </div>
-                <div className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border text-center">
+                <div className="tech-corner-card p-6 backdrop-blur-sm border border-border text-center">
                   <CheckCircle2 className="w-8 h-8 text-emerald-700 mx-auto mb-2" />
                   <p className="text-3xl font-bold">
                     {purchases.filter(p => p.status === "active").length}
@@ -949,7 +949,7 @@ export default function Profile() {
                   {purchases.map((purchase) => (
                     <div
                       key={purchase.id}
-                      className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border card-hover"
+                      className="tech-corner-card p-6 backdrop-blur-sm border border-border card-hover"
                     >
                       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                         <div className="flex items-start gap-4">
@@ -1002,7 +1002,7 @@ export default function Profile() {
                   {reports.map((report) => (
                     <div
                       key={report.id}
-                      className="p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-border"
+                      className="tech-corner-card p-6 backdrop-blur-sm border border-border"
                     >
                       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
                         <div className="flex items-start gap-4">

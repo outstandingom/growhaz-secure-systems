@@ -73,7 +73,7 @@ export default function WhatsAppAutomation() {
 
       {/* Hire a WhatsApp Setup Mentor / Consultant CTA */}
       <section className="section-container px-4 sm:px-6 pt-0">
-        <div className="max-w-5xl mx-auto rounded-2xl border border-indigo-500/30 bg-white/95 p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="tech-corner-card max-w-5xl mx-auto border border-indigo-500/30 p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <div className="inline-flex items-center gap-2 text-xs font-medium text-emerald-700">
               <Headphones className="w-4 h-4" />

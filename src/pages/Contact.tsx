@@ -101,7 +101,7 @@ export default function Contact() {
       <section className="section-container pt-0">
         <div className="max-w-2xl mx-auto">
           {submitted ? (
-            <div className="text-center p-12 rounded-2xl bg-card border border-border">
+            <div className="tech-corner-card text-center p-12 border border-border">
               <div className="w-16 h-16 rounded-full bg-emerald-500/20 flex items-center justify-center mx-auto mb-6">
                 <CheckCircle2 className="w-8 h-8 text-emerald-700" />
               </div>
@@ -114,7 +114,7 @@ export default function Contact() {
               </Button>
             </div>
           ) : (
-            <form ref={formRef} onSubmit={handleSubmit} className="p-8 rounded-2xl bg-card border border-border">
+            <form ref={formRef} onSubmit={handleSubmit} className="tech-corner-card p-8 border border-border">
               {/* Service Selection */}
               <div className="mb-6">
                 <label className="block text-sm font-medium mb-3">

@@ -68,14 +68,14 @@ export default function ForensicWhitepaper() {
           <section className="space-y-6">
             <h2 className="text-2xl font-bold text-foreground">Why The GrowHaz Engine is Unique</h2>
             <div className="grid sm:grid-cols-2 gap-6 mt-6">
-              <div className="p-6 rounded-2xl border border-border bg-card">
+              <div className="tech-corner-card p-6 border border-border">
                 <CheckCircle2 className="w-8 h-8 text-primary mb-4" />
                 <h3 className="font-semibold text-lg mb-2">Deterministic Evidence</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">
                   The engine does not guess. It was intentionally architected to be "predictionless." Instead of a vague risk score, it acts as an automated investigator, outputting concrete mathematical facts (e.g., PRNU inconsistency, ELA degradation).
                 </p>
               </div>
-              <div className="p-6 rounded-2xl border border-border bg-card">
+              <div className="tech-corner-card p-6 border border-border">
                 <Cpu className="w-8 h-8 text-primary mb-4" />
                 <h3 className="font-semibold text-lg mb-2">37 Checks in 1 API</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">

@@ -420,7 +420,7 @@ export default function Auth() {
               </p>
             </div>
 
-            <div className="p-6 rounded-xl border border-primary/20 bg-white/95 backdrop-blur-sm space-y-6">
+            <div className="tech-corner-card p-6 border border-primary/20 backdrop-blur-sm space-y-6">
               <form onSubmit={handleVerifySignupOtp} className="space-y-5">
                 <div className="space-y-2">
                   <Label htmlFor="signup-otp" className="text-xs text-muted-foreground">

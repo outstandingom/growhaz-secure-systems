@@ -319,7 +319,7 @@ export default function SecurityTools() {
             </div>
           ) : !user ? (
             <div className="max-w-xl mx-auto">
-              <div className="rounded-2xl bg-card border border-border p-8 text-center">
+              <div className="tech-corner-card border border-border p-8 text-center">
                 <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
                   <Lock className="w-8 h-8 text-primary" />
                 </div>
@@ -413,7 +413,7 @@ export default function SecurityTools() {
               </div>
 
               {/* Step 2: Enter Website & Run Scan */}
-              <div className="max-w-2xl mx-auto rounded-2xl bg-card border border-border p-5 sm:p-6 space-y-5 text-left">
+              <div className="tech-corner-card max-w-2xl mx-auto border border-border p-5 sm:p-6 space-y-5 text-left">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
                   <div className="text-sm font-semibold">
                     Step 2 — Enter Website &amp; Details{" "}
@@ -532,7 +532,7 @@ export default function SecurityTools() {
       {showResult && (
         <section className="section-container pt-0">
           <div className="max-w-3xl mx-auto">
-            <div className="rounded-2xl bg-card border border-border p-6 md:p-8 text-center">
+            <div className="tech-corner-card border border-border p-6 md:p-8 text-center">
               <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
                 <Clock className="w-8 h-8 text-primary animate-pulse" />
               </div>

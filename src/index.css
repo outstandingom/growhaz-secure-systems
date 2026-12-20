@@ -37,6 +37,12 @@
     --radius: 0.75rem;
 
     /* Semantic Hex Tokens */
+    --gh-bg: #D8E2EB;
+    --gh-navy: #134371;
+    --gh-navy-dark: #0D2F52;
+    --gh-pink: #DB0D75;
+    --gh-pink-hover: #B80A62;
+    --gh-white: #FFFFFF;
     --color-ice-bg: #D8E2EB;
     --color-surface: #FFFFFF;
     --color-soft-ice: #F4F7FA;
@@ -141,57 +147,99 @@
     border-color: rgba(19, 67, 113, 0.35);
   }
 
-  /* Chamfered / cut-corner button geometry matching GrowHaz security aesthetic */
-  .btn-chamfer {
-    clip-path: polygon(
-      12px 0%,
-      100% 0%,
-      100% calc(100% - 12px),
-      calc(100% - 12px) 100%,
-      0% 100%,
-      0% 12px
-    );
+  /* GrowHaz Unified Buttons & Toggle Switch (applied site-wide) */
+  .gh-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background-color: var(--gh-pink);
+    color: var(--gh-white);
+    font-weight: 600;
+    font-size: 15px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease;
   }
 
-  /* Chamfered outline button with true 1.5px #134371 angled border */
-  .btn-chamfer-outline {
+  .gh-btn-primary:hover {
+    background-color: var(--gh-pink-hover);
+    transform: translateY(-1px);
+  }
+
+  .gh-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background-color: transparent;
+    color: var(--gh-navy);
+    font-weight: 600;
+    font-size: 15px;
+    border: 1.5px solid var(--gh-navy);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .gh-btn-secondary:hover {
+    background-color: var(--gh-navy);
+    color: var(--gh-white);
+  }
+
+  .gh-switch-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--gh-navy);
+    font-size: 13px;
+    font-weight: 600;
+    user-select: none;
+  }
+
+  .gh-switch {
     position: relative;
-    isolation: isolate;
-    clip-path: polygon(
-      12px 0%,
-      100% 0%,
-      100% calc(100% - 12px),
-      calc(100% - 12px) 100%,
-      0% 100%,
-      0% 12px
-    );
-    background-color: #134371;
-    color: #134371;
+    display: inline-block;
+    width: 48px;
+    height: 26px;
   }
 
-  .btn-chamfer-outline::before {
-    content: '';
+  .gh-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .gh-slider {
     position: absolute;
-    inset: 1.5px;
-    z-index: -1;
-    background-color: rgba(255, 255, 255, 0.78);
-    clip-path: polygon(
-      11px 0%,
-      100% 0%,
-      100% calc(100% - 11px),
-      calc(100% - 11px) 100%,
-      0% 100%,
-      0% 11px
-    );
+    inset: 0;
+    background-color: var(--gh-navy);
+    border-radius: 999px;
+    cursor: pointer;
     transition: background-color 0.25s ease;
   }
 
-  .btn-chamfer-outline:hover {
-    color: #ffffff;
+  .gh-slider::before {
+    content: "";
+    position: absolute;
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    bottom: 3px;
+    background-color: var(--gh-white);
+    border-radius: 50%;
+    transition: transform 0.25s ease;
   }
 
-  .btn-chamfer-outline:hover::before {
-    background-color: #134371;
+  .gh-switch input:checked + .gh-slider {
+    background-color: var(--gh-pink);
+  }
+
+  .gh-switch input:checked + .gh-slider::before {
+    transform: translateX(22px);
   }
 
   /* Chamfered white tech card with top-left #DB0D75 & bottom-right #134371 corner brackets */

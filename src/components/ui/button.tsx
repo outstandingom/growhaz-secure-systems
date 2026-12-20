@@ -5,25 +5,25 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium ring-offset-background transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[6px] text-[15px] font-semibold ring-offset-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#134371] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "btn-chamfer rounded-none bg-[#134371] text-white hover:bg-[#0E3357] font-semibold shadow-sm hover:shadow-md",
-        destructive: "btn-chamfer rounded-none bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline: "btn-chamfer-outline rounded-none font-semibold",
-        secondary: "btn-chamfer rounded-none bg-[#F4F7FA] text-[#134371] border border-[#134371]/20 hover:bg-[#134371]/10 font-semibold",
-        ghost: "text-[#134371] hover:bg-[#134371]/10 hover:text-[#134371]",
+        default: "bg-[#134371] text-white border-[1.5px] border-[#134371] hover:bg-[#0D2F52] hover:border-[#0D2F52] hover:-translate-y-[1px] shadow-sm",
+        destructive: "bg-destructive text-destructive-foreground border-[1.5px] border-destructive hover:bg-destructive/90",
+        outline: "border-[1.5px] border-[#134371] bg-transparent text-[#134371] hover:bg-[#134371] hover:text-white",
+        secondary: "border-[1.5px] border-[#134371]/30 bg-[#F4F7FA] text-[#134371] hover:bg-[#134371] hover:text-white hover:border-[#134371]",
+        ghost: "border-[1.5px] border-transparent text-[#134371] hover:bg-[#134371]/10 hover:border-[#134371]/25",
         link: "text-[#134371] underline-offset-4 hover:text-[#DB0D75] hover:underline",
-        hero: "btn-chamfer rounded-none bg-[#DB0D75] hover:bg-[#B80A62] text-white font-bold tracking-wide shadow-md hover:shadow-lg hover:scale-[1.01] active:scale-[0.99]",
-        heroOutline: "btn-chamfer-outline rounded-none font-bold tracking-wide",
-        glow: "btn-chamfer rounded-none bg-[#DB0D75] hover:bg-[#B80A62] text-white font-bold tracking-wide shadow-[0_6px_18px_rgba(219,13,117,0.28)] hover:shadow-[0_8px_22px_rgba(184,10,98,0.36)]",
+        hero: "bg-[#DB0D75] hover:bg-[#B80A62] text-white border-none hover:-translate-y-[1px] shadow-sm hover:shadow-md",
+        heroOutline: "border-[1.5px] border-[#134371] bg-transparent text-[#134371] hover:bg-[#134371] hover:text-white",
+        glow: "bg-[#DB0D75] hover:bg-[#B80A62] text-white border-none hover:-translate-y-[1px] shadow-[0_6px_18px_rgba(219,13,117,0.28)] hover:shadow-[0_8px_22px_rgba(184,10,98,0.36)]",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 rounded-md px-3",
-        lg: "h-12 rounded-lg px-8 text-base",
-        xl: "h-14 rounded-xl px-10 text-lg",
+        default: "h-10 px-5 py-2 text-sm",
+        sm: "h-9 rounded-[6px] px-3.5 text-sm",
+        lg: "h-11 rounded-[6px] px-6 text-[15px]",
+        xl: "h-12 rounded-[6px] px-7 text-[15px]",
         icon: "h-10 w-10",
       },
     },

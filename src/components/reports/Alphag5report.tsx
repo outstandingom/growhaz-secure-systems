@@ -613,7 +613,7 @@ const SecurityReportComponent: React.FC<SecurityReportProps> = ({ report, scanTy
         .vuln-details { display: block !important; }
       `}</style>
 
-      <div className="bg-card rounded-xl border border-border p-4 sm:p-6 space-y-6 print:bg-white print:text-black print:border-0 print:shadow-none print:p-0">
+      <div className="tech-corner-card border border-border p-4 sm:p-6 space-y-6 print:bg-white print:text-black print:border-0 print:shadow-none print:p-0">
         {/* Web header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 no-print">
           <h2 className="text-xl font-bold flex items-center gap-2">
