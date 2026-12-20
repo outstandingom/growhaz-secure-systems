@@ -127,20 +127,21 @@ export default function Automation() {
       />
       {/* Hero Section – mobile-first padding & text sizing */}
       <section className="section-container px-4 sm:px-6">
-        <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-primary/10 border border-primary/20 mb-4 sm:mb-6">
-            <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary" />
-            <span className="text-xs sm:text-sm font-medium text-primary">
-              Tool Gallery
+        <div className="max-w-4xl mx-auto text-center rounded-2xl bg-[#D8E2EB]/72 backdrop-blur-md px-5 py-8 sm:px-10 sm:py-10 border border-[#134371]/15 shadow-sm">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#134371] border border-[#DB0D75]/70 text-white mb-4 sm:mb-6">
+            <span className="w-2 h-2 rounded-full bg-[#DB0D75]" />
+            <Zap className="w-3.5 h-3.5 text-white" />
+            <span className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-white">
+              AI Automation Engine
             </span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-4 sm:mb-6 leading-tight">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black uppercase tracking-tight text-[#134371] mb-4 sm:mb-6 leading-tight">
             Discover &amp; Sell{" "}
-            <span className="gradient-text">Automated Tools</span>
+            <span className="text-[#DB0D75]">Automated Tools</span>
           </h1>
 
-          <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto px-2">
+          <p className="text-sm sm:text-base font-medium text-[#2B4563] max-w-2xl mx-auto px-2">
             Explore a curated collection of automation tools, AI workflows, and
             intelligent agents. Find the perfect solution to supercharge your
             productivity – or list your own and start earning.
