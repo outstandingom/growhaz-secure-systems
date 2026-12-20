@@ -13,7 +13,7 @@ export function HeroSection() {
               <div className="skew-x-12 inline-flex items-center gap-2">
                 <Lock className="w-3.5 h-3.5 text-white" />
                 <span className="text-xs sm:text-sm font-semibold tracking-wide text-white">
-                  Security-First Development
+                  Infrastructure Technology Company
                 </span>
               </div>
             </div>
@@ -41,8 +41,8 @@ export function HeroSection() {
             className="text-base sm:text-xl text-[#2B4563] max-w-2xl mx-auto lg:mx-0 mb-9 leading-relaxed font-medium animate-fade-in"
             style={{ animationDelay: "0.2s" }}
           >
-            GROWHAZ helps startups and businesses test website security, build secure web applications,
-            rank on Google using SEO, and automate repetitive business tasks.
+            Not just building software — building the security, blockchain trust, AI automation,
+            and SEO infrastructure businesses rely on to grow.
           </p>
 
           {/* Unified Primary & Secondary Buttons */}

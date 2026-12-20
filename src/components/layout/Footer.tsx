@@ -1,9 +1,13 @@
+import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Shield, Mail } from "lucide-react";
+import { Shield, Mail, MapPin, Github, Linkedin } from "lucide-react";
+import { toast } from "sonner";
 
 const footerLinks = {
   services: [
     { label: "Security Tools", href: "/security-tools" },
+    { label: "Blockchain Verification", href: "/blockchain" },
+    { label: "Enterprise Blockchain", href: "/blockchain-enterprise" },
     { label: "Development", href: "/development" },
     { label: "SEO Optimization", href: "/seo" },
     { label: "Automation", href: "/automation" },
@@ -12,6 +16,7 @@ const footerLinks = {
   ],
   company: [
     { label: "About Us", href: "/about" },
+    { label: "Founder", href: "/founder/om-uikey" },
     { label: "Projects", href: "/projects" },
     { label: "Pricing", href: "/pricing" },
     { label: "Contact", href: "/contact" },
@@ -21,6 +26,19 @@ const footerLinks = {
 };
 
 export function Footer() {
+  const [email, setEmail] = useState("");
+
+  const handleSubscribe = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const trimmed = email.trim();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      toast.error("Please enter a valid email address.");
+      return;
+    }
+    toast.success("Subscribed! You'll receive GrowHaz security & infrastructure updates.");
+    setEmail("");
+  };
+
   return (
     <footer className="bg-[#134371] text-[#D8E2EB] border-t-4 border-[#DB0D75]">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
@@ -35,14 +53,50 @@ export function Footer() {
                 GROW<span className="text-[#DB0D75]">HAZ</span>
               </span>
             </Link>
-            <p className="text-[#D8E2EB]/85 text-sm leading-relaxed mb-6">
-              Secure your website. Build smart systems. Grow with GROWHAZ.
+            <p className="text-[#D8E2EB]/85 text-sm leading-relaxed mb-5">
+              Not just building software. Building the security, trust, verification, and automation
+              infrastructure businesses rely on.
             </p>
-            <div className="space-y-3 text-sm text-[#D8E2EB]">
-              <div className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-[#DB0D75]" />
+            <div className="space-y-2.5 text-sm text-[#D8E2EB] mb-5">
+              <a
+                href="mailto:contact@growhaz.com"
+                className="flex items-center gap-2 hover:text-[#DB0D75] transition-colors"
+              >
+                <Mail className="w-4 h-4 text-[#DB0D75] shrink-0" />
                 <span>contact@growhaz.com</span>
+              </a>
+              <div className="flex items-start gap-2">
+                <MapPin className="w-4 h-4 text-[#DB0D75] shrink-0 mt-0.5" />
+                <span>Madhya Pradesh, India · Bhopal · Indore · Betul</span>
               </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <a
+                href="https://github.com/outstandingom"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="GrowHaz on GitHub"
+                className="w-9 h-9 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center text-white hover:bg-[#DB0D75] hover:border-[#DB0D75] transition-colors"
+              >
+                <Github className="w-4 h-4" />
+              </a>
+              <a
+                href="https://www.linkedin.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="GrowHaz on LinkedIn"
+                className="w-9 h-9 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center text-white hover:bg-[#DB0D75] hover:border-[#DB0D75] transition-colors"
+              >
+                <Linkedin className="w-4 h-4" />
+              </a>
+              <a
+                href="mailto:contact@growhaz.com"
+                aria-label="Email GrowHaz"
+                className="w-9 h-9 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center text-white hover:bg-[#DB0D75] hover:border-[#DB0D75] transition-colors"
+              >
+                <Mail className="w-4 h-4" />
+              </a>
             </div>
           </div>
 
@@ -51,7 +105,7 @@ export function Footer() {
             <h3 className="font-bold uppercase tracking-wider text-sm text-white mb-4">
               Services
             </h3>
-            <ul className="space-y-3">
+            <ul className="space-y-2.5">
               {footerLinks.services.map((link) => (
                 <li key={link.href}>
                   <Link
@@ -70,7 +124,7 @@ export function Footer() {
             <h3 className="font-bold uppercase tracking-wider text-sm text-white mb-4">
               Company
             </h3>
-            <ul className="space-y-3">
+            <ul className="space-y-2.5">
               {footerLinks.company.map((link) => (
                 <li key={link.href}>
                   <Link
@@ -90,17 +144,20 @@ export function Footer() {
               Stay Updated
             </h3>
             <p className="text-sm text-[#D8E2EB]/85 mb-4">
-              Get the latest security insights and updates.
+              Get the latest security insights, blockchain trust updates, and AI releases.
             </p>
-            <form className="space-y-3">
+            <form onSubmit={handleSubscribe} className="space-y-3" noValidate>
               <input
                 type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 placeholder="Enter your email"
+                aria-label="Email address for updates"
                 className="w-full px-4 py-2.5 rounded-lg bg-white border border-white/25 text-sm text-[#134371] placeholder:text-[#546E8A] focus:outline-none focus:ring-2 focus:ring-[#DB0D75]"
               />
               <button
                 type="submit"
-                className="w-full px-4 py-2.5 rounded-lg bg-[#DB0D75] text-white text-sm font-semibold hover:bg-[#B80A62] transition-colors shadow-sm"
+                className="w-full px-4 py-2.5 rounded-lg bg-[#DB0D75] text-white text-sm font-semibold hover:bg-[#B80A62] transition-colors shadow-sm cursor-pointer"
               >
                 Subscribe
               </button>
@@ -117,7 +174,7 @@ export function Footer() {
               Privacy Policy
             </Link>
             <Link to="/terms" className="hover:text-[#DB0D75] transition-colors">
-              Terms & Conditions
+              Terms &amp; Conditions
             </Link>
           </div>
         </div>
