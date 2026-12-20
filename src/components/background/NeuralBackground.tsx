@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type MutableRefObject, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { GlobeToNeuralMorph } from "./GlobeToNeuralMorph";
 import { GlobeToBlockchainMorph } from "./GlobeToBlockchainMorph";
@@ -167,6 +167,64 @@ export function NeuralBackground() {
   const globeStyle = getSceneStyle(scene, mentorshipGlobeVisible);
 
   const globeRef = useRef<HTMLDivElement | null>(null);
+  const chartRef = useRef<any>(null);
+  const rotationAnimRef = useRef<any>(null);
+  const sceneRef = useRef<BgScene>(scene);
+
+  useEffect(() => {
+    sceneRef.current = scene;
+  }, [scene]);
+
+  const startContinuousSpin = useCallback((chart: any, am5: any) => {
+    if (!chart || !am5) return;
+    if (rotationAnimRef.current && typeof rotationAnimRef.current.stop === "function") {
+      rotationAnimRef.current.stop();
+      rotationAnimRef.current = null;
+    }
+    const rawRot = chart.get("rotationX");
+    const startRot = typeof rawRot === "number" && Number.isFinite(rawRot) ? rawRot : -72;
+    rotationAnimRef.current = chart.animate({
+      key: "rotationX",
+      from: startRot,
+      to: startRot + 360,
+      duration: 55000,
+      loops: Infinity,
+      easing: am5.ease.linear,
+    });
+  }, []);
+
+  // Pin globe orientation to India (-76, -18) on /mentorship; resume smooth spin elsewhere
+  useEffect(() => {
+    const chart = chartRef.current;
+    const am5 = window.am5;
+    if (!chart || !am5) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (scene === "mentorship") {
+      if (rotationAnimRef.current && typeof rotationAnimRef.current.stop === "function") {
+        rotationAnimRef.current.stop();
+        rotationAnimRef.current = null;
+      }
+      const rawX = chart.get("rotationX");
+      const currX = typeof rawX === "number" && Number.isFinite(rawX) ? rawX : -76;
+      const deltaX = ((-76 - currX + 540) % 360) - 180;
+      const targetX = currX + deltaX;
+      chart.animate({
+        key: "rotationX",
+        to: targetX,
+        duration: reducedMotion ? 0 : 900,
+        easing: am5.ease.out(am5.ease.cubic),
+      });
+      chart.animate({
+        key: "rotationY",
+        to: -18,
+        duration: reducedMotion ? 0 : 900,
+        easing: am5.ease.out(am5.ease.cubic),
+      });
+    } else if (!reducedMotion) {
+      startContinuousSpin(chart, am5);
+    }
+  }, [scene, startContinuousSpin]);
 
   useEffect(() => {
     let disposed = false;
@@ -191,17 +249,20 @@ export function NeuralBackground() {
         const pureWhite = am5.color(0xffffff);
         const oceanIce = am5.color(0xc8d8e6);
 
+        const initialRotX = sceneRef.current === "mentorship" ? -76 : -72;
+
         const chart = root.container.children.push(
           am5map.MapChart.new(root, {
             panX: "none",
             panY: "none",
             wheelY: "none",
             projection: am5map.geoOrthographic(),
-            rotationX: -72,
+            rotationX: initialRotX,
             rotationY: -18,
             zoomLevel: 0.96,
           })
         );
+        chartRef.current = chart;
 
         const bgSeries = chart.series.push(am5map.MapPolygonSeries.new(root, {}));
         bgSeries.mapPolygons.template.setAll({
@@ -328,14 +389,9 @@ export function NeuralBackground() {
             });
           });
 
-          chart.animate({
-            key: "rotationX",
-            from: -72,
-            to: -72 + 360,
-            duration: 55000,
-            loops: Infinity,
-            easing: am5.ease.linear,
-          });
+          if (sceneRef.current !== "mentorship") {
+            startContinuousSpin(chart, am5);
+          }
         }
 
         chart.appear(800, 100);
@@ -347,12 +403,17 @@ export function NeuralBackground() {
     return () => {
       disposed = true;
       timers.forEach((id) => window.clearTimeout(id));
+      if (rotationAnimRef.current && typeof rotationAnimRef.current.stop === "function") {
+        rotationAnimRef.current.stop();
+        rotationAnimRef.current = null;
+      }
+      chartRef.current = null;
       if (root) {
         root.dispose();
         root = null;
       }
     };
-  }, []);
+  }, [startContinuousSpin]);
 
   return (
     <div
@@ -382,6 +443,8 @@ export function NeuralBackground() {
       <GlobeToMentorshipMorph
         active={scene === "mentorship"}
         onGlobeVisibilityChange={handleMentorshipGlobeVis}
+        globeContainerRef={globeRef}
+        globeChartRef={chartRef as MutableRefObject<any>}
       />
     </div>
   );

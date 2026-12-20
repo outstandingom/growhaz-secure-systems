@@ -1,28 +1,31 @@
+import type React from "react";
 import { useEffect, useRef } from "react";
 
 interface GlobeToMentorshipMorphProps {
   active: boolean;
   onGlobeVisibilityChange?: (visible: boolean) => void;
+  globeContainerRef?: React.RefObject<HTMLDivElement | null>;
+  globeChartRef?: React.RefObject<any>;
 }
 
 type FieldKind = "security" | "ai" | "blockchain" | "code" | "meet";
 
-interface GlobalPeer {
+interface GeoPeer {
   id: string;
-  ox: number;
-  oy: number;
+  lon: number;
+  lat: number;
   field: FieldKind;
   isCandidate: boolean;
   isTopMatch: boolean;
+  bubbleSide?: "top" | "left" | "right";
 }
 
 interface MultiWaveLink {
-  fromOx: number;
-  fromOy: number;
-  toOx: number;
-  toOy: number;
+  fromId: string;
+  toId: string;
   field: FieldKind;
   delay: number;
+  microLabel?: string;
 }
 
 interface KgHub {
@@ -68,59 +71,64 @@ interface ProjectedPoint {
   depthNorm: number;
 }
 
+interface GeoScreenPoint {
+  x: number;
+  y: number;
+  visible: boolean;
+}
+
 const CYCLE_DURATION = 20.0;
 const SPHERE_NODE_COUNT = 110;
 const SPHERE_PULSE_COUNT = 36;
 const SPHERE_TILT_X = 0.31;
+const DEG = Math.PI / 180;
 
-// India origin position on the right-side globe silhouette
-const INDIA_ORIGIN = { ox: 0.04, oy: 0.08 };
+// India anchor matching the amCharts globe orientation (rotationX: -76, rotationY: -18)
+const INDIA_GEO = { id: "in", lon: 78.96, lat: 20.59 };
 
-// 10 global users represented purely with crisp Person & Field vector icons (no text labels)
-const GLOBAL_PEERS: GlobalPeer[] = [
-  { id: "p0", ox: -0.72, oy: -0.34, field: "code", isCandidate: false, isTopMatch: false },
-  { id: "p1", ox: -0.62, oy: -0.58, field: "ai", isCandidate: false, isTopMatch: false },
-  { id: "p2", ox: -0.38, oy: -0.62, field: "security", isCandidate: true, isTopMatch: false },
-  { id: "p3", ox: -0.22, oy: -0.40, field: "blockchain", isCandidate: false, isTopMatch: false },
-  { id: "p4", ox: -0.02, oy: -0.58, field: "security", isCandidate: true, isTopMatch: true },
-  { id: "p5", ox: -0.26, oy: 0.16, field: "code", isCandidate: false, isTopMatch: false },
-  { id: "p6", ox: 0.34, oy: 0.34, field: "security", isCandidate: true, isTopMatch: false },
-  { id: "p7", ox: 0.56, oy: -0.20, field: "ai", isCandidate: false, isTopMatch: false },
-  { id: "p8", ox: 0.54, oy: 0.48, field: "blockchain", isCandidate: false, isTopMatch: false },
-  { id: "p9", ox: -0.54, oy: 0.42, field: "meet", isCandidate: false, isTopMatch: false },
+// Peers positioned across the India-centered front hemisphere (matching Image 2)
+const GLOBAL_PEERS: GeoPeer[] = [
+  { id: "de", lon: 10.45, lat: 51.16, field: "security", isCandidate: true, isTopMatch: true, bubbleSide: "right" },
+  { id: "uk", lon: -1.5, lat: 52.8, field: "security", isCandidate: true, isTopMatch: false, bubbleSide: "top" },
+  { id: "ae", lon: 54.4, lat: 24.4, field: "ai", isCandidate: false, isTopMatch: false, bubbleSide: "left" },
+  { id: "sg", lon: 103.8, lat: 1.35, field: "security", isCandidate: true, isTopMatch: false, bubbleSide: "top" },
+  { id: "jp", lon: 138.2, lat: 36.2, field: "code", isCandidate: false, isTopMatch: false, bubbleSide: "left" },
+  { id: "au", lon: 133.8, lat: -25.3, field: "blockchain", isCandidate: false, isTopMatch: false, bubbleSide: "left" },
+  { id: "kz", lon: 66.9, lat: 48.0, field: "ai", isCandidate: false, isTopMatch: false, bubbleSide: "top" },
 ];
 
-// 6 simultaneous multi-user peer-to-expert connections (Stage 4)
+const PEER_BY_ID: Record<string, { lon: number; lat: number }> = {
+  in: INDIA_GEO,
+  ...Object.fromEntries(GLOBAL_PEERS.map((p) => [p.id, { lon: p.lon, lat: p.lat }])),
+};
+
+// 4 simultaneous global connections (Stage 4)
 const MULTI_WAVE_LINKS: MultiWaveLink[] = [
-  { fromOx: 0.04, fromOy: 0.08, toOx: -0.02, toOy: -0.58, field: "security", delay: 0.0 },
-  { fromOx: -0.72, fromOy: -0.34, toOx: 0.04, toOy: 0.08, field: "code", delay: 0.25 },
-  { fromOx: -0.38, fromOy: -0.62, toOx: 0.34, toOy: 0.34, field: "blockchain", delay: 0.45 },
-  { fromOx: 0.56, fromOy: -0.20, toOx: -0.26, toOy: 0.16, field: "ai", delay: 0.65 },
-  { fromOx: -0.62, fromOy: -0.58, toOx: 0.04, toOy: 0.08, field: "ai", delay: 0.85 },
-  { fromOx: -0.54, fromOy: 0.42, toOx: -0.38, toOy: -0.62, field: "meet", delay: 1.05 },
+  { fromId: "in", toId: "de", field: "security", delay: 0.0, microLabel: "Audit Live" },
+  { fromId: "in", toId: "jp", field: "ai", delay: 0.25, microLabel: "AI Agent?" },
+  { fromId: "in", toId: "au", field: "blockchain", delay: 0.45, microLabel: "Solidity Fix" },
+  { fromId: "ae", toId: "sg", field: "security", delay: 0.65 },
 ];
 
-// 5 pure-icon Knowledge Graph hubs (Stage 5)
+// 5 standalone Field-Icon Knowledge Graph hubs (Stage 5)
 const KG_HUBS: KgHub[] = [
-  { id: "security", field: "security", nx: -0.46, ny: -0.36 },
-  { id: "ai", field: "ai", nx: 0.44, ny: -0.34 },
+  { id: "security", field: "security", nx: -0.46, ny: -0.34 },
+  { id: "ai", field: "ai", nx: 0.44, ny: -0.32 },
   { id: "blockchain", field: "blockchain", nx: 0.0, ny: 0.02 },
-  { id: "code", field: "code", nx: -0.44, ny: 0.40 },
-  { id: "meet", field: "meet", nx: 0.44, ny: 0.38 },
+  { id: "code", field: "code", nx: -0.44, ny: 0.38 },
+  { id: "meet", field: "meet", nx: 0.44, ny: 0.36 },
 ];
 
-// 10 orbiting Person icon nodes (Stage 5)
+// 8 standalone orbiting Person nodes (Stage 5)
 const KG_LEAVES: KgLeaf[] = [
-  { id: "l0", hubIdx: 0, nx: -0.82, ny: -0.62, isExpert: true },
-  { id: "l1", hubIdx: 0, nx: -0.16, ny: -0.68, isExpert: false },
-  { id: "l2", hubIdx: 1, nx: 0.16, ny: -0.66, isExpert: true },
-  { id: "l3", hubIdx: 1, nx: 0.82, ny: -0.56, isExpert: false },
+  { id: "l0", hubIdx: 0, nx: -0.82, ny: -0.60, isExpert: true },
+  { id: "l1", hubIdx: 0, nx: -0.14, ny: -0.66, isExpert: false },
+  { id: "l2", hubIdx: 1, nx: 0.16, ny: -0.64, isExpert: true },
+  { id: "l3", hubIdx: 1, nx: 0.80, ny: -0.54, isExpert: false },
   { id: "l4", hubIdx: 2, nx: -0.78, ny: 0.02, isExpert: true },
   { id: "l5", hubIdx: 2, nx: 0.78, ny: 0.04, isExpert: true },
-  { id: "l6", hubIdx: 3, nx: -0.80, ny: 0.68, isExpert: false },
-  { id: "l7", hubIdx: 3, nx: -0.12, ny: 0.72, isExpert: true },
-  { id: "l8", hubIdx: 4, nx: 0.14, ny: 0.72, isExpert: false },
-  { id: "l9", hubIdx: 4, nx: 0.82, ny: 0.66, isExpert: true },
+  { id: "l6", hubIdx: 3, nx: -0.76, ny: 0.68, isExpert: false },
+  { id: "l7", hubIdx: 4, nx: 0.78, ny: 0.64, isExpert: true },
 ];
 
 function getMatchingGlobeMetrics(w: number, h: number) {
@@ -146,6 +154,72 @@ function easeOutBack(t: number) {
   const c1 = 1.45;
   const c3 = c1 + 1;
   return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+}
+
+/**
+ * Projects a geographic coordinate (lon, lat) directly onto the live amCharts
+ * orthographic globe when mounted, with a clean spherical orthographic fallback.
+ */
+function projectGeoPoint(
+  lon: number,
+  lat: number,
+  containerEl: HTMLDivElement | null | undefined,
+  chart: any,
+  fallback: { cx: number; cy: number; radius: number }
+): GeoScreenPoint {
+  if (chart && containerEl && typeof chart.convert === "function") {
+    try {
+      const rawRotX = chart.get("rotationX");
+      const rawRotY = chart.get("rotationY");
+      const rotX = typeof rawRotX === "number" && Number.isFinite(rawRotX) ? rawRotX : -76;
+      const rotY = typeof rawRotY === "number" && Number.isFinite(rawRotY) ? rawRotY : -18;
+      const lon0 = -rotX * DEG;
+      const lat0 = -rotY * DEG;
+      const phi = lat * DEG;
+      const lam = lon * DEG;
+      const cosC =
+        Math.sin(lat0) * Math.sin(phi) +
+        Math.cos(lat0) * Math.cos(phi) * Math.cos(lam - lon0);
+
+      if (cosC <= 0.08) {
+        return { x: 0, y: 0, visible: false };
+      }
+
+      const pt = chart.convert({ longitude: lon, latitude: lat });
+      if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
+        const rect = containerEl.getBoundingClientRect();
+        return {
+          x: rect.left + pt.x,
+          y: rect.top + pt.y,
+          visible: true,
+        };
+      }
+    } catch {
+      // Fall through to deterministic orthographic math
+    }
+  }
+
+  // Fallback orthographic projection centered around (-76, -18) -> lon0 = 76E, lat0 = 18N
+  const lon0 = 76 * DEG;
+  const lat0 = 18 * DEG;
+  const phi = lat * DEG;
+  const lam = lon * DEG;
+  const cosC =
+    Math.sin(lat0) * Math.sin(phi) +
+    Math.cos(lat0) * Math.cos(phi) * Math.cos(lam - lon0);
+  if (cosC <= 0.08) {
+    return { x: 0, y: 0, visible: false };
+  }
+  const rx = Math.cos(phi) * Math.sin(lam - lon0);
+  const ry =
+    Math.cos(lat0) * Math.sin(phi) -
+    Math.sin(lat0) * Math.cos(phi) * Math.cos(lam - lon0);
+  const r = fallback.radius * 0.96;
+  return {
+    x: fallback.cx + rx * r,
+    y: fallback.cy - ry * r,
+    visible: true,
+  };
 }
 
 function buildFibonacciKgSphere(count: number): {
@@ -243,162 +317,317 @@ function projectSpherePoint(
   };
 }
 
-/** Crisp Google-Material-style Person vector icon (head + shoulders arc). */
-function drawPersonIcon(
+/**
+ * Large open-silhouette Google-Material-style Person vector icon.
+ * Crisp white halo stroke + soft shadow — NO enclosing circle!
+ */
+function drawStandalonePerson(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
-  r: number,
-  fgColor: string
+  size: number,
+  fillColor: string,
+  alpha: number
 ) {
+  if (alpha <= 0.02 || size <= 1) return;
+  const headR = size * 0.21;
+  const headY = cy - size * 0.24;
+  const torsoW = size * 0.44;
+  const torsoTop = cy + size * 0.02;
+  const torsoBot = cy + size * 0.46;
+  const haloW = Math.max(3, size * 0.14);
+
+  const traceSilhouette = () => {
+    // Head
+    ctx.beginPath();
+    ctx.arc(cx, headY, headR, 0, Math.PI * 2);
+    // Rounded shoulders torso
+    ctx.moveTo(cx - torsoW, torsoBot - size * 0.08);
+    ctx.quadraticCurveTo(cx - torsoW, torsoTop, cx, torsoTop);
+    ctx.quadraticCurveTo(cx + torsoW, torsoTop, cx + torsoW, torsoBot - size * 0.08);
+    ctx.quadraticCurveTo(cx + torsoW, torsoBot, cx + torsoW - size * 0.12, torsoBot);
+    ctx.lineTo(cx - torsoW + size * 0.12, torsoBot);
+    ctx.quadraticCurveTo(cx - torsoW, torsoBot, cx - torsoW, torsoBot - size * 0.08);
+    ctx.closePath();
+  };
+
   ctx.save();
-  ctx.fillStyle = fgColor;
-  // Head circle
-  ctx.beginPath();
-  ctx.arc(cx, cy - r * 0.24, r * 0.31, 0, Math.PI * 2);
-  ctx.fill();
-  // Rounded shoulders arc
-  ctx.beginPath();
-  ctx.arc(cx, cy + r * 0.58, r * 0.54, Math.PI * 1.12, Math.PI * 1.88);
-  ctx.quadraticCurveTo(cx + r * 0.52, cy + r * 0.64, cx, cy + r * 0.66);
-  ctx.quadraticCurveTo(cx - r * 0.52, cy + r * 0.64, cx - r * 0.5, cy + r * 0.38);
-  ctx.closePath();
+  ctx.globalAlpha = alpha;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+
+  // Soft elevation shadow
+  ctx.shadowColor = "rgba(19, 67, 113, 0.24)";
+  ctx.shadowBlur = Math.max(8, size * 0.28);
+  ctx.shadowOffsetY = Math.max(2, size * 0.08);
+
+  // Clean white halo outline (keeps icon crisp over maps & pink ribbons)
+  traceSilhouette();
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.94)";
+  ctx.lineWidth = haloW;
+  ctx.stroke();
+
+  // Clear shadow before sharp colored fill
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  traceSilhouette();
+  ctx.fillStyle = fillColor;
   ctx.fill();
   ctx.restore();
 }
 
-/** Pure vector domain icon (no text, no emojis). */
-function drawFieldIcon(
+/**
+ * Large standalone domain Field vector icon with white halo stroke — NO enclosing circle!
+ */
+function drawStandaloneFieldIcon(
   ctx: CanvasRenderingContext2D,
   kind: FieldKind,
   cx: number,
   cy: number,
   size: number,
-  color: string
+  color: string,
+  alpha: number
 ) {
+  if (alpha <= 0.02 || size <= 1) return;
+  const s = size * 0.56;
+  const baseLine = Math.max(1.8, size * 0.1);
+  const haloLine = baseLine + Math.max(3, size * 0.18);
+
+  const traceIcon = () => {
+    ctx.beginPath();
+    switch (kind) {
+      case "security": {
+        ctx.moveTo(cx, cy - s * 0.82);
+        ctx.lineTo(cx + s * 0.66, cy - s * 0.48);
+        ctx.lineTo(cx + s * 0.56, cy + s * 0.14);
+        ctx.quadraticCurveTo(cx + s * 0.34, cy + s * 0.64, cx, cy + s * 0.86);
+        ctx.quadraticCurveTo(cx - s * 0.34, cy + s * 0.64, cx - s * 0.56, cy + s * 0.14);
+        ctx.lineTo(cx - s * 0.66, cy - s * 0.48);
+        ctx.closePath();
+        // Checkmark
+        ctx.moveTo(cx - s * 0.24, cy + s * 0.02);
+        ctx.lineTo(cx - s * 0.04, cy + s * 0.25);
+        ctx.lineTo(cx + s * 0.30, cy - s * 0.20);
+        break;
+      }
+      case "ai": {
+        const pts = [
+          { x: cx, y: cy - s * 0.66 },
+          { x: cx - s * 0.58, y: cy - s * 0.14 },
+          { x: cx + s * 0.58, y: cy - s * 0.14 },
+          { x: cx - s * 0.36, y: cy + s * 0.58 },
+          { x: cx + s * 0.36, y: cy + s * 0.58 },
+        ];
+        ctx.moveTo(pts[0].x, pts[0].y);
+        ctx.lineTo(pts[1].x, pts[1].y);
+        ctx.lineTo(pts[3].x, pts[3].y);
+        ctx.lineTo(pts[4].x, pts[4].y);
+        ctx.lineTo(pts[2].x, pts[2].y);
+        ctx.closePath();
+        pts.forEach((p) => {
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(p.x, p.y);
+        });
+        break;
+      }
+      case "blockchain": {
+        const rx = s * 0.7;
+        const ry = s * 0.4;
+        const h = s * 0.76;
+        ctx.moveTo(cx, cy - ry - h * 0.35);
+        ctx.lineTo(cx + rx, cy - h * 0.35);
+        ctx.lineTo(cx + rx, cy + h * 0.35);
+        ctx.lineTo(cx, cy + ry + h * 0.35);
+        ctx.lineTo(cx - rx, cy + h * 0.35);
+        ctx.lineTo(cx - rx, cy - h * 0.35);
+        ctx.closePath();
+        ctx.moveTo(cx - rx, cy - h * 0.35);
+        ctx.lineTo(cx, cy + ry - h * 0.35);
+        ctx.lineTo(cx + rx, cy - h * 0.35);
+        ctx.moveTo(cx, cy + ry - h * 0.35);
+        ctx.lineTo(cx, cy + ry + h * 0.35);
+        break;
+      }
+      case "code": {
+        ctx.moveTo(cx - s * 0.36, cy - s * 0.4);
+        ctx.lineTo(cx - s * 0.76, cy);
+        ctx.lineTo(cx - s * 0.36, cy + s * 0.4);
+        ctx.moveTo(cx + s * 0.36, cy - s * 0.4);
+        ctx.lineTo(cx + s * 0.76, cy);
+        ctx.lineTo(cx + s * 0.36, cy + s * 0.4);
+        ctx.moveTo(cx + s * 0.16, cy - s * 0.52);
+        ctx.lineTo(cx - s * 0.16, cy + s * 0.52);
+        break;
+      }
+      case "meet": {
+        ctx.roundRect(cx - s * 0.76, cy - s * 0.44, s * 1.0, s * 0.88, s * 0.18);
+        ctx.moveTo(cx + s * 0.28, cy - s * 0.18);
+        ctx.lineTo(cx + s * 0.78, cy - s * 0.44);
+        ctx.lineTo(cx + s * 0.78, cy + s * 0.44);
+        ctx.lineTo(cx + s * 0.28, cy + s * 0.18);
+        ctx.closePath();
+        break;
+      }
+    }
+  };
+
   ctx.save();
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.lineWidth = Math.max(1.2, size * 0.15);
+  ctx.globalAlpha = alpha;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  switch (kind) {
-    case "security": {
+  // White halo
+  traceIcon();
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.96)";
+  ctx.lineWidth = haloLine;
+  ctx.stroke();
+
+  // Sharp colored stroke
+  traceIcon();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = baseLine;
+  ctx.stroke();
+
+  // Subtle solid nodes for AI circuit icon
+  if (kind === "ai") {
+    const pts = [
+      { x: cx, y: cy },
+      { x: cx, y: cy - s * 0.66 },
+      { x: cx - s * 0.58, y: cy - s * 0.14 },
+      { x: cx + s * 0.58, y: cy - s * 0.14 },
+      { x: cx - s * 0.36, y: cy + s * 0.58 },
+      { x: cx + s * 0.36, y: cy + s * 0.58 },
+    ];
+    ctx.fillStyle = color;
+    pts.forEach((p, idx) => {
       ctx.beginPath();
-      ctx.moveTo(cx, cy - size * 0.72);
-      ctx.lineTo(cx + size * 0.58, cy - size * 0.42);
-      ctx.lineTo(cx + size * 0.5, cy + size * 0.12);
-      ctx.quadraticCurveTo(cx + size * 0.3, cy + size * 0.56, cx, cy + size * 0.74);
-      ctx.quadraticCurveTo(cx - size * 0.3, cy + size * 0.56, cx - size * 0.5, cy + size * 0.12);
-      ctx.lineTo(cx - size * 0.58, cy - size * 0.42);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx - size * 0.22, cy + size * 0.02);
-      ctx.lineTo(cx - size * 0.04, cy + size * 0.22);
-      ctx.lineTo(cx + size * 0.26, cy - size * 0.18);
-      ctx.stroke();
-      break;
-    }
-    case "ai": {
-      // Minimal circuit brain / neural node cluster
-      const pts = [
-        { x: cx, y: cy - size * 0.56 },
-        { x: cx - size * 0.5, y: cy - size * 0.12 },
-        { x: cx + size * 0.5, y: cy - size * 0.12 },
-        { x: cx - size * 0.32, y: cy + size * 0.5 },
-        { x: cx + size * 0.32, y: cy + size * 0.5 },
-      ];
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      ctx.lineTo(pts[1].x, pts[1].y);
-      ctx.lineTo(pts[3].x, pts[3].y);
-      ctx.lineTo(pts[4].x, pts[4].y);
-      ctx.lineTo(pts[2].x, pts[2].y);
-      ctx.closePath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(pts[0].x, pts[0].y);
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(pts[1].x, pts[1].y);
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(pts[2].x, pts[2].y);
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(pts[3].x, pts[3].y);
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(pts[4].x, pts[4].y);
-      ctx.stroke();
-      pts.forEach((p) => {
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, size * 0.13, 0, Math.PI * 2);
-        ctx.fill();
-      });
-      ctx.beginPath();
-      ctx.arc(cx, cy, size * 0.16, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, idx === 0 ? s * 0.2 : s * 0.16, 0, Math.PI * 2);
       ctx.fill();
-      break;
-    }
-    case "blockchain": {
-      const rx = size * 0.6;
-      const ry = size * 0.34;
-      const h = size * 0.66;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - ry - h * 0.35);
-      ctx.lineTo(cx + rx, cy - h * 0.35);
-      ctx.lineTo(cx + rx, cy + h * 0.35);
-      ctx.lineTo(cx, cy + ry + h * 0.35);
-      ctx.lineTo(cx - rx, cy + h * 0.35);
-      ctx.lineTo(cx - rx, cy - h * 0.35);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx - rx, cy - h * 0.35);
-      ctx.lineTo(cx, cy + ry - h * 0.35);
-      ctx.lineTo(cx + rx, cy - h * 0.35);
-      ctx.moveTo(cx, cy + ry - h * 0.35);
-      ctx.lineTo(cx, cy + ry + h * 0.35);
-      ctx.stroke();
-      break;
-    }
-    case "code": {
-      // < / >
-      ctx.beginPath();
-      ctx.moveTo(cx - size * 0.34, cy - size * 0.34);
-      ctx.lineTo(cx - size * 0.68, cy);
-      ctx.lineTo(cx - size * 0.34, cy + size * 0.34);
-      ctx.moveTo(cx + size * 0.34, cy - size * 0.34);
-      ctx.lineTo(cx + size * 0.68, cy);
-      ctx.lineTo(cx + size * 0.34, cy + size * 0.34);
-      ctx.moveTo(cx + size * 0.14, cy - size * 0.44);
-      ctx.lineTo(cx - size * 0.14, cy + size * 0.44);
-      ctx.stroke();
-      break;
-    }
-    case "meet": {
-      // Video camera icon
-      ctx.beginPath();
-      ctx.roundRect(
-        cx - size * 0.66,
-        cy - size * 0.38,
-        size * 0.88,
-        size * 0.76,
-        size * 0.16
-      );
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx + size * 0.24, cy - size * 0.16);
-      ctx.lineTo(cx + size * 0.66, cy - size * 0.38);
-      ctx.lineTo(cx + size * 0.66, cy + size * 0.38);
-      ctx.lineTo(cx + size * 0.24, cy + size * 0.16);
-      ctx.closePath();
-      ctx.stroke();
-      break;
-    }
+    });
   }
 
   ctx.restore();
 }
 
+/**
+ * Clean rounded chat speech bubble with a directional pointer tail. Zero emojis.
+ */
+function drawSpeechBubble(
+  ctx: CanvasRenderingContext2D,
+  anchorX: number,
+  anchorY: number,
+  text: string,
+  opts: {
+    tailSide: "bottom" | "left" | "right";
+    bg: string;
+    border: string;
+    textColor: string;
+    fontSize?: number;
+    fontWeight?: number;
+    alpha: number;
+    scale?: number;
+    maxRight?: number;
+    minLeft?: number;
+  }
+) {
+  if (opts.alpha <= 0.02 || (opts.scale ?? 1) <= 0.05) return;
+  const fSize = opts.fontSize ?? 11;
+  const fWeight = opts.fontWeight ?? 700;
+  const padX = Math.round(fSize * 1.05);
+  const padY = Math.round(fSize * 0.62);
+  const radius = 10;
+  const tailSize = 6;
+  const scale = opts.scale ?? 1;
+
+  ctx.save();
+  ctx.globalAlpha = opts.alpha;
+  ctx.font = `${fWeight} ${fSize}px Inter, system-ui, sans-serif`;
+  const textW = ctx.measureText(text).width;
+  const bw = textW + padX * 2;
+  const bh = fSize + padY * 2;
+
+  let bx = anchorX;
+  let by = anchorY;
+  if (opts.tailSide === "bottom") {
+    bx = anchorX - bw * 0.5;
+    by = anchorY - bh - tailSize;
+  } else if (opts.tailSide === "left") {
+    bx = anchorX + tailSize;
+    by = anchorY - bh * 0.5;
+  } else {
+    bx = anchorX - bw - tailSize;
+    by = anchorY - bh * 0.5;
+  }
+
+  // Keep bubbles cleanly within visible viewport bounds
+  if (opts.minLeft !== undefined && bx < opts.minLeft) bx = opts.minLeft;
+  if (opts.maxRight !== undefined && bx + bw > opts.maxRight) bx = opts.maxRight - bw;
+
+  // Apply pop scale around anchor
+  ctx.translate(anchorX, anchorY);
+  ctx.scale(scale, scale);
+  ctx.translate(-anchorX, -anchorY);
+
+  ctx.shadowColor = "rgba(19, 67, 113, 0.16)";
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 4;
+
+  // Bubble body
+  ctx.fillStyle = opts.bg;
+  ctx.strokeStyle = opts.border;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(bx, by, bw, bh, radius);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  ctx.stroke();
+
+  // Pointer tail
+  ctx.beginPath();
+  if (opts.tailSide === "bottom") {
+    const tx = Math.max(bx + 12, Math.min(bx + bw - 12, anchorX));
+    ctx.moveTo(tx - tailSize, by + bh - 0.5);
+    ctx.lineTo(tx, by + bh + tailSize);
+    ctx.lineTo(tx + tailSize, by + bh - 0.5);
+  } else if (opts.tailSide === "left") {
+    const ty = anchorY;
+    ctx.moveTo(bx + 0.5, ty - tailSize);
+    ctx.lineTo(bx - tailSize, ty);
+    ctx.lineTo(bx + 0.5, ty + tailSize);
+  } else {
+    const ty = anchorY;
+    ctx.moveTo(bx + bw - 0.5, ty - tailSize);
+    ctx.lineTo(bx + bw + tailSize, ty);
+    ctx.lineTo(bx + bw - 0.5, ty + tailSize);
+  }
+  ctx.closePath();
+  ctx.fillStyle = opts.bg;
+  ctx.fill();
+  ctx.strokeStyle = opts.border;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  // Crisp seam cover over tail base
+  ctx.fillStyle = opts.bg;
+  if (opts.tailSide === "bottom") {
+    const tx = Math.max(bx + 12, Math.min(bx + bw - 12, anchorX));
+    ctx.fillRect(tx - tailSize + 1, by + bh - 2, tailSize * 2 - 2, 3);
+  } else if (opts.tailSide === "left") {
+    ctx.fillRect(bx - 1, anchorY - tailSize + 1, 3, tailSize * 2 - 2);
+  } else {
+    ctx.fillRect(bx + bw - 2, anchorY - tailSize + 1, 3, tailSize * 2 - 2);
+  }
+
+  // Message text
+  ctx.fillStyle = opts.textColor;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, bx + padX, by + bh * 0.5 + 0.5);
+  ctx.restore();
+}
+
+/** Larger crisp envelope vector icon flying along message arcs. */
 function drawEnvelopeIcon(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -408,28 +637,34 @@ function drawEnvelopeIcon(
   alpha: number
 ) {
   if (alpha <= 0.02 || scale <= 0.05) return;
-  const w = 16 * scale;
-  const h = 11.5 * scale;
+  const w = 18 * scale;
+  const h = 12.5 * scale;
   ctx.save();
   ctx.globalAlpha = alpha;
+  ctx.shadowColor = "rgba(19, 67, 113, 0.18)";
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 2;
   ctx.fillStyle = accent ? "#DB0D75" : "#FFFFFF";
   ctx.strokeStyle = accent ? "#FFFFFF" : "#134371";
-  ctx.lineWidth = 1.1;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.roundRect(cx - w / 2, cy - h / 2, w, h, 3 * scale);
+  ctx.roundRect(cx - w / 2, cy - h / 2, w, h, 3.2 * scale);
   ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.moveTo(cx - w * 0.38, cy - h * 0.24);
-  ctx.lineTo(cx, cy + h * 0.14);
-  ctx.lineTo(cx + w * 0.38, cy - h * 0.24);
+  ctx.moveTo(cx - w * 0.39, cy - h * 0.25);
+  ctx.lineTo(cx, cy + h * 0.16);
+  ctx.lineTo(cx + w * 0.39, cy - h * 0.25);
   ctx.strokeStyle = accent ? "#FFFFFF" : "#134371";
-  ctx.lineWidth = 1.05;
+  ctx.lineWidth = 1.4;
   ctx.stroke();
   ctx.restore();
 }
 
+/** Compact bouncing reading dots bubble ("• • •"). */
 function drawReadingDots(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -440,101 +675,27 @@ function drawReadingDots(
   if (alpha <= 0.02) return;
   ctx.save();
   ctx.globalAlpha = alpha;
-  const w = 28;
-  const h = 14;
+  const w = 34;
+  const h = 17;
+  ctx.shadowColor = "rgba(19, 67, 113, 0.14)";
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 3;
   ctx.fillStyle = "#FFFFFF";
   ctx.strokeStyle = "#134371";
-  ctx.lineWidth = 1.15;
+  ctx.lineWidth = 1.35;
   ctx.beginPath();
   ctx.roundRect(cx - w / 2, cy - h / 2, w, h, 999);
   ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
   ctx.stroke();
 
   for (let i = -1; i <= 1; i++) {
-    const bounce = Math.sin(timeSec * 8 + i * 1.1) * 1.9;
+    const bounce = Math.sin(timeSec * 8 + i * 1.1) * 2.2;
     ctx.beginPath();
-    ctx.arc(cx + i * 6.5, cy + bounce, 2.0, 0, Math.PI * 2);
+    ctx.arc(cx + i * 8, cy + bounce, 2.3, 0, Math.PI * 2);
     ctx.fillStyle = i === 0 ? "#DB0D75" : "#134371";
     ctx.fill();
-  }
-  ctx.restore();
-}
-
-function drawFieldBadge(
-  ctx: CanvasRenderingContext2D,
-  kind: FieldKind,
-  cx: number,
-  cy: number,
-  r: number,
-  bg: string,
-  border: string,
-  iconColor: string,
-  alpha: number
-) {
-  if (alpha <= 0.02) return;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fillStyle = bg;
-  ctx.fill();
-  ctx.lineWidth = 1.4;
-  ctx.strokeStyle = border;
-  ctx.stroke();
-  drawFieldIcon(ctx, kind, cx, cy, r * 0.62, iconColor);
-  ctx.restore();
-}
-
-function drawPersonMedallion(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  r: number,
-  opts: {
-    bg: string;
-    stroke: string;
-    fg: string;
-    alpha: number;
-    field?: FieldKind;
-    badgeBg?: string;
-    badgeFg?: string;
-    lineWidth?: number;
-    shadow?: boolean;
-  }
-) {
-  if (opts.alpha <= 0.02) return;
-  ctx.save();
-  ctx.globalAlpha = opts.alpha;
-  if (opts.shadow) {
-    ctx.shadowColor = "rgba(19, 67, 113, 0.16)";
-    ctx.shadowBlur = 16;
-    ctx.shadowOffsetY = 6;
-  }
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fillStyle = opts.bg;
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
-  ctx.lineWidth = opts.lineWidth ?? 1.8;
-  ctx.strokeStyle = opts.stroke;
-  ctx.stroke();
-
-  drawPersonIcon(ctx, cx, cy, r * 0.72, opts.fg);
-
-  if (opts.field) {
-    const br = Math.max(7.5, r * 0.42);
-    drawFieldBadge(
-      ctx,
-      opts.field,
-      cx + r * 0.68,
-      cy - r * 0.62,
-      br,
-      opts.badgeBg ?? "#DB0D75",
-      "#FFFFFF",
-      opts.badgeFg ?? "#FFFFFF",
-      opts.alpha
-    );
   }
   ctx.restore();
 }
@@ -633,26 +794,24 @@ function drawMini3DHubBlock(
 }
 
 /**
- * Pure-icon 20-second Mentorship storytelling loop on the right half-screen
- * + scroll-driven morph into a dense rotating 110-node 3D Knowledge Graph Globe.
+ * 20-second Mentorship storytelling loop anchored to the India-centered amCharts globe
+ * (matching the sweeping pink flow of the Home globe), using LARGE standalone vector
+ * Person & Field icons (NO circle covers!), flying envelopes, and crisp short messages
+ * & live 2-message Learner <-> Expert conversation.
  *
- * Zero rectangular text banners, zero country codes, zero emojis —
- * strictly crisp Google-Material-style vector Person & Field icons.
- *
- * Stages (hero top):
- * 1) 0.0–3.5s: Broadcast from India Person icon to 10 global Person icons (Globe VISIBLE)
- * 2) 3.5–6.5s: Smart filtering dims crowd; 3 experts show bouncing dots; top match locks (Globe VISIBLE)
- * 3) 6.5–10.5s: Two floating Person medallions + Meet Camera icon + live waveform (Globe HIDDEN)
- * 4) 10.5–14.5s: 6 simultaneous global Person <-> Expert arcs with field badges (Globe VISIBLE)
- * 5) 14.5–20.0s: Pure Icon Knowledge Graph: 5 Field hubs + 10 orbiting Person nodes (Globe HIDDEN)
+ * Scroll-down morphs into the dense rotating 110-node 3D Knowledge Graph Globe.
  */
 export function GlobeToMentorshipMorph({
   active,
   onGlobeVisibilityChange,
+  globeContainerRef,
+  globeChartRef,
 }: GlobeToMentorshipMorphProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const activeRef = useRef(active);
   const callbackRef = useRef(onGlobeVisibilityChange);
+  const containerPropRef = useRef(globeContainerRef);
+  const chartPropRef = useRef(globeChartRef);
   const fadeRef = useRef(active ? 1 : 0);
   const targetScrollRef = useRef(0);
   const scrollMorphRef = useRef(0);
@@ -662,6 +821,14 @@ export function GlobeToMentorshipMorph({
   useEffect(() => {
     callbackRef.current = onGlobeVisibilityChange;
   }, [onGlobeVisibilityChange]);
+
+  useEffect(() => {
+    containerPropRef.current = globeContainerRef;
+  }, [globeContainerRef]);
+
+  useEffect(() => {
+    chartPropRef.current = globeChartRef;
+  }, [globeChartRef]);
 
   useEffect(() => {
     activeRef.current = active;
@@ -756,7 +923,7 @@ export function GlobeToMentorshipMorph({
       if (activeRef.current && !reducedMotion) {
         storyClockRef.current = (storyClockRef.current + dt) % CYCLE_DURATION;
       }
-      const cycleTime = reducedMotion ? 16.5 : storyClockRef.current;
+      const cycleTime = reducedMotion ? 9.5 : storyClockRef.current;
       const sm = easeInOutCubic(Math.max(0, Math.min(1, scrollMorphRef.current)));
       const flatAlpha = Math.max(0, 1 - sm * 2.4) * masterFade;
 
@@ -767,298 +934,325 @@ export function GlobeToMentorshipMorph({
       // Sync amCharts World Globe visibility with story stages & scroll
       if (sm > 0.08) {
         reportGlobeVis(false);
-      } else if (cycleTime < 6.5 || (cycleTime >= 10.5 && cycleTime < 14.5)) {
+      } else if (cycleTime < 7.5 || (cycleTime >= 12.5 && cycleTime < 16.0)) {
         reportGlobeVis(true);
       } else {
         reportGlobeVis(false);
       }
 
-      // Right-half stage metrics
       const stageCx = isDesktop ? width * 0.74 : globeMetrics.cx;
       const stageCy = height * 0.50;
-      const stageW = isDesktop ? Math.min(width * 0.41, 520) : width * 0.76;
+      const stageW = isDesktop ? Math.min(width * 0.44, 560) : width * 0.76;
       const stageH = Math.min(height * 0.66, 480);
 
-      const mapRadius = Math.min(globeMetrics.radius * 0.78, stageW * 0.52);
-      const mapCx = isDesktop ? globeMetrics.cx - globeMetrics.radius * 0.08 : globeMetrics.cx;
-      const mapCy = globeMetrics.cy;
+      const containerEl = containerPropRef.current?.current;
+      const chart = chartPropRef.current?.current;
+
+      const getGeo = (lon: number, lat: number) =>
+        projectGeoPoint(lon, lat, containerEl, chart, globeMetrics);
+
+      const minBubbleX = isDesktop ? width * 0.49 : 16;
+      const maxBubbleX = width - 16;
 
       // -----------------------------------------------------------
-      // HERO STORY STAGES (pure vector icons, no text boxes)
+      // HERO STORY STAGES (when not scrolled down into 3D KG Globe)
       // -----------------------------------------------------------
       if (flatAlpha > 0.02) {
         const sFade = flatAlpha * stageAlpha;
+        const indiaPt = getGeo(INDIA_GEO.lon, INDIA_GEO.lat);
 
-        // ---- STAGE 1 (0.0 -> 3.5s): Broadcast from India Person Icon ----
-        if (cycleTime < 3.5) {
+        // ---- STAGE 1 (0.0 -> 4.0s): Broadcast Message from India (Globe VISIBLE) ----
+        if (cycleTime < 4.0 && indiaPt.visible) {
           const st = cycleTime;
           const enter = Math.min(1, st / 0.4);
-          const exit = Math.min(1, (3.5 - st) / 0.35);
+          const exit = Math.min(1, (4.0 - st) / 0.38);
           const a = sFade * enter * exit;
-          const ox = mapCx + INDIA_ORIGIN.ox * mapRadius;
-          const oy = mapCy + INDIA_ORIGIN.oy * mapRadius;
 
-          // Pulsing broadcast rings from India
+          // Subtle pulsing fuchsia broadcast rings around India
           for (let r = 0; r < 2; r++) {
-            const rp = (st * 0.72 + r * 0.5) % 1;
+            const rp = (st * 0.65 + r * 0.5) % 1;
             ctx.save();
             ctx.beginPath();
-            ctx.arc(ox, oy, 18 + rp * mapRadius * 0.55, 0, Math.PI * 2);
-            ctx.strokeStyle = `rgba(219, 13, 117, ${(1 - rp) * 0.42 * a})`;
-            ctx.lineWidth = 1.8;
+            ctx.arc(indiaPt.x, indiaPt.y, 18 + rp * globeMetrics.radius * 0.46, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(219, 13, 117, ${(1 - rp) * 0.38 * a})`;
+            ctx.lineWidth = 2;
             ctx.stroke();
             ctx.restore();
           }
 
+          // Sweeping pink translucent ribbons carrying large flying envelopes
           GLOBAL_PEERS.forEach((peer, idx) => {
-            const px = mapCx + peer.ox * mapRadius;
-            const py = mapCy + peer.oy * mapRadius;
-            const delay = idx * 0.14;
-            const arcT = Math.max(0, Math.min(1, (st - delay) / 0.85));
+            const pPt = getGeo(peer.lon, peer.lat);
+            if (!pPt.visible) return;
+            const delay = idx * 0.16;
+            const arcT = Math.max(0, Math.min(1, (st - delay) / 1.05));
             const easeT = easeOutCubic(arcT);
 
             if (arcT > 0.02) {
+              const lift = 28 + (idx % 3) * 16;
               ctx.save();
-              ctx.globalAlpha = a * 0.58;
-              const { mx, my } = drawQuadraticArc(ctx, ox, oy, px, py, 24 + (idx % 3) * 14);
-              ctx.strokeStyle = peer.isCandidate ? "#DB0D75" : "#134371";
-              ctx.lineWidth = peer.isCandidate ? 1.8 : 1.1;
-              ctx.setLineDash([4, 4]);
+              ctx.globalAlpha = a;
+              const { mx, my } = drawQuadraticArc(ctx, indiaPt.x, indiaPt.y, pPt.x, pPt.y, lift);
+              ctx.strokeStyle = peer.isCandidate
+                ? "rgba(219, 13, 117, 0.50)"
+                : "rgba(219, 13, 117, 0.32)";
+              ctx.lineWidth = peer.isCandidate ? 3.2 : 2.3;
+              ctx.lineCap = "round";
               ctx.stroke();
-
-              if (arcT < 0.99) {
-                const pt = evalQuadBezier(ox, oy, mx, my, px, py, easeT);
-                ctx.setLineDash([]);
-                ctx.beginPath();
-                ctx.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2);
-                ctx.fillStyle = "#DB0D75";
-                ctx.fill();
-              }
               ctx.restore();
+
+              // Larger crisp envelope flying along the sweeping ribbon
+              if (arcT < 0.99) {
+                const envPt = evalQuadBezier(indiaPt.x, indiaPt.y, mx, my, pPt.x, pPt.y, easeT);
+                drawEnvelopeIcon(ctx, envPt.x, envPt.y, 1.3, peer.isCandidate, a);
+              }
             }
 
-            drawPersonMedallion(ctx, px, py, isDesktop ? 13 : 9, {
+            // Large standalone Person icon (NO circle!)
+            drawStandalonePerson(
+              ctx,
+              pPt.x,
+              pPt.y,
+              isDesktop ? 28 : 19,
+              peer.isCandidate ? "#134371" : "#2B4563",
+              a
+            );
+
+            // Standalone Field icon floating beside right shoulder (NO circle!)
+            if (isDesktop) {
+              drawStandaloneFieldIcon(
+                ctx,
+                peer.field,
+                pPt.x + 19,
+                pPt.y - 10,
+                16,
+                peer.isCandidate ? "#DB0D75" : "#134371",
+                a
+              );
+            }
+
+            // Small arrived envelope pop beside peer once arc lands
+            if (arcT > 0.9 && isDesktop) {
+              const pop = easeOutBack(Math.min(1, (st - delay - 0.85) / 0.32));
+              drawEnvelopeIcon(ctx, pPt.x, pPt.y - 26, pop * 1.05, peer.isCandidate, a);
+            }
+          });
+
+          // Large standalone India Learner Person icon
+          drawStandalonePerson(ctx, indiaPt.x, indiaPt.y, isDesktop ? 38 : 24, "#134371", a);
+
+          // Crisp short message speech bubble above India
+          if (isDesktop) {
+            const bScale = easeOutBack(Math.min(1, st / 0.42));
+            drawSpeechBubble(ctx, indiaPt.x, indiaPt.y - 24, "Need Security Audit", {
+              tailSide: "bottom",
               bg: "#FFFFFF",
-              stroke: peer.isCandidate ? "#DB0D75" : "#134371",
-              fg: peer.isCandidate ? "#DB0D75" : "#134371",
+              border: "#DB0D75",
+              textColor: "#134371",
+              fontSize: 11.5,
+              fontWeight: 800,
               alpha: a,
-              lineWidth: peer.isCandidate ? 1.9 : 1.5,
-              shadow: isDesktop,
+              scale: bScale,
+              minLeft: minBubbleX,
+              maxRight: maxBubbleX,
             });
-
-            if (arcT > 0.82 && isDesktop) {
-              const pop = easeOutBack(Math.min(1, (st - delay - 0.65) / 0.35));
-              drawEnvelopeIcon(ctx, px, py - 24, pop, peer.isCandidate, a);
-            }
-          });
-
-          // India Origin Learner Person medallion + Security field badge
-          drawPersonMedallion(ctx, ox, oy, isDesktop ? 19 : 12, {
-            bg: "#134371",
-            stroke: "#DB0D75",
-            fg: "#FFFFFF",
-            alpha: a,
-            field: isDesktop ? "security" : undefined,
-            badgeBg: "#DB0D75",
-            badgeFg: "#FFFFFF",
-            lineWidth: 2.4,
-            shadow: true,
-          });
+          }
         }
 
-        // ---- STAGE 2 (3.5 -> 6.5s): Filter & Expert Reading Dots ----
-        if (cycleTime >= 3.5 && cycleTime < 6.5) {
-          const st = cycleTime - 3.5;
+        // ---- STAGE 2 (4.0 -> 7.5s): Smart Filter & Expert Reply (Globe VISIBLE) ----
+        if (cycleTime >= 4.0 && cycleTime < 7.5 && indiaPt.visible) {
+          const st = cycleTime - 4.0;
           const enter = Math.min(1, st / 0.35);
-          const exit = Math.min(1, (3.0 - st) / 0.35);
+          const exit = Math.min(1, (3.5 - st) / 0.35);
           const a = sFade * enter * exit;
-          const locked = st >= 1.55;
-          const ox = mapCx + INDIA_ORIGIN.ox * mapRadius;
-          const oy = mapCy + INDIA_ORIGIN.oy * mapRadius;
+          const locked = st >= 1.6;
 
           GLOBAL_PEERS.forEach((peer) => {
-            const px = mapCx + peer.ox * mapRadius;
-            const py = mapCy + peer.oy * mapRadius;
+            const pPt = getGeo(peer.lon, peer.lat);
+            if (!pPt.visible) return;
 
             if (!peer.isCandidate) {
-              // Dim non-matching crowd
-              drawPersonMedallion(ctx, px, py, isDesktop ? 10 : 7, {
-                bg: "#F4F7FA",
-                stroke: "#9CB0C4",
-                fg: "#9CB0C4",
-                alpha: a * 0.2,
-                lineWidth: 1.1,
-              });
+              drawStandalonePerson(ctx, pPt.x, pPt.y, isDesktop ? 23 : 16, "#7A91A8", a * 0.22);
               return;
             }
 
             const isHeroMatch = locked && peer.isTopMatch;
-            const peerAlpha = locked && !peer.isTopMatch ? a * 0.38 : a;
+            const peerAlpha = locked && !peer.isTopMatch ? a * 0.35 : a;
 
             if (isHeroMatch) {
-              // Glowing locked arc between India and Top Expert
+              // Glowing sweeping ribbon connecting India <-> Germany
               ctx.save();
               ctx.globalAlpha = a;
-              const { mx, my } = drawQuadraticArc(ctx, ox, oy, px, py, 36);
-              ctx.strokeStyle = "rgba(219, 13, 117, 0.28)";
-              ctx.lineWidth = 7;
+              const { mx, my } = drawQuadraticArc(ctx, indiaPt.x, indiaPt.y, pPt.x, pPt.y, 40);
+              ctx.strokeStyle = "rgba(219, 13, 117, 0.26)";
+              ctx.lineWidth = 9;
+              ctx.lineCap = "round";
               ctx.stroke();
 
               ctx.strokeStyle = "#DB0D75";
-              ctx.lineWidth = 2.6;
+              ctx.lineWidth = 3.1;
               ctx.stroke();
 
-              const ptA = evalQuadBezier(ox, oy, mx, my, px, py, (st * 1.05) % 1);
-              const ptB = evalQuadBezier(px, py, mx, my, ox, oy, (st * 1.05 + 0.5) % 1);
-              [ptA, ptB].forEach((pt) => {
-                ctx.beginPath();
-                ctx.arc(pt.x, pt.y, 3.8, 0, Math.PI * 2);
-                ctx.fillStyle = "#FFFFFF";
-                ctx.fill();
-                ctx.strokeStyle = "#DB0D75";
-                ctx.lineWidth = 1.6;
-                ctx.stroke();
-              });
+              // Bidirectional message pulses
+              const ptOut = evalQuadBezier(indiaPt.x, indiaPt.y, mx, my, pPt.x, pPt.y, (st * 0.95) % 1);
+              const ptIn = evalQuadBezier(pPt.x, pPt.y, mx, my, indiaPt.x, indiaPt.y, (st * 0.95 + 0.5) % 1);
+              drawEnvelopeIcon(ctx, ptIn.x, ptIn.y, 1.05, true, a);
+              ctx.beginPath();
+              ctx.arc(ptOut.x, ptOut.y, 4.4, 0, Math.PI * 2);
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fill();
+              ctx.strokeStyle = "#DB0D75";
+              ctx.lineWidth = 1.8;
+              ctx.stroke();
               ctx.restore();
             } else {
               ctx.save();
-              ctx.globalAlpha = peerAlpha * 0.5;
-              drawQuadraticArc(ctx, ox, oy, px, py, 26);
-              ctx.strokeStyle = "#134371";
-              ctx.lineWidth = 1.3;
-              ctx.setLineDash([4, 4]);
+              ctx.globalAlpha = peerAlpha * 0.52;
+              drawQuadraticArc(ctx, indiaPt.x, indiaPt.y, pPt.x, pPt.y, 26);
+              ctx.strokeStyle = "rgba(19, 67, 113, 0.55)";
+              ctx.lineWidth = 1.6;
+              ctx.setLineDash([5, 5]);
               ctx.stroke();
               ctx.restore();
             }
 
-            // Outer pulse ring
-            ctx.save();
-            ctx.globalAlpha = peerAlpha;
-            const pulseR =
-              (isHeroMatch ? 24 : 18) + Math.sin(timeSec * (isHeroMatch ? 8 : 5)) * 3;
-            ctx.beginPath();
-            ctx.arc(px, py, pulseR, 0, Math.PI * 2);
-            ctx.strokeStyle = isHeroMatch
-              ? "rgba(219, 13, 117, 0.52)"
-              : "rgba(19, 67, 113, 0.34)";
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-            ctx.restore();
+            // Soft ground pulse ring around matched expert
+            if (isHeroMatch) {
+              const pulseR = 24 + Math.sin(timeSec * 7.5) * 4;
+              ctx.save();
+              ctx.globalAlpha = a;
+              ctx.beginPath();
+              ctx.arc(pPt.x, pPt.y, pulseR, 0, Math.PI * 2);
+              ctx.strokeStyle = "rgba(219, 13, 117, 0.45)";
+              ctx.lineWidth = 2;
+              ctx.stroke();
+              ctx.restore();
+            }
 
-            drawPersonMedallion(ctx, px, py, isHeroMatch ? 18 : 14, {
-              bg: isHeroMatch ? "#DB0D75" : "#134371",
-              stroke: "#FFFFFF",
-              fg: "#FFFFFF",
-              alpha: peerAlpha,
-              field: isDesktop ? peer.field : undefined,
-              badgeBg: isHeroMatch ? "#134371" : "#DB0D75",
-              badgeFg: "#FFFFFF",
-              lineWidth: 2.2,
-              shadow: true,
-            });
+            // Large standalone Expert Person icon (NO circle!)
+            drawStandalonePerson(
+              ctx,
+              pPt.x,
+              pPt.y,
+              isHeroMatch ? (isDesktop ? 40 : 26) : (isDesktop ? 32 : 21),
+              isHeroMatch ? "#DB0D75" : "#134371",
+              peerAlpha
+            );
 
-            if (isDesktop && !locked) {
-              drawReadingDots(ctx, px, py - 27, timeSec, peerAlpha);
+            // Standalone Shield icon beside shoulder (NO circle!)
+            if (isDesktop) {
+              drawStandaloneFieldIcon(
+                ctx,
+                peer.field,
+                pPt.x + (isHeroMatch ? 26 : 21),
+                pPt.y - 12,
+                isHeroMatch ? 20 : 17,
+                isHeroMatch ? "#134371" : "#DB0D75",
+                peerAlpha
+              );
+            }
+
+            // Bouncing reading dots while filtering; reply bubble when matched
+            if (isDesktop) {
+              if (!locked) {
+                drawReadingDots(ctx, pPt.x, pPt.y - 30, timeSec, peerAlpha);
+              } else if (isHeroMatch) {
+                const replyPop = easeOutBack(Math.min(1, (st - 1.6) / 0.38));
+                drawSpeechBubble(ctx, pPt.x, pPt.y - 26, "I can help! Join live?", {
+                  tailSide: "bottom",
+                  bg: "#134371",
+                  border: "#DB0D75",
+                  textColor: "#FFFFFF",
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  alpha: a,
+                  scale: replyPop,
+                  minLeft: minBubbleX,
+                  maxRight: maxBubbleX,
+                });
+              }
             }
           });
 
-          // India Origin Learner Person medallion
-          drawPersonMedallion(ctx, ox, oy, isDesktop ? 19 : 12, {
-            bg: "#134371",
-            stroke: "#DB0D75",
-            fg: "#FFFFFF",
-            alpha: a,
-            field: isDesktop ? "security" : undefined,
-            badgeBg: "#DB0D75",
-            badgeFg: "#FFFFFF",
-            lineWidth: 2.4,
-            shadow: true,
-          });
+          // India Learner standalone icon
+          drawStandalonePerson(ctx, indiaPt.x, indiaPt.y, isDesktop ? 38 : 24, "#134371", a);
         }
 
-        // ---- STAGE 3 (6.5 -> 10.5s): Floating Person Medallions + Live Meet Icon & Waveform ----
-        if (cycleTime >= 6.5 && cycleTime < 10.5 && isDesktop) {
-          const st = cycleTime - 6.5;
+        // ---- STAGE 3 (7.5 -> 12.5s): Short Live Conversation Between Two Large People (Globe HIDDEN) ----
+        if (cycleTime >= 7.5 && cycleTime < 12.5 && isDesktop) {
+          const st = cycleTime - 7.5;
           const enter = easeOutCubic(Math.min(1, st / 0.5));
-          const exit = Math.min(1, (4.0 - st) / 0.42);
+          const exit = Math.min(1, (5.0 - st) / 0.45);
           const a = sFade * enter * exit;
 
-          const spread = Math.min(stageW * 0.34, 152) * (0.65 + 0.35 * enter);
+          const spread = Math.min(stageW * 0.38, 198) * (0.72 + 0.28 * enter);
           const leftX = stageCx - spread;
           const rightX = stageCx + spread;
-          const midY = stageCy;
+          const peopleY = stageCy + 18;
+          const meetY = stageCy - 118;
 
-          // Subtle concentric ambient rings behind central Meet icon
+          // Subtle concentric ambient pulses around top-center Meet Video icon
           for (let i = 0; i < 2; i++) {
             const rp = (timeSec * 0.45 + i * 0.5) % 1;
             ctx.save();
             ctx.beginPath();
-            ctx.arc(stageCx, midY, 26 + rp * 56, 0, Math.PI * 2);
-            ctx.strokeStyle = `rgba(219, 13, 117, ${(1 - rp) * 0.25 * a})`;
+            ctx.arc(stageCx, meetY, 18 + rp * 44, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(219, 13, 117, ${(1 - rp) * 0.24 * a})`;
             ctx.lineWidth = 1.6;
             ctx.stroke();
             ctx.restore();
           }
 
-          // Connecting dashed tracks left <-> center <-> right
-          ctx.save();
-          ctx.globalAlpha = a * 0.4;
-          ctx.strokeStyle = "#134371";
-          ctx.lineWidth = 1.8;
-          ctx.setLineDash([5, 5]);
-          ctx.beginPath();
-          ctx.moveTo(leftX + 42, midY);
-          ctx.lineTo(rightX - 42, midY);
-          ctx.stroke();
-          ctx.restore();
-
-          // Live multi-bar audio waveform flanking the center Meet icon
-          const barOffsets = [-76, -64, -52, -40, 40, 52, 64, 76];
+          // Live multi-bar audio waveform flanking the top-center Meet Video icon
+          const barOffsets = [-68, -56, -44, -32, 32, 44, 56, 68];
           ctx.save();
           ctx.globalAlpha = a;
           barOffsets.forEach((dx, idx) => {
             const bx = stageCx + dx;
-            const amp = 5 + Math.abs(Math.sin(timeSec * 7.2 + idx * 0.85)) * 18;
+            const amp = 4 + Math.abs(Math.sin(timeSec * 7.4 + idx * 0.85)) * 15;
             ctx.fillStyle = idx % 2 === 0 ? "#DB0D75" : "#134371";
             ctx.beginPath();
-            ctx.roundRect(bx - 2.2, midY - amp, 4.4, amp * 2, 2.2);
+            ctx.roundRect(bx - 2.2, meetY - amp, 4.4, amp * 2, 2.2);
             ctx.fill();
           });
           ctx.restore();
 
-          // Knowledge orbs passing cleanly back and forth along upper & lower arcs
-          const orb1T = (st * 0.55) % 1;
-          const orb2T = (st * 0.55 + 0.5) % 1;
-          const { mx: mx1, my: my1 } = { mx: stageCx, my: midY - 72 };
-          const { mx: mx2, my: my2 } = { mx: stageCx, my: midY + 72 };
-          const p1 = evalQuadBezier(leftX, midY - 12, mx1, my1, rightX, midY - 12, orb1T);
-          const p2 = evalQuadBezier(rightX, midY + 12, mx2, my2, leftX, midY + 12, orb2T);
+          // Standalone Video Camera (Meet) icon at top center (NO circle!)
+          drawStandaloneFieldIcon(ctx, "meet", stageCx, meetY, 30, "#DB0D75", a);
 
+          // Subtle flowing arcs linking Learner <-> Expert beneath the bubbles
           ctx.save();
-          ctx.globalAlpha = a * 0.35;
-          drawQuadraticArc(ctx, leftX, midY - 12, rightX, midY - 12, 60);
+          ctx.globalAlpha = a * 0.34;
+          drawQuadraticArc(ctx, leftX + 26, peopleY + 26, rightX - 26, peopleY + 26, -54);
           ctx.strokeStyle = "#DB0D75";
-          ctx.lineWidth = 1.4;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 6]);
           ctx.stroke();
-          drawQuadraticArc(ctx, rightX, midY + 12, leftX, midY + 12, -60);
+          drawQuadraticArc(ctx, rightX - 26, peopleY - 12, leftX + 26, peopleY - 12, 92);
           ctx.strokeStyle = "#134371";
-          ctx.lineWidth = 1.4;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 6]);
           ctx.stroke();
           ctx.restore();
 
+          // Traveling knowledge orbs along the lower arc
+          const orbT1 = (st * 0.45) % 1;
+          const orbT2 = (st * 0.45 + 0.5) % 1;
+          const orbA = evalQuadBezier(leftX + 26, peopleY + 26, stageCx, peopleY + 80, rightX - 26, peopleY + 26, orbT1);
+          const orbB = evalQuadBezier(rightX - 26, peopleY + 26, stageCx, peopleY + 80, leftX + 26, peopleY + 26, orbT2);
           [
-            { pt: p1, color: "#DB0D75" },
-            { pt: p2, color: "#134371" },
-          ].forEach(({ pt, color }) => {
+            { pt: orbA, c: "#DB0D75" },
+            { pt: orbB, c: "#134371" },
+          ].forEach(({ pt, c }) => {
             ctx.save();
             ctx.globalAlpha = a;
             ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
-            ctx.fillStyle = color === "#DB0D75" ? "rgba(219, 13, 117, 0.25)" : "rgba(19, 67, 113, 0.22)";
+            ctx.arc(pt.x, pt.y, 7.5, 0, Math.PI * 2);
+            ctx.fillStyle = c === "#DB0D75" ? "rgba(219, 13, 117, 0.24)" : "rgba(19, 67, 113, 0.20)";
             ctx.fill();
             ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 3.6, 0, Math.PI * 2);
-            ctx.fillStyle = color;
+            ctx.arc(pt.x, pt.y, 3.8, 0, Math.PI * 2);
+            ctx.fillStyle = c;
             ctx.fill();
             ctx.beginPath();
             ctx.arc(pt.x, pt.y, 1.5, 0, Math.PI * 2);
@@ -1067,121 +1261,122 @@ export function GlobeToMentorshipMorph({
             ctx.restore();
           });
 
-          // Central Video Camera Meet Icon medallion
+          // Large standalone LEARNER Person icon (NO circle!)
+          drawStandalonePerson(ctx, leftX, peopleY, 68, "#134371", a);
           ctx.save();
           ctx.globalAlpha = a;
-          ctx.shadowColor = "rgba(219, 13, 117, 0.26)";
-          ctx.shadowBlur = 18;
-          ctx.shadowOffsetY = 5;
-          ctx.beginPath();
-          ctx.arc(stageCx, midY, 26, 0, Math.PI * 2);
-          ctx.fillStyle = "#DB0D75";
-          ctx.fill();
-          ctx.shadowBlur = 0;
-          ctx.shadowOffsetY = 0;
-          ctx.lineWidth = 2.4;
-          ctx.strokeStyle = "#FFFFFF";
-          ctx.stroke();
-          drawFieldIcon(ctx, "meet", stageCx, midY, 13.5, "#FFFFFF");
+          ctx.font = "800 10.5px Inter, system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#134371";
+          ctx.fillText("LEARNER", leftX, peopleY + 49);
           ctx.restore();
 
-          // Left Learner Medallion (white/navy, NO box/text)
-          drawPersonMedallion(ctx, leftX, midY, 38, {
-            bg: "#FFFFFF",
-            stroke: "#134371",
-            fg: "#134371",
-            alpha: a,
-            lineWidth: 2.6,
-            shadow: true,
-          });
+          // Large standalone EXPERT Person icon + Shield icon beside shoulder (NO circle!)
+          drawStandalonePerson(ctx, rightX, peopleY, 68, "#DB0D75", a);
+          drawStandaloneFieldIcon(ctx, "security", rightX + 34, peopleY - 22, 22, "#134371", a);
+          ctx.save();
+          ctx.globalAlpha = a;
+          ctx.font = "800 10.5px Inter, system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#DB0D75";
+          ctx.fillText("EXPERT", rightX, peopleY + 49);
+          ctx.restore();
 
-          // Right Verified Expert Medallion (navy/fuchsia + corner field icon badge)
-          drawPersonMedallion(ctx, rightX, midY, 38, {
-            bg: "#134371",
-            stroke: "#DB0D75",
-            fg: "#FFFFFF",
-            alpha: a,
-            field: "security",
-            badgeBg: "#DB0D75",
-            badgeFg: "#FFFFFF",
-            lineWidth: 2.8,
-            shadow: true,
-          });
+          // Sequential 2-message chat conversation floating cleanly between Learner & Expert
+          if (st >= 0.45) {
+            const m1Scale = easeOutBack(Math.min(1, (st - 0.45) / 0.36));
+            drawSpeechBubble(ctx, leftX + 36, peopleY - 26, "How do we fix JWT & IDOR flaws?", {
+              tailSide: "left",
+              bg: "#FFFFFF",
+              border: "#134371",
+              textColor: "#134371",
+              fontSize: 12.5,
+              fontWeight: 600,
+              alpha: a,
+              scale: m1Scale,
+              minLeft: minBubbleX,
+              maxRight: maxBubbleX,
+            });
+          }
+
+          if (st >= 1.65) {
+            const m2Scale = easeOutBack(Math.min(1, (st - 1.65) / 0.36));
+            drawSpeechBubble(ctx, rightX - 36, peopleY + 26, "Joining Meet — let's patch it live!", {
+              tailSide: "right",
+              bg: "#134371",
+              border: "#DB0D75",
+              textColor: "#FFFFFF",
+              fontSize: 12.5,
+              fontWeight: 600,
+              alpha: a,
+              scale: m2Scale,
+              minLeft: minBubbleX,
+              maxRight: maxBubbleX,
+            });
+          }
         }
 
-        // ---- STAGE 4 (10.5 -> 14.5s): 6 Simultaneous Global Connections + Field Icons ----
-        if (cycleTime >= 10.5 && cycleTime < 14.5) {
-          const st = cycleTime - 10.5;
+        // ---- STAGE 4 (12.5 -> 16.0s): Multiple Global Conversations (Globe VISIBLE) ----
+        if (cycleTime >= 12.5 && cycleTime < 16.0) {
+          const st = cycleTime - 12.5;
           const enter = Math.min(1, st / 0.35);
-          const exit = Math.min(1, (4.0 - st) / 0.35);
+          const exit = Math.min(1, (3.5 - st) / 0.35);
           const a = sFade * enter * exit;
 
           MULTI_WAVE_LINKS.forEach((lk, idx) => {
-            const x1 = mapCx + lk.fromOx * mapRadius;
-            const y1 = mapCy + lk.fromOy * mapRadius;
-            const x2 = mapCx + lk.toOx * mapRadius;
-            const y2 = mapCy + lk.toOy * mapRadius;
-            const progress = Math.max(0, Math.min(1, (st - lk.delay) / 0.95));
+            const fromGeo = PEER_BY_ID[lk.fromId];
+            const toGeo = PEER_BY_ID[lk.toId];
+            if (!fromGeo || !toGeo) return;
+            const p1 = getGeo(fromGeo.lon, fromGeo.lat);
+            const p2 = getGeo(toGeo.lon, toGeo.lat);
+            if (!p1.visible || !p2.visible) return;
+
+            const progress = Math.max(0, Math.min(1, (st - lk.delay) / 0.9));
             const easeP = easeOutCubic(progress);
             const isPink = idx % 2 === 0;
 
             if (progress > 0.02) {
               ctx.save();
               ctx.globalAlpha = a * 0.88;
-              const { mx, my } = drawQuadraticArc(ctx, x1, y1, x2, y2, 28 + (idx % 2) * 18);
-              ctx.strokeStyle = isPink ? "#DB0D75" : "#134371";
-              ctx.lineWidth = isPink ? 2.2 : 1.7;
+              const { mx, my } = drawQuadraticArc(ctx, p1.x, p1.y, p2.x, p2.y, 28 + (idx % 2) * 18);
+              ctx.strokeStyle = isPink ? "rgba(219, 13, 117, 0.56)" : "rgba(19, 67, 113, 0.45)";
+              ctx.lineWidth = isPink ? 3.0 : 2.3;
+              ctx.lineCap = "round";
               ctx.stroke();
 
-              const pt = evalQuadBezier(x1, y1, mx, my, x2, y2, (st * 0.85 + idx * 0.19) % 1);
-              ctx.beginPath();
-              ctx.arc(pt.x, pt.y, 3.6, 0, Math.PI * 2);
-              ctx.fillStyle = "#FFFFFF";
-              ctx.fill();
-              ctx.strokeStyle = isPink ? "#DB0D75" : "#134371";
-              ctx.lineWidth = 1.6;
-              ctx.stroke();
-
-              // Floating tiny field-icon badge at arc apex
-              if (isDesktop && easeP > 0.85) {
-                const apex = evalQuadBezier(x1, y1, mx, my, x2, y2, 0.5);
-                drawFieldBadge(
-                  ctx,
-                  lk.field,
-                  apex.x,
-                  apex.y,
-                  10.5,
-                  isPink ? "#134371" : "#FFFFFF",
-                  isPink ? "#DB0D75" : "#134371",
-                  isPink ? "#FFFFFF" : "#134371",
-                  a
-                );
-              }
+              const envPt = evalQuadBezier(p1.x, p1.y, mx, my, p2.x, p2.y, (st * 0.8 + idx * 0.21) % 1);
+              drawEnvelopeIcon(ctx, envPt.x, envPt.y, 1.0, isPink, a);
               ctx.restore();
             }
 
-            // Endpoints as crisp mini Person medallions
-            [
-              { x: x1, y: y1 },
-              { x: x2, y: y2 },
-            ].forEach((ep) => {
-              drawPersonMedallion(ctx, ep.x, ep.y, isDesktop ? 11.5 : 8, {
-                bg: isPink ? "#DB0D75" : "#134371",
-                stroke: "#FFFFFF",
-                fg: "#FFFFFF",
+            // Large standalone Person endpoints (NO circles!)
+            drawStandalonePerson(ctx, p1.x, p1.y, isDesktop ? 28 : 19, isPink ? "#DB0D75" : "#134371", a);
+            drawStandalonePerson(ctx, p2.x, p2.y, isDesktop ? 28 : 19, isPink ? "#134371" : "#DB0D75", a);
+
+            // 3 crisp short micro-bubbles
+            if (isDesktop && lk.microLabel && easeP > 0.78) {
+              const pop = easeOutBack(Math.min(1, (st - lk.delay - 0.65) / 0.35));
+              drawSpeechBubble(ctx, p2.x, p2.y - 20, lk.microLabel, {
+                tailSide: "bottom",
+                bg: isPink ? "#134371" : "#FFFFFF",
+                border: isPink ? "#DB0D75" : "#134371",
+                textColor: isPink ? "#FFFFFF" : "#134371",
+                fontSize: 10.5,
+                fontWeight: 700,
                 alpha: a,
-                lineWidth: 1.7,
-                shadow: isDesktop,
+                scale: pop,
+                minLeft: minBubbleX,
+                maxRight: maxBubbleX,
               });
-            });
+            }
           });
         }
 
-        // ---- STAGE 5 (14.5 -> 20.0s): Pure Icon Knowledge Graph ----
-        if (cycleTime >= 14.5) {
-          const st = cycleTime - 14.5;
-          const enter = easeOutCubic(Math.min(1, st / 0.7));
-          const exit = Math.min(1, (5.5 - st) / 0.45);
+        // ---- STAGE 5 (16.0 -> 20.0s): Open-Icon Knowledge Graph (Globe HIDDEN) ----
+        if (cycleTime >= 16.0) {
+          const st = cycleTime - 16.0;
+          const enter = easeOutCubic(Math.min(1, st / 0.65));
+          const exit = Math.min(1, (4.0 - st) / 0.42);
           const a = sFade * enter * exit;
 
           const gW = stageW * 0.46;
@@ -1199,7 +1394,7 @@ export function GlobeToMentorshipMorph({
             isExpert: l.isExpert,
           }));
 
-          // Cross-hub backbone edges
+          // Cross-hub backbone links
           const hubLinks = [
             [0, 1],
             [0, 2],
@@ -1220,13 +1415,13 @@ export function GlobeToMentorshipMorph({
             ctx.moveTo(p1.x, p1.y);
             ctx.lineTo(p2.x, p2.y);
             ctx.strokeStyle = idx % 2 === 0 ? "#DB0D75" : "#134371";
-            ctx.lineWidth = idx < 5 ? 1.85 : 1.3;
+            ctx.lineWidth = idx < 5 ? 2.1 : 1.4;
             ctx.stroke();
 
             if (!reducedMotion) {
               const pt = (st * 0.55 + idx * 0.19) % 1;
               ctx.beginPath();
-              ctx.arc(p1.x + (p2.x - p1.x) * pt, p1.y + (p2.y - p1.y) * pt, 3, 0, Math.PI * 2);
+              ctx.arc(p1.x + (p2.x - p1.x) * pt, p1.y + (p2.y - p1.y) * pt, 3.4, 0, Math.PI * 2);
               ctx.fillStyle = idx % 2 === 0 ? "#DB0D75" : "#134371";
               ctx.fill();
             }
@@ -1242,51 +1437,42 @@ export function GlobeToMentorshipMorph({
             ctx.moveTo(h.x, h.y);
             ctx.lineTo(lf.x, lf.y);
             ctx.strokeStyle = lf.isExpert ? "#134371" : "#546E8A";
-            ctx.lineWidth = 1.25;
+            ctx.lineWidth = 1.4;
             ctx.stroke();
 
             if (!reducedMotion) {
               const pt = (st * 0.72 + idx * 0.14) % 1;
               ctx.beginPath();
-              ctx.arc(h.x + (lf.x - h.x) * pt, h.y + (lf.y - h.y) * pt, 2.3, 0, Math.PI * 2);
+              ctx.arc(h.x + (lf.x - h.x) * pt, h.y + (lf.y - h.y) * pt, 2.8, 0, Math.PI * 2);
               ctx.fillStyle = lf.isExpert ? "#DB0D75" : "#134371";
               ctx.fill();
             }
             ctx.restore();
           });
 
-          // 10 orbiting Person icon nodes (zero text)
+          // 8 standalone orbiting Person icons (NO circles!)
           leafCoords.forEach((lf) => {
-            drawPersonMedallion(ctx, lf.x, lf.y, isDesktop ? (lf.isExpert ? 14 : 11.5) : 8.5, {
-              bg: lf.isExpert ? "#FFFFFF" : "#F4F7FA",
-              stroke: lf.isExpert ? "#DB0D75" : "#134371",
-              fg: lf.isExpert ? "#DB0D75" : "#134371",
-              alpha: a,
-              lineWidth: lf.isExpert ? 2 : 1.5,
-              shadow: isDesktop,
-            });
+            drawStandalonePerson(
+              ctx,
+              lf.x,
+              lf.y,
+              isDesktop ? 28 : 20,
+              lf.isExpert ? "#DB0D75" : "#134371",
+              a
+            );
           });
 
-          // 5 Deep-Navy circular Field-Icon hubs (zero text)
+          // 5 large standalone Field icons (NO circles!)
           hubCoords.forEach((h) => {
-            const hr = isDesktop ? 24 : 16;
-            ctx.save();
-            ctx.globalAlpha = a;
-            ctx.shadowColor = "rgba(19, 67, 113, 0.22)";
-            ctx.shadowBlur = 14;
-            ctx.shadowOffsetY = 5;
-            ctx.beginPath();
-            ctx.arc(h.x, h.y, hr, 0, Math.PI * 2);
-            ctx.fillStyle = "#134371";
-            ctx.fill();
-            ctx.shadowBlur = 0;
-            ctx.shadowOffsetY = 0;
-            ctx.lineWidth = 2.1;
-            ctx.strokeStyle = "#DB0D75";
-            ctx.stroke();
-
-            drawFieldIcon(ctx, h.field, h.x, h.y, isDesktop ? 13 : 9, "#FFFFFF");
-            ctx.restore();
+            drawStandaloneFieldIcon(
+              ctx,
+              h.field,
+              h.x,
+              h.y,
+              isDesktop ? 36 : 24,
+              h.field === "blockchain" || h.field === "meet" ? "#DB0D75" : "#134371",
+              a
+            );
           });
         }
       }
