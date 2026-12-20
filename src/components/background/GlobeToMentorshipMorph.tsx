@@ -1,9 +1,11 @@
 import type React from "react";
 import { useEffect, useRef } from "react";
 
+export type MentorshipMapMode = "globe" | "flat" | "hidden";
+
 interface GlobeToMentorshipMorphProps {
   active: boolean;
-  onGlobeVisibilityChange?: (visible: boolean) => void;
+  onMapModeChange?: (mode: MentorshipMapMode) => void;
   globeContainerRef?: React.RefObject<HTMLDivElement | null>;
   globeChartRef?: React.RefObject<any>;
 }
@@ -77,24 +79,25 @@ interface GeoScreenPoint {
   visible: boolean;
 }
 
-const CYCLE_DURATION = 20.0;
+const CYCLE_DURATION = 22.0;
 const SPHERE_NODE_COUNT = 110;
 const SPHERE_PULSE_COUNT = 36;
 const SPHERE_TILT_X = 0.31;
 const DEG = Math.PI / 180;
 
-// India anchor matching the amCharts globe orientation (rotationX: -76, rotationY: -18)
+// India anchor
 const INDIA_GEO = { id: "in", lon: 78.96, lat: 20.59 };
 
-// Peers positioned across the India-centered front hemisphere (matching Image 2)
+// 8 global peers spanning the full Flat World Map (Americas, Europe, Middle East, Asia, Australia)
 const GLOBAL_PEERS: GeoPeer[] = [
+  { id: "us", lon: -98.5, lat: 39.8, field: "security", isCandidate: true, isTopMatch: false, bubbleSide: "top" },
+  { id: "br", lon: -51.9, lat: -14.2, field: "code", isCandidate: false, isTopMatch: false, bubbleSide: "top" },
+  { id: "uk", lon: -1.5, lat: 52.8, field: "ai", isCandidate: false, isTopMatch: false, bubbleSide: "top" },
   { id: "de", lon: 10.45, lat: 51.16, field: "security", isCandidate: true, isTopMatch: true, bubbleSide: "right" },
-  { id: "uk", lon: -1.5, lat: 52.8, field: "security", isCandidate: true, isTopMatch: false, bubbleSide: "top" },
-  { id: "ae", lon: 54.4, lat: 24.4, field: "ai", isCandidate: false, isTopMatch: false, bubbleSide: "left" },
+  { id: "ae", lon: 54.4, lat: 24.4, field: "blockchain", isCandidate: false, isTopMatch: false, bubbleSide: "left" },
   { id: "sg", lon: 103.8, lat: 1.35, field: "security", isCandidate: true, isTopMatch: false, bubbleSide: "top" },
-  { id: "jp", lon: 138.2, lat: 36.2, field: "code", isCandidate: false, isTopMatch: false, bubbleSide: "left" },
+  { id: "jp", lon: 138.2, lat: 36.2, field: "ai", isCandidate: false, isTopMatch: false, bubbleSide: "left" },
   { id: "au", lon: 133.8, lat: -25.3, field: "blockchain", isCandidate: false, isTopMatch: false, bubbleSide: "left" },
-  { id: "kz", lon: 66.9, lat: 48.0, field: "ai", isCandidate: false, isTopMatch: false, bubbleSide: "top" },
 ];
 
 const PEER_BY_ID: Record<string, { lon: number; lat: number }> = {
@@ -102,12 +105,12 @@ const PEER_BY_ID: Record<string, { lon: number; lat: number }> = {
   ...Object.fromEntries(GLOBAL_PEERS.map((p) => [p.id, { lon: p.lon, lat: p.lat }])),
 };
 
-// 4 simultaneous global connections (Stage 4)
+// 4 simultaneous global connections across the full Flat World Map (Stage 4)
 const MULTI_WAVE_LINKS: MultiWaveLink[] = [
-  { fromId: "in", toId: "de", field: "security", delay: 0.0, microLabel: "Audit Live" },
+  { fromId: "in", toId: "us", field: "security", delay: 0.0, microLabel: "Audit Live" },
   { fromId: "in", toId: "jp", field: "ai", delay: 0.25, microLabel: "AI Agent?" },
-  { fromId: "in", toId: "au", field: "blockchain", delay: 0.45, microLabel: "Solidity Fix" },
-  { fromId: "ae", toId: "sg", field: "security", delay: 0.65 },
+  { fromId: "br", toId: "de", field: "blockchain", delay: 0.45, microLabel: "Solidity Fix" },
+  { fromId: "uk", toId: "sg", field: "security", delay: 0.65 },
 ];
 
 // 5 standalone Field-Icon Knowledge Graph hubs (Stage 5)
@@ -158,49 +161,71 @@ function easeOutBack(t: number) {
 
 /**
  * Projects a geographic coordinate (lon, lat) directly onto the live amCharts
- * orthographic globe when mounted, with a clean spherical orthographic fallback.
+ * Flat Map (Natural Earth) or 3D Orthographic Globe, accounting for CSS scale transforms.
  */
 function projectGeoPoint(
   lon: number,
   lat: number,
   containerEl: HTMLDivElement | null | undefined,
   chart: any,
+  isFlatMap: boolean,
   fallback: { cx: number; cy: number; radius: number }
 ): GeoScreenPoint {
   if (chart && containerEl && typeof chart.convert === "function") {
     try {
-      const rawRotX = chart.get("rotationX");
-      const rawRotY = chart.get("rotationY");
-      const rotX = typeof rawRotX === "number" && Number.isFinite(rawRotX) ? rawRotX : -76;
-      const rotY = typeof rawRotY === "number" && Number.isFinite(rawRotY) ? rawRotY : -18;
-      const lon0 = -rotX * DEG;
-      const lat0 = -rotY * DEG;
-      const phi = lat * DEG;
-      const lam = lon * DEG;
-      const cosC =
-        Math.sin(lat0) * Math.sin(phi) +
-        Math.cos(lat0) * Math.cos(phi) * Math.cos(lam - lon0);
-
-      if (cosC <= 0.08) {
-        return { x: 0, y: 0, visible: false };
+      if (!isFlatMap) {
+        const rawRotX = chart.get("rotationX");
+        const rawRotY = chart.get("rotationY");
+        const rotX = typeof rawRotX === "number" && Number.isFinite(rawRotX) ? rawRotX : -72;
+        const rotY = typeof rawRotY === "number" && Number.isFinite(rawRotY) ? rawRotY : -18;
+        const lon0 = -rotX * DEG;
+        const lat0 = -rotY * DEG;
+        const phi = lat * DEG;
+        const lam = lon * DEG;
+        const cosC =
+          Math.sin(lat0) * Math.sin(phi) +
+          Math.cos(lat0) * Math.cos(phi) * Math.cos(lam - lon0);
+        if (cosC <= 0.08) {
+          return { x: 0, y: 0, visible: false };
+        }
       }
 
       const pt = chart.convert({ longitude: lon, latitude: lat });
       if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
         const rect = containerEl.getBoundingClientRect();
+        const scaleX = containerEl.offsetWidth > 0 ? rect.width / containerEl.offsetWidth : 1;
+        const scaleY = containerEl.offsetHeight > 0 ? rect.height / containerEl.offsetHeight : 1;
         return {
-          x: rect.left + pt.x,
-          y: rect.top + pt.y,
+          x: rect.left + pt.x * scaleX,
+          y: rect.top + pt.y * scaleY,
           visible: true,
         };
       }
     } catch {
-      // Fall through to deterministic orthographic math
+      // Fall through to deterministic math
     }
   }
 
-  // Fallback orthographic projection centered around (-76, -18) -> lon0 = 76E, lat0 = 18N
-  const lon0 = 76 * DEG;
+  if (isFlatMap) {
+    if (containerEl) {
+      const rect = containerEl.getBoundingClientRect();
+      return {
+        x: rect.left + ((lon + 180) / 360) * rect.width * 0.92 + rect.width * 0.04,
+        y: rect.top + ((90 - lat) / 180) * rect.height * 0.54 + rect.height * 0.23,
+        visible: true,
+      };
+    }
+    const mapW = fallback.radius * 2.15;
+    const mapH = fallback.radius * 1.15;
+    return {
+      x: fallback.cx - mapW * 0.5 + ((lon + 180) / 360) * mapW,
+      y: fallback.cy - mapH * 0.5 + ((90 - lat) / 180) * mapH,
+      visible: true,
+    };
+  }
+
+  // Fallback orthographic projection centered around (-72, -18)
+  const lon0 = 72 * DEG;
   const lat0 = 18 * DEG;
   const phi = lat * DEG;
   const lam = lon * DEG;
@@ -794,33 +819,37 @@ function drawMini3DHubBlock(
 }
 
 /**
- * 20-second Mentorship storytelling loop anchored to the India-centered amCharts globe
- * (matching the sweeping pink flow of the Home globe), using LARGE standalone vector
- * Person & Field icons (NO circle covers!), flying envelopes, and crisp short messages
- * & live 2-message Learner <-> Expert conversation.
+ * 22-second Mentorship storytelling loop:
+ * 0.0–1.4s: Normal spinning 3D World Globe -> subtle flattening transition
+ * 1.4–5.2s: Flat World Map — India broadcasts message to 8 global standalone Person icons
+ * 5.2–8.8s: Flat World Map — Smart filter dims crowd; 3 Security experts read; DE locks on & replies
+ * 8.8–13.4s: Map hidden — Large standalone LEARNER & EXPERT live 1-on-1 Meet conversation
+ * 13.4–16.8s: Flat World Map — 4 simultaneous global connections across all continents
+ * 16.8–19.6s: Map hidden — Open-icon Knowledge Graph (5 Field icons + 8 Person icons)
+ * 19.6–22.0s: Normal spinning 3D World Globe returns!
  *
  * Scroll-down morphs into the dense rotating 110-node 3D Knowledge Graph Globe.
  */
 export function GlobeToMentorshipMorph({
   active,
-  onGlobeVisibilityChange,
+  onMapModeChange,
   globeContainerRef,
   globeChartRef,
 }: GlobeToMentorshipMorphProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const activeRef = useRef(active);
-  const callbackRef = useRef(onGlobeVisibilityChange);
+  const modeCallbackRef = useRef(onMapModeChange);
   const containerPropRef = useRef(globeContainerRef);
   const chartPropRef = useRef(globeChartRef);
   const fadeRef = useRef(active ? 1 : 0);
   const targetScrollRef = useRef(0);
   const scrollMorphRef = useRef(0);
-  const lastGlobeVisRef = useRef<boolean | null>(null);
+  const lastModeRef = useRef<MentorshipMapMode | null>(null);
   const storyClockRef = useRef(0);
 
   useEffect(() => {
-    callbackRef.current = onGlobeVisibilityChange;
-  }, [onGlobeVisibilityChange]);
+    modeCallbackRef.current = onMapModeChange;
+  }, [onMapModeChange]);
 
   useEffect(() => {
     containerPropRef.current = globeContainerRef;
@@ -834,13 +863,13 @@ export function GlobeToMentorshipMorph({
     activeRef.current = active;
     if (active) {
       storyClockRef.current = 0;
-      lastGlobeVisRef.current = null;
+      lastModeRef.current = null;
       if (typeof window !== "undefined" && window.scrollY < 40) {
         targetScrollRef.current = 0;
         scrollMorphRef.current = 0;
       }
     } else {
-      lastGlobeVisRef.current = null;
+      lastModeRef.current = null;
     }
   }, [active]);
 
@@ -883,11 +912,11 @@ export function GlobeToMentorshipMorph({
     let rafId = 0;
     let lastTime = performance.now();
 
-    const reportGlobeVis = (visible: boolean) => {
+    const reportMapMode = (mode: MentorshipMapMode) => {
       if (!activeRef.current) return;
-      if (lastGlobeVisRef.current !== visible) {
-        lastGlobeVisRef.current = visible;
-        callbackRef.current?.(visible);
+      if (lastModeRef.current !== mode) {
+        lastModeRef.current = mode;
+        modeCallbackRef.current?.(mode);
       }
     };
 
@@ -923,7 +952,7 @@ export function GlobeToMentorshipMorph({
       if (activeRef.current && !reducedMotion) {
         storyClockRef.current = (storyClockRef.current + dt) % CYCLE_DURATION;
       }
-      const cycleTime = reducedMotion ? 9.5 : storyClockRef.current;
+      const cycleTime = reducedMotion ? 10.5 : storyClockRef.current;
       const sm = easeInOutCubic(Math.max(0, Math.min(1, scrollMorphRef.current)));
       const flatAlpha = Math.max(0, 1 - sm * 2.4) * masterFade;
 
@@ -931,15 +960,23 @@ export function GlobeToMentorshipMorph({
       const stageAlpha = isDesktop ? 1 : 0.22;
       const timeSec = now * 0.001;
 
-      // Sync amCharts World Globe visibility with story stages & scroll
+      // Sync amCharts background mode: Globe -> Flat Map Process -> Hidden -> Normal Globe
+      let desiredMode: MentorshipMapMode = "globe";
       if (sm > 0.08) {
-        reportGlobeVis(false);
-      } else if (cycleTime < 7.5 || (cycleTime >= 12.5 && cycleTime < 16.0)) {
-        reportGlobeVis(true);
+        desiredMode = "hidden";
+      } else if (cycleTime < 1.4 || cycleTime >= 19.6) {
+        desiredMode = "globe";
+      } else if (
+        (cycleTime >= 1.4 && cycleTime < 8.8) ||
+        (cycleTime >= 13.4 && cycleTime < 16.8)
+      ) {
+        desiredMode = "flat";
       } else {
-        reportGlobeVis(false);
+        desiredMode = "hidden";
       }
+      reportMapMode(desiredMode);
 
+      const isFlatMap = desiredMode === "flat";
       const stageCx = isDesktop ? width * 0.74 : globeMetrics.cx;
       const stageCy = height * 0.50;
       const stageW = isDesktop ? Math.min(width * 0.44, 560) : width * 0.76;
@@ -949,7 +986,7 @@ export function GlobeToMentorshipMorph({
       const chart = chartPropRef.current?.current;
 
       const getGeo = (lon: number, lat: number) =>
-        projectGeoPoint(lon, lat, containerEl, chart, globeMetrics);
+        projectGeoPoint(lon, lat, containerEl, chart, isFlatMap, globeMetrics);
 
       const minBubbleX = isDesktop ? width * 0.49 : 16;
       const maxBubbleX = width - 16;
@@ -961,50 +998,73 @@ export function GlobeToMentorshipMorph({
         const sFade = flatAlpha * stageAlpha;
         const indiaPt = getGeo(INDIA_GEO.lon, INDIA_GEO.lat);
 
-        // ---- STAGE 1 (0.0 -> 4.0s): Broadcast Message from India (Globe VISIBLE) ----
-        if (cycleTime < 4.0 && indiaPt.visible) {
-          const st = cycleTime;
+        // ---- INTRO (0.0 -> 1.4s): Normal 3D Globe -> subtle flattening ring ----
+        if (cycleTime < 1.4) {
+          const p = cycleTime / 1.4;
+          const ringAlpha = sFade * Math.sin(p * Math.PI) * 0.45;
+          if (ringAlpha > 0.02) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(
+              globeMetrics.cx,
+              globeMetrics.cy,
+              globeMetrics.radius * (0.45 + p * 0.65),
+              globeMetrics.radius * (0.45 + p * 0.18),
+              0,
+              0,
+              Math.PI * 2
+            );
+            ctx.strokeStyle = `rgba(219, 13, 117, ${ringAlpha})`;
+            ctx.lineWidth = 2.2;
+            ctx.setLineDash([8, 8]);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // ---- STAGE 1 (1.4 -> 5.2s): Broadcast Message Across Full Flat World Map ----
+        if (cycleTime >= 1.75 && cycleTime < 5.2 && indiaPt.visible) {
+          const st = cycleTime - 1.75;
           const enter = Math.min(1, st / 0.4);
-          const exit = Math.min(1, (4.0 - st) / 0.38);
+          const exit = Math.min(1, (3.45 - st) / 0.35);
           const a = sFade * enter * exit;
 
-          // Subtle pulsing fuchsia broadcast rings around India
+          // Subtle pulsing broadcast rings around India
           for (let r = 0; r < 2; r++) {
             const rp = (st * 0.65 + r * 0.5) % 1;
             ctx.save();
             ctx.beginPath();
-            ctx.arc(indiaPt.x, indiaPt.y, 18 + rp * globeMetrics.radius * 0.46, 0, Math.PI * 2);
+            ctx.arc(indiaPt.x, indiaPt.y, 16 + rp * globeMetrics.radius * 0.38, 0, Math.PI * 2);
             ctx.strokeStyle = `rgba(219, 13, 117, ${(1 - rp) * 0.38 * a})`;
             ctx.lineWidth = 2;
             ctx.stroke();
             ctx.restore();
           }
 
-          // Sweeping pink translucent ribbons carrying large flying envelopes
+          // Sweeping pink ribbons carrying flying envelopes to all 8 global peers
           GLOBAL_PEERS.forEach((peer, idx) => {
             const pPt = getGeo(peer.lon, peer.lat);
             if (!pPt.visible) return;
-            const delay = idx * 0.16;
-            const arcT = Math.max(0, Math.min(1, (st - delay) / 1.05));
+            const delay = idx * 0.14;
+            const arcT = Math.max(0, Math.min(1, (st - delay) / 0.95));
             const easeT = easeOutCubic(arcT);
 
             if (arcT > 0.02) {
-              const lift = 28 + (idx % 3) * 16;
+              const lift = 22 + (idx % 3) * 14;
               ctx.save();
               ctx.globalAlpha = a;
               const { mx, my } = drawQuadraticArc(ctx, indiaPt.x, indiaPt.y, pPt.x, pPt.y, lift);
               ctx.strokeStyle = peer.isCandidate
-                ? "rgba(219, 13, 117, 0.50)"
-                : "rgba(219, 13, 117, 0.32)";
-              ctx.lineWidth = peer.isCandidate ? 3.2 : 2.3;
+                ? "rgba(219, 13, 117, 0.52)"
+                : "rgba(219, 13, 117, 0.30)";
+              ctx.lineWidth = peer.isCandidate ? 3.0 : 2.1;
               ctx.lineCap = "round";
               ctx.stroke();
               ctx.restore();
 
-              // Larger crisp envelope flying along the sweeping ribbon
               if (arcT < 0.99) {
                 const envPt = evalQuadBezier(indiaPt.x, indiaPt.y, mx, my, pPt.x, pPt.y, easeT);
-                drawEnvelopeIcon(ctx, envPt.x, envPt.y, 1.3, peer.isCandidate, a);
+                drawEnvelopeIcon(ctx, envPt.x, envPt.y, 1.25, peer.isCandidate, a);
               }
             }
 
@@ -1013,7 +1073,7 @@ export function GlobeToMentorshipMorph({
               ctx,
               pPt.x,
               pPt.y,
-              isDesktop ? 28 : 19,
+              isDesktop ? 26 : 18,
               peer.isCandidate ? "#134371" : "#2B4563",
               a
             );
@@ -1023,25 +1083,23 @@ export function GlobeToMentorshipMorph({
               drawStandaloneFieldIcon(
                 ctx,
                 peer.field,
-                pPt.x + 19,
+                pPt.x + 18,
                 pPt.y - 10,
-                16,
+                15,
                 peer.isCandidate ? "#DB0D75" : "#134371",
                 a
               );
             }
 
-            // Small arrived envelope pop beside peer once arc lands
             if (arcT > 0.9 && isDesktop) {
-              const pop = easeOutBack(Math.min(1, (st - delay - 0.85) / 0.32));
-              drawEnvelopeIcon(ctx, pPt.x, pPt.y - 26, pop * 1.05, peer.isCandidate, a);
+              const pop = easeOutBack(Math.min(1, (st - delay - 0.78) / 0.32));
+              drawEnvelopeIcon(ctx, pPt.x, pPt.y - 24, pop * 1.0, peer.isCandidate, a);
             }
           });
 
           // Large standalone India Learner Person icon
-          drawStandalonePerson(ctx, indiaPt.x, indiaPt.y, isDesktop ? 38 : 24, "#134371", a);
+          drawStandalonePerson(ctx, indiaPt.x, indiaPt.y, isDesktop ? 36 : 23, "#134371", a);
 
-          // Crisp short message speech bubble above India
           if (isDesktop) {
             const bScale = easeOutBack(Math.min(1, st / 0.42));
             drawSpeechBubble(ctx, indiaPt.x, indiaPt.y - 24, "Need Security Audit", {
@@ -1059,11 +1117,11 @@ export function GlobeToMentorshipMorph({
           }
         }
 
-        // ---- STAGE 2 (4.0 -> 7.5s): Smart Filter & Expert Reply (Globe VISIBLE) ----
-        if (cycleTime >= 4.0 && cycleTime < 7.5 && indiaPt.visible) {
-          const st = cycleTime - 4.0;
+        // ---- STAGE 2 (5.2 -> 8.8s): Smart Filter & Expert Reply on Flat Map ----
+        if (cycleTime >= 5.2 && cycleTime < 8.8 && indiaPt.visible) {
+          const st = cycleTime - 5.2;
           const enter = Math.min(1, st / 0.35);
-          const exit = Math.min(1, (3.5 - st) / 0.35);
+          const exit = Math.min(1, (3.6 - st) / 0.35);
           const a = sFade * enter * exit;
           const locked = st >= 1.6;
 
@@ -1072,33 +1130,31 @@ export function GlobeToMentorshipMorph({
             if (!pPt.visible) return;
 
             if (!peer.isCandidate) {
-              drawStandalonePerson(ctx, pPt.x, pPt.y, isDesktop ? 23 : 16, "#7A91A8", a * 0.22);
+              drawStandalonePerson(ctx, pPt.x, pPt.y, isDesktop ? 21 : 15, "#7A91A8", a * 0.22);
               return;
             }
 
             const isHeroMatch = locked && peer.isTopMatch;
-            const peerAlpha = locked && !peer.isTopMatch ? a * 0.35 : a;
+            const peerAlpha = locked && !peer.isTopMatch ? a * 0.34 : a;
 
             if (isHeroMatch) {
-              // Glowing sweeping ribbon connecting India <-> Germany
               ctx.save();
               ctx.globalAlpha = a;
-              const { mx, my } = drawQuadraticArc(ctx, indiaPt.x, indiaPt.y, pPt.x, pPt.y, 40);
+              const { mx, my } = drawQuadraticArc(ctx, indiaPt.x, indiaPt.y, pPt.x, pPt.y, 38);
               ctx.strokeStyle = "rgba(219, 13, 117, 0.26)";
-              ctx.lineWidth = 9;
+              ctx.lineWidth = 8.5;
               ctx.lineCap = "round";
               ctx.stroke();
 
               ctx.strokeStyle = "#DB0D75";
-              ctx.lineWidth = 3.1;
+              ctx.lineWidth = 3.0;
               ctx.stroke();
 
-              // Bidirectional message pulses
               const ptOut = evalQuadBezier(indiaPt.x, indiaPt.y, mx, my, pPt.x, pPt.y, (st * 0.95) % 1);
               const ptIn = evalQuadBezier(pPt.x, pPt.y, mx, my, indiaPt.x, indiaPt.y, (st * 0.95 + 0.5) % 1);
               drawEnvelopeIcon(ctx, ptIn.x, ptIn.y, 1.05, true, a);
               ctx.beginPath();
-              ctx.arc(ptOut.x, ptOut.y, 4.4, 0, Math.PI * 2);
+              ctx.arc(ptOut.x, ptOut.y, 4.2, 0, Math.PI * 2);
               ctx.fillStyle = "#FFFFFF";
               ctx.fill();
               ctx.strokeStyle = "#DB0D75";
@@ -1107,18 +1163,17 @@ export function GlobeToMentorshipMorph({
               ctx.restore();
             } else {
               ctx.save();
-              ctx.globalAlpha = peerAlpha * 0.52;
-              drawQuadraticArc(ctx, indiaPt.x, indiaPt.y, pPt.x, pPt.y, 26);
-              ctx.strokeStyle = "rgba(19, 67, 113, 0.55)";
-              ctx.lineWidth = 1.6;
+              ctx.globalAlpha = peerAlpha * 0.5;
+              drawQuadraticArc(ctx, indiaPt.x, indiaPt.y, pPt.x, pPt.y, 24);
+              ctx.strokeStyle = "rgba(19, 67, 113, 0.52)";
+              ctx.lineWidth = 1.5;
               ctx.setLineDash([5, 5]);
               ctx.stroke();
               ctx.restore();
             }
 
-            // Soft ground pulse ring around matched expert
             if (isHeroMatch) {
-              const pulseR = 24 + Math.sin(timeSec * 7.5) * 4;
+              const pulseR = 23 + Math.sin(timeSec * 7.5) * 4;
               ctx.save();
               ctx.globalAlpha = a;
               ctx.beginPath();
@@ -1129,36 +1184,33 @@ export function GlobeToMentorshipMorph({
               ctx.restore();
             }
 
-            // Large standalone Expert Person icon (NO circle!)
             drawStandalonePerson(
               ctx,
               pPt.x,
               pPt.y,
-              isHeroMatch ? (isDesktop ? 40 : 26) : (isDesktop ? 32 : 21),
+              isHeroMatch ? (isDesktop ? 38 : 25) : (isDesktop ? 30 : 20),
               isHeroMatch ? "#DB0D75" : "#134371",
               peerAlpha
             );
 
-            // Standalone Shield icon beside shoulder (NO circle!)
             if (isDesktop) {
               drawStandaloneFieldIcon(
                 ctx,
                 peer.field,
-                pPt.x + (isHeroMatch ? 26 : 21),
+                pPt.x + (isHeroMatch ? 24 : 20),
                 pPt.y - 12,
-                isHeroMatch ? 20 : 17,
+                isHeroMatch ? 19 : 16,
                 isHeroMatch ? "#134371" : "#DB0D75",
                 peerAlpha
               );
             }
 
-            // Bouncing reading dots while filtering; reply bubble when matched
             if (isDesktop) {
               if (!locked) {
-                drawReadingDots(ctx, pPt.x, pPt.y - 30, timeSec, peerAlpha);
+                drawReadingDots(ctx, pPt.x, pPt.y - 28, timeSec, peerAlpha);
               } else if (isHeroMatch) {
                 const replyPop = easeOutBack(Math.min(1, (st - 1.6) / 0.38));
-                drawSpeechBubble(ctx, pPt.x, pPt.y - 26, "I can help! Join live?", {
+                drawSpeechBubble(ctx, pPt.x, pPt.y - 24, "I can help! Join live?", {
                   tailSide: "bottom",
                   bg: "#134371",
                   border: "#DB0D75",
@@ -1174,15 +1226,14 @@ export function GlobeToMentorshipMorph({
             }
           });
 
-          // India Learner standalone icon
-          drawStandalonePerson(ctx, indiaPt.x, indiaPt.y, isDesktop ? 38 : 24, "#134371", a);
+          drawStandalonePerson(ctx, indiaPt.x, indiaPt.y, isDesktop ? 36 : 23, "#134371", a);
         }
 
-        // ---- STAGE 3 (7.5 -> 12.5s): Short Live Conversation Between Two Large People (Globe HIDDEN) ----
-        if (cycleTime >= 7.5 && cycleTime < 12.5 && isDesktop) {
-          const st = cycleTime - 7.5;
+        // ---- STAGE 3 (8.8 -> 13.4s): Short Live Conversation Between Two Large People (Map HIDDEN) ----
+        if (cycleTime >= 8.8 && cycleTime < 13.4 && isDesktop) {
+          const st = cycleTime - 8.8;
           const enter = easeOutCubic(Math.min(1, st / 0.5));
-          const exit = Math.min(1, (5.0 - st) / 0.45);
+          const exit = Math.min(1, (4.6 - st) / 0.42);
           const a = sFade * enter * exit;
 
           const spread = Math.min(stageW * 0.38, 198) * (0.72 + 0.28 * enter);
@@ -1191,7 +1242,6 @@ export function GlobeToMentorshipMorph({
           const peopleY = stageCy + 18;
           const meetY = stageCy - 118;
 
-          // Subtle concentric ambient pulses around top-center Meet Video icon
           for (let i = 0; i < 2; i++) {
             const rp = (timeSec * 0.45 + i * 0.5) % 1;
             ctx.save();
@@ -1203,7 +1253,6 @@ export function GlobeToMentorshipMorph({
             ctx.restore();
           }
 
-          // Live multi-bar audio waveform flanking the top-center Meet Video icon
           const barOffsets = [-68, -56, -44, -32, 32, 44, 56, 68];
           ctx.save();
           ctx.globalAlpha = a;
@@ -1217,10 +1266,8 @@ export function GlobeToMentorshipMorph({
           });
           ctx.restore();
 
-          // Standalone Video Camera (Meet) icon at top center (NO circle!)
           drawStandaloneFieldIcon(ctx, "meet", stageCx, meetY, 30, "#DB0D75", a);
 
-          // Subtle flowing arcs linking Learner <-> Expert beneath the bubbles
           ctx.save();
           ctx.globalAlpha = a * 0.34;
           drawQuadraticArc(ctx, leftX + 26, peopleY + 26, rightX - 26, peopleY + 26, -54);
@@ -1235,7 +1282,6 @@ export function GlobeToMentorshipMorph({
           ctx.stroke();
           ctx.restore();
 
-          // Traveling knowledge orbs along the lower arc
           const orbT1 = (st * 0.45) % 1;
           const orbT2 = (st * 0.45 + 0.5) % 1;
           const orbA = evalQuadBezier(leftX + 26, peopleY + 26, stageCx, peopleY + 80, rightX - 26, peopleY + 26, orbT1);
@@ -1261,7 +1307,6 @@ export function GlobeToMentorshipMorph({
             ctx.restore();
           });
 
-          // Large standalone LEARNER Person icon (NO circle!)
           drawStandalonePerson(ctx, leftX, peopleY, 68, "#134371", a);
           ctx.save();
           ctx.globalAlpha = a;
@@ -1271,7 +1316,6 @@ export function GlobeToMentorshipMorph({
           ctx.fillText("LEARNER", leftX, peopleY + 49);
           ctx.restore();
 
-          // Large standalone EXPERT Person icon + Shield icon beside shoulder (NO circle!)
           drawStandalonePerson(ctx, rightX, peopleY, 68, "#DB0D75", a);
           drawStandaloneFieldIcon(ctx, "security", rightX + 34, peopleY - 22, 22, "#134371", a);
           ctx.save();
@@ -1282,7 +1326,6 @@ export function GlobeToMentorshipMorph({
           ctx.fillText("EXPERT", rightX, peopleY + 49);
           ctx.restore();
 
-          // Sequential 2-message chat conversation floating cleanly between Learner & Expert
           if (st >= 0.45) {
             const m1Scale = easeOutBack(Math.min(1, (st - 0.45) / 0.36));
             drawSpeechBubble(ctx, leftX + 36, peopleY - 26, "How do we fix JWT & IDOR flaws?", {
@@ -1316,11 +1359,11 @@ export function GlobeToMentorshipMorph({
           }
         }
 
-        // ---- STAGE 4 (12.5 -> 16.0s): Multiple Global Conversations (Globe VISIBLE) ----
-        if (cycleTime >= 12.5 && cycleTime < 16.0) {
-          const st = cycleTime - 12.5;
+        // ---- STAGE 4 (13.4 -> 16.8s): Multiple Global Connections on Flat Map ----
+        if (cycleTime >= 13.7 && cycleTime < 16.8) {
+          const st = cycleTime - 13.7;
           const enter = Math.min(1, st / 0.35);
-          const exit = Math.min(1, (3.5 - st) / 0.35);
+          const exit = Math.min(1, (3.1 - st) / 0.35);
           const a = sFade * enter * exit;
 
           MULTI_WAVE_LINKS.forEach((lk, idx) => {
@@ -1331,14 +1374,14 @@ export function GlobeToMentorshipMorph({
             const p2 = getGeo(toGeo.lon, toGeo.lat);
             if (!p1.visible || !p2.visible) return;
 
-            const progress = Math.max(0, Math.min(1, (st - lk.delay) / 0.9));
+            const progress = Math.max(0, Math.min(1, (st - lk.delay) / 0.85));
             const easeP = easeOutCubic(progress);
             const isPink = idx % 2 === 0;
 
             if (progress > 0.02) {
               ctx.save();
               ctx.globalAlpha = a * 0.88;
-              const { mx, my } = drawQuadraticArc(ctx, p1.x, p1.y, p2.x, p2.y, 28 + (idx % 2) * 18);
+              const { mx, my } = drawQuadraticArc(ctx, p1.x, p1.y, p2.x, p2.y, 26 + (idx % 2) * 18);
               ctx.strokeStyle = isPink ? "rgba(219, 13, 117, 0.56)" : "rgba(19, 67, 113, 0.45)";
               ctx.lineWidth = isPink ? 3.0 : 2.3;
               ctx.lineCap = "round";
@@ -1349,13 +1392,11 @@ export function GlobeToMentorshipMorph({
               ctx.restore();
             }
 
-            // Large standalone Person endpoints (NO circles!)
-            drawStandalonePerson(ctx, p1.x, p1.y, isDesktop ? 28 : 19, isPink ? "#DB0D75" : "#134371", a);
-            drawStandalonePerson(ctx, p2.x, p2.y, isDesktop ? 28 : 19, isPink ? "#134371" : "#DB0D75", a);
+            drawStandalonePerson(ctx, p1.x, p1.y, isDesktop ? 26 : 18, isPink ? "#DB0D75" : "#134371", a);
+            drawStandalonePerson(ctx, p2.x, p2.y, isDesktop ? 26 : 18, isPink ? "#134371" : "#DB0D75", a);
 
-            // 3 crisp short micro-bubbles
             if (isDesktop && lk.microLabel && easeP > 0.78) {
-              const pop = easeOutBack(Math.min(1, (st - lk.delay - 0.65) / 0.35));
+              const pop = easeOutBack(Math.min(1, (st - lk.delay - 0.62) / 0.34));
               drawSpeechBubble(ctx, p2.x, p2.y - 20, lk.microLabel, {
                 tailSide: "bottom",
                 bg: isPink ? "#134371" : "#FFFFFF",
@@ -1372,11 +1413,11 @@ export function GlobeToMentorshipMorph({
           });
         }
 
-        // ---- STAGE 5 (16.0 -> 20.0s): Open-Icon Knowledge Graph (Globe HIDDEN) ----
-        if (cycleTime >= 16.0) {
-          const st = cycleTime - 16.0;
-          const enter = easeOutCubic(Math.min(1, st / 0.65));
-          const exit = Math.min(1, (4.0 - st) / 0.42);
+        // ---- STAGE 5 (16.8 -> 19.6s): Open-Icon Knowledge Graph (Map HIDDEN) ----
+        if (cycleTime >= 16.8 && cycleTime < 19.6) {
+          const st = cycleTime - 16.8;
+          const enter = easeOutCubic(Math.min(1, st / 0.55));
+          const exit = Math.min(1, (2.8 - st) / 0.42);
           const a = sFade * enter * exit;
 
           const gW = stageW * 0.46;

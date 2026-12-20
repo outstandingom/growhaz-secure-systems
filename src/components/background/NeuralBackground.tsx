@@ -4,7 +4,7 @@ import { type CSSProperties, type MutableRefObject, useCallback, useEffect, useR
 import { useLocation } from "react-router-dom";
 import { GlobeToNeuralMorph } from "./GlobeToNeuralMorph";
 import { GlobeToBlockchainMorph } from "./GlobeToBlockchainMorph";
-import { GlobeToMentorshipMorph } from "./GlobeToMentorshipMorph";
+import { GlobeToMentorshipMorph, type MentorshipMapMode } from "./GlobeToMentorshipMorph";
 
 declare global {
   interface Window {
@@ -80,7 +80,7 @@ function ensureAmChartsLoaded(): Promise<void> {
 
 type BgScene = "home" | "security" | "blockchain" | "automation" | "mentorship" | "inner";
 
-function getSceneStyle(scene: BgScene, mentorshipGlobeVisible: boolean): CSSProperties {
+function getSceneStyle(scene: BgScene, mentorshipMapMode: MentorshipMapMode): CSSProperties {
   switch (scene) {
     case "home":
       return {
@@ -111,18 +111,27 @@ function getSceneStyle(scene: BgScene, mentorshipGlobeVisible: boolean): CSSProp
           "transform 520ms cubic-bezier(0.4, 0, 0.2, 1), opacity 260ms ease 260ms",
       };
     case "mentorship":
-      return mentorshipGlobeVisible
-        ? {
-            opacity: 0.72,
-            transform: "translateY(-50%) scale(1)",
-            transition:
-              "transform 600ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease",
-          }
-        : {
-            opacity: 0,
-            transform: "translateY(-50%) scale(0.86)",
-            transition: "transform 520ms ease-in-out, opacity 420ms ease",
-          };
+      if (mentorshipMapMode === "flat") {
+        return {
+          opacity: 0.9,
+          transform: "translateY(-50%) translateX(-24px) scale(0.78)",
+          transition:
+            "transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease",
+        };
+      }
+      if (mentorshipMapMode === "hidden") {
+        return {
+          opacity: 0,
+          transform: "translateY(-50%) translateX(-24px) scale(0.74)",
+          transition: "transform 480ms ease-in-out, opacity 380ms ease",
+        };
+      }
+      return {
+        opacity: 0.78,
+        transform: "translateY(-50%) scale(1)",
+        transition:
+          "transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease",
+      };
     default:
       return {
         opacity: 0.36,
@@ -153,21 +162,23 @@ export function NeuralBackground() {
       ? "mentorship"
       : "inner";
 
-  const [mentorshipGlobeVisible, setMentorshipGlobeVisible] = useState(true);
+  const [mentorshipMapMode, setMentorshipMapMode] = useState<MentorshipMapMode>("globe");
   useEffect(() => {
     if (scene !== "mentorship") {
-      setMentorshipGlobeVisible(true);
+      setMentorshipMapMode("globe");
     }
   }, [scene]);
 
-  const handleMentorshipGlobeVis = useCallback((visible: boolean) => {
-    setMentorshipGlobeVisible(visible);
+  const handleMentorshipMapMode = useCallback((mode: MentorshipMapMode) => {
+    setMentorshipMapMode(mode);
   }, []);
 
-  const globeStyle = getSceneStyle(scene, mentorshipGlobeVisible);
+  const globeStyle = getSceneStyle(scene, mentorshipMapMode);
 
   const globeRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<any>(null);
+  const sankeySeriesRef = useRef<any>(null);
+  const currentProjRef = useRef<"globe" | "flat">("globe");
   const rotationAnimRef = useRef<any>(null);
   const sceneRef = useRef<BgScene>(scene);
 
@@ -193,38 +204,55 @@ export function NeuralBackground() {
     });
   }, []);
 
-  // Pin globe orientation to India (-76, -18) on /mentorship; resume smooth spin elsewhere
+  // Switch seamlessly between 3D Orthographic Globe and Flat Natural Earth Map on /mentorship
   useEffect(() => {
     const chart = chartRef.current;
     const am5 = window.am5;
-    if (!chart || !am5) return;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const am5map = window.am5map;
+    if (!chart || !am5 || !am5map) return;
 
-    if (scene === "mentorship") {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const desiredProj: "globe" | "flat" =
+      scene === "mentorship" && mentorshipMapMode === "flat" ? "flat" : "globe";
+
+    if (desiredProj === "flat" && currentProjRef.current !== "flat") {
       if (rotationAnimRef.current && typeof rotationAnimRef.current.stop === "function") {
         rotationAnimRef.current.stop();
         rotationAnimRef.current = null;
       }
-      const rawX = chart.get("rotationX");
-      const currX = typeof rawX === "number" && Number.isFinite(rawX) ? rawX : -76;
-      const deltaX = ((-76 - currX + 540) % 360) - 180;
-      const targetX = currX + deltaX;
-      chart.animate({
-        key: "rotationX",
-        to: targetX,
-        duration: reducedMotion ? 0 : 900,
-        easing: am5.ease.out(am5.ease.cubic),
-      });
-      chart.animate({
-        key: "rotationY",
-        to: -18,
-        duration: reducedMotion ? 0 : 900,
-        easing: am5.ease.out(am5.ease.cubic),
-      });
-    } else if (!reducedMotion) {
-      startContinuousSpin(chart, am5);
+      try {
+        const flatProj =
+          typeof am5map.geoNaturalEarth1 === "function"
+            ? am5map.geoNaturalEarth1()
+            : am5map.geoEquirectangular();
+        chart.set("projection", flatProj);
+        chart.set("rotationX", 0);
+        chart.set("rotationY", 0);
+        chart.set("zoomLevel", 1.04);
+      } catch (err) {
+        console.warn("Flat map projection switch warning:", err);
+      }
+      sankeySeriesRef.current?.set("visible", false);
+      currentProjRef.current = "flat";
+    } else if (desiredProj === "globe") {
+      const needsReset = currentProjRef.current !== "globe";
+      if (needsReset) {
+        try {
+          chart.set("projection", am5map.geoOrthographic());
+          chart.set("rotationX", -72);
+          chart.set("rotationY", -18);
+          chart.set("zoomLevel", 0.96);
+        } catch (err) {
+          console.warn("Globe projection restore warning:", err);
+        }
+        sankeySeriesRef.current?.set("visible", true);
+        currentProjRef.current = "globe";
+      }
+      if (!reducedMotion && (needsReset || !rotationAnimRef.current)) {
+        startContinuousSpin(chart, am5);
+      }
     }
-  }, [scene, startContinuousSpin]);
+  }, [scene, mentorshipMapMode, startContinuousSpin]);
 
   useEffect(() => {
     let disposed = false;
@@ -249,20 +277,19 @@ export function NeuralBackground() {
         const pureWhite = am5.color(0xffffff);
         const oceanIce = am5.color(0xc8d8e6);
 
-        const initialRotX = sceneRef.current === "mentorship" ? -76 : -72;
-
         const chart = root.container.children.push(
           am5map.MapChart.new(root, {
             panX: "none",
             panY: "none",
             wheelY: "none",
             projection: am5map.geoOrthographic(),
-            rotationX: initialRotX,
+            rotationX: -72,
             rotationY: -18,
             zoomLevel: 0.96,
           })
         );
         chartRef.current = chart;
+        currentProjRef.current = "globe";
 
         const bgSeries = chart.series.push(am5map.MapPolygonSeries.new(root, {}));
         bgSeries.mapPolygons.template.setAll({
@@ -319,6 +346,7 @@ export function NeuralBackground() {
             nodePadding: 0.3,
           })
         );
+        sankeySeriesRef.current = sankeySeries;
 
         sankeySeries.mapPolygons.template.setAll({
           fill: fuchsia,
@@ -389,9 +417,7 @@ export function NeuralBackground() {
             });
           });
 
-          if (sceneRef.current !== "mentorship") {
-            startContinuousSpin(chart, am5);
-          }
+          startContinuousSpin(chart, am5);
         }
 
         chart.appear(800, 100);
@@ -407,6 +433,8 @@ export function NeuralBackground() {
         rotationAnimRef.current.stop();
         rotationAnimRef.current = null;
       }
+      sankeySeriesRef.current = null;
+      currentProjRef.current = "globe";
       chartRef.current = null;
       if (root) {
         root.dispose();
@@ -439,10 +467,10 @@ export function NeuralBackground() {
       {/* Globe Shrink -> 3D Isometric Genesis Block -> Replicating Blockchain on /blockchain, /blockchain-enterprise, /verify */}
       <GlobeToBlockchainMorph active={scene === "blockchain"} />
 
-      {/* Global Request -> Skill Filter -> Live 1-on-1 Meet -> Multi-User Connections -> Knowledge Graph on /mentorship */}
+      {/* Globe -> Flat World Map Process -> Live 1-on-1 Meet -> Knowledge Graph -> Normal Globe on /mentorship */}
       <GlobeToMentorshipMorph
         active={scene === "mentorship"}
-        onGlobeVisibilityChange={handleMentorshipGlobeVis}
+        onMapModeChange={handleMentorshipMapMode}
         globeContainerRef={globeRef}
         globeChartRef={chartRef as MutableRefObject<any>}
       />
