@@ -312,61 +312,68 @@ export default function SecurityTools() {
         description={"Run automated website security scans with GrowHaz AlphaG5. 21 detectors, confidence scoring, CVSS v3.1, OWASP mapping — get structured vulnerability reports with severity, evidence and remediation steps."}
         path="/security-tools"
       />
-      {/* Hero — split layout on desktop so the slightly reduced Earth + Magnifying Glass Scanner has a clean stage */}
-      <section className="section-container px-4 sm:px-6">
-        <div className="max-w-2xl lg:max-w-[46%] mx-auto lg:mx-0 text-center lg:text-left">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#134371] border border-[#DB0D75]/70 text-white mb-4 sm:mb-6">
-            <span className="w-2 h-2 rounded-full bg-[#DB0D75]" />
-            <Shield className="w-3.5 h-3.5 text-white" />
-            <span className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-white">
-              AlphaG5 Security Engine
-            </span>
+      {/* Hero — split layout on desktop; compact stacked layout on mobile so CTA row & Earth scanner fit above the fold */}
+      <section className="section-container !pt-4 !pb-4 lg:!py-16 px-4 sm:px-6">
+        <div className="flex flex-col items-center lg:items-start max-w-2xl lg:max-w-[46%] mx-auto lg:mx-0 text-center lg:text-left">
+          <div className="order-1 flex flex-col items-center lg:items-start">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#134371] border border-[#DB0D75]/70 text-white mb-2.5 lg:mb-5">
+              <span className="w-2 h-2 rounded-full bg-[#DB0D75]" />
+              <Shield className="w-3.5 h-3.5 text-white" />
+              <span className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-white">
+                AlphaG5 Security Engine
+              </span>
+            </div>
+
+            <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black uppercase tracking-tight text-[#134371] mb-2.5 lg:mb-5 leading-tight">
+              Smart Website{" "}
+              <span className="text-[#DB0D75]">Security Testing</span> Tools
+            </h1>
+
+            <p className="text-[13px] sm:text-base leading-snug sm:leading-relaxed font-medium text-[#2B4563] max-w-xl mx-auto lg:mx-0 mb-3.5 lg:mb-5">
+              AlphaG5 crawls your live website and APIs, maps exposed endpoints, and runs 26
+              evidence-driven detectors to catch critical vulnerabilities before attackers exploit
+              them—complete with CVSS v3.1, OWASP Top 10 scoring, and step-by-step fixes.
+            </p>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black uppercase tracking-tight text-[#134371] mb-4 sm:mb-6 leading-tight">
-            Smart Website{" "}
-            <span className="text-[#DB0D75]">Security Testing</span> Tools
-          </h1>
-
-          <p className="text-sm sm:text-base font-medium text-[#2B4563] max-w-xl mx-auto lg:mx-0 mb-5">
-            AlphaG5 automatically crawls your live website and APIs, maps every exposed endpoint,
-            and runs 26 evidence-driven security detectors to pinpoint critical vulnerabilities
-            before attackers turn them into breaches. Each confirmed finding is scored with CVSS
-            v3.1 and OWASP Top 10 mapping along with step-by-step fixes—turning exposed attack
-            surfaces into fully shielded production systems.
-          </p>
-
-          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 mb-6">
+          <div className="order-4 lg:order-2 mt-2 mb-1 lg:mt-0 lg:mb-6 flex flex-wrap items-center justify-center lg:justify-start gap-1.5 sm:gap-2">
             {["26 Active DAST Detectors", "OWASP Top 10 & CVSS v3.1", "Evidence-Driven Reports"].map(
               (chip) => (
                 <span
                   key={chip}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 border border-[#134371]/20 text-xs font-semibold text-[#134371]"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 border border-[#134371]/20 text-[11px] sm:text-xs font-semibold text-[#134371]"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#DB0D75]" />
+                  <CheckCircle2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#DB0D75]" />
                   {chip}
                 </span>
               )
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3">
-            <a href="#scanner-tiers" className="gh-btn-primary">
-              Choose Security Scan
-              <ArrowRight className="w-4 h-4" />
+          <div className="order-2 lg:order-3 flex flex-row items-center justify-center lg:justify-start gap-2 sm:gap-3 w-full sm:w-auto">
+            <a
+              href="#scanner-tiers"
+              className="gh-btn-primary !px-3.5 !py-2.5 sm:!px-6 sm:!py-3 !text-xs sm:!text-[15px] whitespace-nowrap"
+            >
+              <span className="sm:hidden">Choose Scan</span>
+              <span className="hidden sm:inline">Choose Security Scan</span>
+              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </a>
             {!loading && !user && (
-              <Link to="/auth?redirect=/security-tools" className="gh-btn-secondary">
-                <LogIn className="w-4 h-4" />
+              <Link
+                to="/auth?redirect=/security-tools"
+                className="gh-btn-secondary !px-3.5 !py-2.5 sm:!px-6 sm:!py-3 !text-xs sm:!text-[15px] whitespace-nowrap"
+              >
+                <LogIn className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 Sign In / Register
               </Link>
             )}
           </div>
 
-          {/* Shared Mobile Visual Slot — reduced amCharts Earth + Magnifying Glass Scanner renders here on <1024px */}
+          {/* Shared Mobile Visual Slot — reduced amCharts Earth + Bomb-Bug Scanner renders here on <1024px */}
           <div
             data-mobile-hero-slot
-            className="lg:hidden h-[250px] sm:h-[290px] w-full mt-4 pointer-events-none"
+            className="order-3 lg:hidden h-[235px] sm:h-[275px] w-full mt-2 pointer-events-none"
             aria-hidden="true"
           />
         </div>
