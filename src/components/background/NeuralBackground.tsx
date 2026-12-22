@@ -162,6 +162,17 @@ export function NeuralBackground() {
       ? "mentorship"
       : "inner";
 
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.matchMedia("(min-width: 1024px)").matches : true
+  );
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
   const [mentorshipMapMode, setMentorshipMapMode] = useState<MentorshipMapMode>("globe");
   useEffect(() => {
     if (scene !== "mentorship") {
@@ -261,6 +272,7 @@ export function NeuralBackground() {
   }, [scene, mentorshipMapMode, startContinuousSpin]);
 
   useEffect(() => {
+    if (!isDesktop) return;
     let disposed = false;
     let root: any = null;
     const timers: number[] = [];
@@ -451,7 +463,7 @@ export function NeuralBackground() {
         root = null;
       }
     };
-  }, [startContinuousSpin]);
+  }, [isDesktop, startContinuousSpin]);
 
   return (
     <div
@@ -464,26 +476,29 @@ export function NeuralBackground() {
     >
       <div className="absolute inset-0 grid-pattern opacity-45" />
 
-      {/* Persistent amCharts 5 3D World Globe (shrinks into central AI Core block on /automation) */}
-      <div
-        ref={globeRef}
-        className="absolute top-1/2 -right-24 sm:-right-20 lg:-right-10 w-[520px] h-[520px] sm:w-[680px] sm:h-[680px] lg:w-[820px] lg:h-[820px]"
-        style={globeStyle}
-      />
+      {/* Desktop-only right-side amCharts globe + interactive morph canvases (mobile renders dedicated inline visuals) */}
+      <div className="hidden lg:block">
+        {/* Persistent amCharts 5 3D World Globe (shrinks into central AI Core block on /automation) */}
+        <div
+          ref={globeRef}
+          className="absolute top-1/2 -right-24 sm:-right-20 lg:-right-10 w-[520px] h-[520px] sm:w-[680px] sm:h-[680px] lg:w-[820px] lg:h-[820px]"
+          style={globeStyle}
+        />
 
-      {/* Globe Shrink -> AI Neural Block -> Replicating Business Task Neural Network on /automation */}
-      <GlobeToNeuralMorph active={scene === "automation"} />
+        {/* Globe Shrink -> AI Neural Block -> Replicating Business Task Neural Network on /automation */}
+        <GlobeToNeuralMorph active={isDesktop && scene === "automation"} />
 
-      {/* Globe Shrink -> 3D Isometric Genesis Block -> Replicating Blockchain on /blockchain, /blockchain-enterprise, /verify */}
-      <GlobeToBlockchainMorph active={scene === "blockchain"} />
+        {/* Globe Shrink -> 3D Isometric Genesis Block -> Replicating Blockchain on /blockchain, /blockchain-enterprise, /verify */}
+        <GlobeToBlockchainMorph active={isDesktop && scene === "blockchain"} />
 
-      {/* Globe -> Flat World Map Process -> Live 1-on-1 Meet -> Knowledge Graph -> Normal Globe on /mentorship */}
-      <GlobeToMentorshipMorph
-        active={scene === "mentorship"}
-        onMapModeChange={handleMentorshipMapMode}
-        globeContainerRef={globeRef}
-        globeChartRef={chartRef as MutableRefObject<any>}
-      />
+        {/* Globe -> Flat World Map Process -> Live 1-on-1 Meet -> Knowledge Graph -> Normal Globe on /mentorship */}
+        <GlobeToMentorshipMorph
+          active={isDesktop && scene === "mentorship"}
+          onMapModeChange={handleMentorshipMapMode}
+          globeContainerRef={globeRef}
+          globeChartRef={chartRef as MutableRefObject<any>}
+        />
+      </div>
     </div>
   );
 }

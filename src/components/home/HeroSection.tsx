@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
 import { Lock, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MobileHeroVisual } from "@/components/mobile/MobileHeroVisual";
 
 export function HeroSection() {
   return (
-    <section className="relative min-h-[calc(100vh-72px)] flex items-center overflow-hidden">
+    <section className="relative min-h-0 lg:min-h-[calc(100vh-72px)] flex items-center overflow-hidden">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-6 sm:py-8 lg:py-8">
         <div className="max-w-2xl lg:max-w-[54%] text-center lg:text-left mx-auto lg:mx-0">
           {/* Slanted Parallelogram Tech Badge */}
@@ -20,9 +21,9 @@ export function HeroSection() {
             <span className="h-7 w-1.5 bg-[#DB0D75] -skew-x-12 inline-block" aria-hidden="true" />
           </div>
 
-          {/* High-Impact 3-Line Italic Uppercase Headline (fits 1280x720 cleanly) */}
+          {/* High-Impact 3-Line Italic Uppercase Headline (fits 1280x720 and 360px cleanly) */}
           <h1
-            className="text-3xl sm:text-4xl md:text-[44px] lg:text-[48px] xl:text-[56px] font-black italic uppercase tracking-tight text-[#134371] leading-[1.1] mb-4 animate-fade-in"
+            className="text-[26px] sm:text-4xl md:text-[44px] lg:text-[48px] xl:text-[56px] font-black italic uppercase tracking-tight text-[#134371] leading-[1.12] mb-4 animate-fade-in"
             style={{ animationDelay: "0.1s" }}
           >
             <span className="block sm:whitespace-nowrap">
@@ -67,6 +68,9 @@ export function HeroSection() {
               </Button>
             </Link>
           </div>
+
+          {/* Dedicated Mobile Globe Visual — renders below hero text/CTAs on <1024px */}
+          <MobileHeroVisual variant="home" />
 
           {/* Compact Stat Cards — neatly tucked beneath the left Hero CTAs */}
           <div

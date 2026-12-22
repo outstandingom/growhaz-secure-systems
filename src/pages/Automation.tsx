@@ -20,6 +20,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ConverterModal } from "@/components/ConverterModal";
 import { ForensicScannerModal } from "@/components/ForensicScannerModal";
 import { TitleMarquee } from "@/components/TitleMarquee";
+import { MobileHeroVisual } from "@/components/mobile/MobileHeroVisual";
 
 type Tool = {
   id: string;
@@ -158,6 +159,9 @@ export default function Automation() {
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
+
+          {/* Dedicated Mobile AI Neural Core Visual */}
+          <MobileHeroVisual variant="automation" />
 
           <TitleMarquee />
         </div>

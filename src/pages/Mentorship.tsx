@@ -38,6 +38,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Headphones, Sparkles } from "lucide-react";
 import { useSpendCoins } from "@/hooks/useSpendCoins";
 import { useToast } from "@/hooks/use-toast";
+import { MobileHeroVisual } from "@/components/mobile/MobileHeroVisual";
 
 interface MentorshipTopic {
   id: string;
@@ -304,6 +305,9 @@ export default function Mentorship() {
               Browse Professional Mentors
             </Button>
           </div>
+
+          {/* Dedicated Mobile Flat Map & Live Meet Visual */}
+          <MobileHeroVisual variant="mentorship" />
         </div>
       </section>
 

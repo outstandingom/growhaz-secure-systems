@@ -34,6 +34,7 @@ import type { VerifyResult } from "@/types/blockchain";
 import { VerificationReport } from "@/components/blockchain/VerificationReport";
 import { ForensicLayer } from "@/components/blockchain/ForensicLayer";
 import { OnChainRegistryHub } from "@/components/chain/OnChainRegistryHub";
+import { MobileHeroVisual } from "@/components/mobile/MobileHeroVisual";
 
 
 const ARBITRUM_EXPLORER = "https://arbiscan.io";
@@ -247,7 +248,7 @@ export default function Blockchain() {
             graph to verify the meaning — not just the bytes — of any credential.
           </p>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-2 gap-3 sm:gap-4 mb-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-2 gap-3 sm:gap-4 mb-4 lg:mb-8">
             {features.map((item, idx) => (
               <div
                 key={idx}
@@ -258,6 +259,9 @@ export default function Blockchain() {
               </div>
             ))}
           </div>
+
+          {/* Dedicated Mobile 3D Isometric Blockchain Visual */}
+          <MobileHeroVisual variant="blockchain" />
         </div>
       </section>
 
