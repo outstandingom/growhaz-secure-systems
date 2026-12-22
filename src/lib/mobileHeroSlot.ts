@@ -67,7 +67,7 @@ export function readMobileHeroSlot(
 
   cachedSlot = {
     cx: rect.left + rect.width * 0.5,
-    cy: rect.top + rect.height * 0.5,
+    cy: rect.top + rect.height * 0.5 + 5,
     width: rect.width,
     height: rect.height,
     visibleRatio,

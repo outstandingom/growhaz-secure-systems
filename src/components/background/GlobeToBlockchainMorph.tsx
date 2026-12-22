@@ -372,6 +372,149 @@ function drawIsoCube(
 }
 
 /**
+ * Draws a crisp 3D beveled Shield Block with extruded side/back depth, split
+ * metallic left/right faces, specular rim, and centered white checkmark emblem.
+ */
+function draw3DShieldBlock(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  palette: IsoPalette,
+  alpha: number,
+  activation: number
+) {
+  if (alpha <= 0.02 || size <= 1) return;
+  const w = size * 0.96;
+  const h = size * 1.16;
+  const dx = size * 0.24;
+  const dy = size * 0.2;
+
+  const traceShieldPath = (ox: number, oy: number, sw: number, sh: number) => {
+    ctx.beginPath();
+    ctx.moveTo(ox, oy - sh * 0.96);
+    ctx.lineTo(ox + sw * 0.92, oy - sh * 0.56);
+    ctx.lineTo(ox + sw * 0.8, oy + sh * 0.14);
+    ctx.quadraticCurveTo(ox + sw * 0.48, oy + sh * 0.68, ox, oy + sh * 0.98);
+    ctx.quadraticCurveTo(ox - sw * 0.48, oy + sh * 0.68, ox - sw * 0.8, oy + sh * 0.14);
+    ctx.lineTo(ox - sw * 0.92, oy - sh * 0.56);
+    ctx.closePath();
+  };
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  // 1) Soft ground shadow ellipse underneath
+  ctx.beginPath();
+  ctx.ellipse(cx - dx * 0.4, cy + h * 1.05, w * 0.72, h * 0.18, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(19, 67, 113, 0.12)";
+  ctx.fill();
+
+  if (allowBlockchainShadows && activation > 0.35 && alpha > 0.42) {
+    ctx.shadowColor = `${palette.glow}${Math.min(0.6, activation * 0.55)})`;
+    ctx.shadowBlur = 14 + activation * 12;
+  }
+
+  // 2) 3D extruded side/back depth body
+  const backGrad = ctx.createLinearGradient(cx - dx - w, cy - h, cx, cy + dy + h);
+  backGrad.addColorStop(0, palette.leftStart);
+  backGrad.addColorStop(1, palette.leftEnd);
+  ctx.fillStyle = backGrad;
+  traceShieldPath(cx - dx, cy + dy, w, h);
+  ctx.fill();
+
+  // Connecting bevel quad along top-left & left shoulder
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - h * 0.96);
+  ctx.lineTo(cx - dx, cy + dy - h * 0.96);
+  ctx.lineTo(cx - dx - w * 0.92, cy + dy - h * 0.56);
+  ctx.lineTo(cx - w * 0.92, cy - h * 0.56);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 0.92, cy - h * 0.56);
+  ctx.lineTo(cx - dx - w * 0.92, cy + dy - h * 0.56);
+  ctx.lineTo(cx - dx - w * 0.8, cy + dy + h * 0.14);
+  ctx.lineTo(cx - w * 0.8, cy + h * 0.14);
+  ctx.closePath();
+  ctx.fill();
+
+  // Connecting bevel along tip/bottom-right transition
+  ctx.beginPath();
+  ctx.moveTo(cx + w * 0.92, cy - h * 0.56);
+  ctx.lineTo(cx - dx + w * 0.92, cy + dy - h * 0.56);
+  ctx.lineTo(cx - dx, cy + dy - h * 0.96);
+  ctx.lineTo(cx, cy - h * 0.96);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.shadowBlur = 0;
+
+  // 3) Front split 3D metallic shield face — left half
+  const leftGrad = ctx.createLinearGradient(cx - w, cy - h * 0.6, cx, cy + h);
+  leftGrad.addColorStop(0, palette.leftEnd);
+  leftGrad.addColorStop(1, palette.topEnd);
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - h * 0.96);
+  ctx.lineTo(cx - w * 0.92, cy - h * 0.56);
+  ctx.lineTo(cx - w * 0.8, cy + h * 0.14);
+  ctx.quadraticCurveTo(cx - w * 0.48, cy + h * 0.68, cx, cy + h * 0.98);
+  ctx.closePath();
+  ctx.fillStyle = leftGrad;
+  ctx.fill();
+
+  // Front split 3D metallic shield face — right half (brighter specular side)
+  const rightGrad = ctx.createLinearGradient(cx, cy - h * 0.9, cx + w, cy + h * 0.8);
+  rightGrad.addColorStop(0, palette.rightStart);
+  rightGrad.addColorStop(1, palette.topStart);
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - h * 0.96);
+  ctx.lineTo(cx + w * 0.92, cy - h * 0.56);
+  ctx.lineTo(cx + w * 0.8, cy + h * 0.14);
+  ctx.quadraticCurveTo(cx + w * 0.48, cy + h * 0.68, cx, cy + h * 0.98);
+  ctx.closePath();
+  ctx.fillStyle = rightGrad;
+  ctx.fill();
+
+  // 4) Inner translucent bevel rim
+  traceShieldPath(cx, cy, w * 0.74, h * 0.74);
+  ctx.strokeStyle = `rgba(255, 255, 255, ${0.28 + activation * 0.18})`;
+  ctx.lineWidth = Math.max(0.8, size * 0.045);
+  ctx.stroke();
+
+  // 5) Outer specular edge highlight & center ridge line
+  traceShieldPath(cx, cy, w, h);
+  ctx.strokeStyle = palette.edgeHighlight;
+  ctx.lineWidth = Math.max(0.9, size * 0.05);
+  ctx.globalAlpha = alpha * (0.68 + activation * 0.3);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - h * 0.95);
+  ctx.lineTo(cx, cy + h * 0.96);
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.38)";
+  ctx.lineWidth = Math.max(0.7, size * 0.035);
+  ctx.stroke();
+
+  // 6) Crisp centered white checkmark emblem
+  if (size >= 9) {
+    ctx.globalAlpha = alpha * 0.96;
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.lineWidth = Math.max(1.2, size * 0.11);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx - w * 0.3, cy + h * 0.02);
+    ctx.lineTo(cx - w * 0.06, cy + h * 0.28);
+    ctx.lineTo(cx + w * 0.36, cy - h * 0.24);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/**
  * Draws the dashed pending "NEXT" block wireframe at the top-right head of the main spine.
  */
 function drawDashedIsoCube(
@@ -774,11 +917,15 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
   const activeRef = useRef(active);
   const wakeRef = useRef<(() => void) | null>(null);
   const timelineRef = useRef(active ? 1 : 0);
+  const activeAgeRef = useRef(0);
   const targetScrollRef = useRef(0);
   const scrollMorphRef = useRef(0);
 
   useEffect(() => {
     activeRef.current = active;
+    if (active) {
+      activeAgeRef.current = 0;
+    }
     if (active && typeof window !== "undefined" && window.scrollY < 40) {
       targetScrollRef.current = 0;
       scrollMorphRef.current = 0;
@@ -860,6 +1007,10 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
+      if (activeRef.current && !reducedMotion) {
+        activeAgeRef.current += dt;
+      }
+
       const target = activeRef.current ? 1 : 0;
       const rate = activeRef.current ? 0.54 : 1.1;
 
@@ -891,6 +1042,11 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
       const sm = easeInOutCubic(Math.max(0, Math.min(1, scrollMorphRef.current)));
       const flatOnlyAlpha = Math.max(0, 1 - sm * 2.4);
       const flatLinkFade = Math.max(0, 1 - sm * 1.4);
+      // Cubes assemble (~1.85s), hold ~2.5s (1.85s -> 4.35s), then morph smoothly into 3D Shield Blocks
+      const heroShieldT = reducedMotion
+        ? 1
+        : easeInOutCubic(Math.max(0, Math.min(1, (activeAgeRef.current - 4.35) / 1.0)));
+      const effectiveShieldT = Math.max(heroShieldT, Math.min(1, sm * 2.2));
 
       const isDesktop = width >= 1024;
       const slot = isDesktop ? null : readMobileHeroSlot(width, height);
@@ -1239,10 +1395,34 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
             const alpha = baseFlatAlpha + (sphereAlpha * pose.alpha - baseFlatAlpha) * sm;
             const act = sp ? Math.max(b.activation * (1 - sm), sp.depthNorm * sm * 0.45) : b.activation;
 
-            if (b.kind === "main") {
-              drawIsoCube(ctx, pose.x, pose.y, rx, ry, bh, FUCHSIA_PALETTE, alpha, act);
-            } else if (b.kind === "validator") {
-              drawIsoCube(ctx, pose.x, pose.y, rx, ry, bh, NAVY_PALETTE, alpha, act);
+            if (b.kind === "main" || b.kind === "validator") {
+              const palette = b.kind === "main" ? FUCHSIA_PALETTE : NAVY_PALETTE;
+              const shieldSize = rx * (b.kind === "main" ? 1.12 : 1.16);
+              if (effectiveShieldT < 0.99) {
+                const shrink = 1 - effectiveShieldT * 0.16;
+                drawIsoCube(
+                  ctx,
+                  pose.x,
+                  pose.y,
+                  rx * shrink,
+                  ry * shrink,
+                  bh * shrink,
+                  palette,
+                  alpha * (1 - effectiveShieldT),
+                  act
+                );
+              }
+              if (effectiveShieldT > 0.01) {
+                draw3DShieldBlock(
+                  ctx,
+                  pose.x,
+                  pose.y,
+                  shieldSize * (0.82 + 0.18 * easeOutBack(effectiveShieldT)),
+                  palette,
+                  alpha * effectiveShieldT,
+                  Math.max(act, Math.sin(effectiveShieldT * Math.PI) * 0.7)
+                );
+              }
             } else if (b.kind === "pending") {
               if (sm < 0.5) {
                 drawDashedIsoCube(
@@ -1257,13 +1437,11 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
                 );
               }
               if (sm > 0.25) {
-                drawIsoCube(
+                draw3DShieldBlock(
                   ctx,
                   pose.x,
                   pose.y,
-                  rx,
-                  ry,
-                  bh,
+                  miniRx * 1.1,
                   NAVY_PALETTE,
                   alpha * Math.min(1, (sm - 0.25) / 0.75),
                   act
@@ -1284,13 +1462,11 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
               }
               if (sm > 0.2) {
                 const platCubePalette = b.id === "org-api" ? FUCHSIA_PALETTE : NAVY_PALETTE;
-                drawIsoCube(
+                draw3DShieldBlock(
                   ctx,
                   pose.x,
                   pose.y,
-                  miniRx,
-                  miniRy,
-                  miniH,
+                  miniRx * 1.12,
                   platCubePalette,
                   alpha * Math.min(1, (sm - 0.2) / 0.8),
                   act
@@ -1301,7 +1477,7 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
         });
       }
 
-      // 2) Replicated 58 extra mini 3D isometric blocks on the sphere (indices 14..71)
+      // 2) Replicated 58 extra mini 3D Shield Blocks on the sphere (indices 14..71)
       if (sm > 0.01 && projected.length > 0) {
         const extraFade = sm * Math.min(1, p * 1.2);
         for (let i = blocks.length; i < sphere.nodes.length; i++) {
@@ -1312,19 +1488,15 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
             render: () => {
               const sFactor = (0.62 + 0.44 * sp.depthNorm) * Math.min(1, sm * 1.15);
               const rx = (sn.isFuchsia ? 15.5 : 13.5) * sFactor;
-              const ry = rx * 0.58;
-              const bh = rx * 1.28;
               const alpha =
                 extraFade *
                 (isDesktop ? 0.22 + sp.depthNorm * 0.56 : (0.22 + sp.depthNorm * 0.56) * 0.45);
               if (alpha <= 0.02) return;
-              drawIsoCube(
+              draw3DShieldBlock(
                 ctx,
                 sp.x,
                 sp.y,
-                rx,
-                ry,
-                bh,
+                rx * 1.08,
                 sn.isFuchsia ? FUCHSIA_PALETTE : NAVY_PALETTE,
                 alpha,
                 sn.activation * sp.depthNorm

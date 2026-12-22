@@ -31,19 +31,13 @@ interface MultiWaveLink {
   microLabel?: string;
 }
 
-interface KgHub {
+interface WebPerson {
   id: string;
+  nx: number;
+  ny: number;
   field: FieldKind;
-  nx: number;
-  ny: number;
-}
-
-interface KgLeaf {
-  id: string;
-  hubIdx: number;
-  nx: number;
-  ny: number;
   isExpert: boolean;
+  isCore?: boolean;
 }
 
 interface SphereNode {
@@ -115,25 +109,56 @@ const MULTI_WAVE_LINKS: MultiWaveLink[] = [
   { fromId: "za", toId: "sg", field: "security", delay: 0.65 },
 ];
 
-// 5 standalone Field-Icon Knowledge Graph hubs (Stage 5)
-const KG_HUBS: KgHub[] = [
-  { id: "security", field: "security", nx: -0.46, ny: -0.34 },
-  { id: "ai", field: "ai", nx: 0.44, ny: -0.32 },
-  { id: "blockchain", field: "blockchain", nx: 0.0, ny: 0.02 },
-  { id: "code", field: "code", nx: -0.44, ny: 0.38 },
-  { id: "meet", field: "meet", nx: 0.44, ny: 0.36 },
+// 12 well-spaced people with different skills for the final interconnected matching web (Stage 5)
+const WEB_PEOPLE: WebPerson[] = [
+  // Inner core (5 people)
+  { id: "c0", nx: 0.0, ny: -0.02, field: "security", isExpert: true, isCore: true },
+  { id: "c1", nx: -0.34, ny: -0.26, field: "ai", isExpert: false, isCore: true },
+  { id: "c2", nx: 0.34, ny: -0.24, field: "blockchain", isExpert: true, isCore: true },
+  { id: "c3", nx: -0.32, ny: 0.28, field: "code", isExpert: true, isCore: true },
+  { id: "c4", nx: 0.34, ny: 0.28, field: "meet", isExpert: false, isCore: true },
+  // Outer ring (7 people)
+  { id: "o0", nx: -0.04, ny: -0.68, field: "security", isExpert: false },
+  { id: "o1", nx: -0.78, ny: -0.44, field: "code", isExpert: false },
+  { id: "o2", nx: 0.78, ny: -0.42, field: "ai", isExpert: true },
+  { id: "o3", nx: -0.84, ny: 0.08, field: "blockchain", isExpert: false },
+  { id: "o4", nx: 0.84, ny: 0.10, field: "security", isExpert: true },
+  { id: "o5", nx: -0.56, ny: 0.68, field: "meet", isExpert: true },
+  { id: "o6", nx: 0.56, ny: 0.66, field: "code", isExpert: false },
 ];
 
-// 8 standalone orbiting Person nodes (Stage 5)
-const KG_LEAVES: KgLeaf[] = [
-  { id: "l0", hubIdx: 0, nx: -0.82, ny: -0.60, isExpert: true },
-  { id: "l1", hubIdx: 0, nx: -0.14, ny: -0.66, isExpert: false },
-  { id: "l2", hubIdx: 1, nx: 0.16, ny: -0.64, isExpert: true },
-  { id: "l3", hubIdx: 1, nx: 0.80, ny: -0.54, isExpert: false },
-  { id: "l4", hubIdx: 2, nx: -0.78, ny: 0.02, isExpert: true },
-  { id: "l5", hubIdx: 2, nx: 0.78, ny: 0.04, isExpert: true },
-  { id: "l6", hubIdx: 3, nx: -0.76, ny: 0.68, isExpert: false },
-  { id: "l7", hubIdx: 4, nx: 0.78, ny: 0.64, isExpert: true },
+// Interconnected web edges linking people directly to each other (same-skill & cross-skill)
+const WEB_LINKS: [number, number][] = [
+  // Core ring & spokes
+  [0, 1],
+  [0, 2],
+  [0, 3],
+  [0, 4],
+  [1, 2],
+  [2, 4],
+  [4, 3],
+  [3, 1],
+  // Same-skill direct matches across core & outer
+  [0, 5], // security <-> security
+  [0, 9], // security <-> security
+  [1, 7], // ai <-> ai
+  [2, 8], // blockchain <-> blockchain
+  [3, 6], // code <-> code
+  [3, 11], // code <-> code
+  [4, 10], // meet <-> meet
+  // Outer web & cross-skill collaboration links
+  [5, 1],
+  [5, 2],
+  [6, 1],
+  [6, 8],
+  [7, 2],
+  [7, 9],
+  [8, 3],
+  [8, 10],
+  [9, 4],
+  [10, 3],
+  [10, 11],
+  [11, 4],
 ];
 
 function getMatchingGlobeMetrics(w: number, h: number) {
@@ -983,15 +1008,15 @@ export function GlobeToMentorshipMorph({
       const stageAlpha = isDesktop ? 1 : slot ? 0.2 + slot.visibleRatio * 0.8 : 0.22;
       const timeSec = now * 0.001;
 
-      // Sync amCharts background mode: Globe -> Flat Map Process -> Hidden -> Normal Globe
+      // Sync amCharts background mode: Globe -> Flat Map Process -> Hidden (Conversation & People Web)
       let desiredMode: MentorshipMapMode = "globe";
       if (sm > 0.08) {
         desiredMode = "hidden";
-      } else if (cycleTime < 1.4 || cycleTime >= 19.6) {
+      } else if (cycleTime < 1.2) {
         desiredMode = "globe";
       } else if (
-        (cycleTime >= 1.4 && cycleTime < 8.8) ||
-        (cycleTime >= 13.4 && cycleTime < 16.8)
+        (cycleTime >= 1.2 && cycleTime < 8.4) ||
+        (cycleTime >= 13.2 && cycleTime < 16.2)
       ) {
         desiredMode = "flat";
       } else {
@@ -1025,9 +1050,9 @@ export function GlobeToMentorshipMorph({
         const sFade = flatAlpha * stageAlpha;
         const indiaPt = getGeo(INDIA_GEO.lon, INDIA_GEO.lat);
 
-        // ---- INTRO (0.0 -> 1.4s): Normal 3D Globe -> subtle flattening ring ----
-        if (cycleTime < 1.4) {
-          const p = cycleTime / 1.4;
+        // ---- INTRO (0.0 -> 1.2s): Normal 3D Globe -> subtle flattening ring ----
+        if (cycleTime < 1.2) {
+          const p = cycleTime / 1.2;
           const ringAlpha = sFade * Math.sin(p * Math.PI) * 0.45;
           if (ringAlpha > 0.02) {
             ctx.save();
@@ -1049,9 +1074,9 @@ export function GlobeToMentorshipMorph({
           }
         }
 
-        // ---- STAGE 1 (1.4 -> 5.2s): Broadcast Message Across Full Flat World Map ----
-        if (cycleTime >= 1.75 && cycleTime < 5.2 && indiaPt.visible) {
-          const st = cycleTime - 1.75;
+        // ---- STAGE 1 (1.55 -> 5.0s): Broadcast Message Across Full Flat World Map ----
+        if (cycleTime >= 1.55 && cycleTime < 5.0 && indiaPt.visible) {
+          const st = cycleTime - 1.55;
           const enter = Math.min(1, st / 0.4);
           const exit = Math.min(1, (3.45 - st) / 0.35);
           const a = sFade * enter * exit;
@@ -1140,13 +1165,13 @@ export function GlobeToMentorshipMorph({
           });
         }
 
-        // ---- STAGE 2 (5.2 -> 8.8s): Smart Filter & Expert Reply on Flat Map ----
-        if (cycleTime >= 5.2 && cycleTime < 8.8 && indiaPt.visible) {
-          const st = cycleTime - 5.2;
+        // ---- STAGE 2 (5.0 -> 8.4s): Smart Filter & Expert Reply on Flat Map ----
+        if (cycleTime >= 5.0 && cycleTime < 8.4 && indiaPt.visible) {
+          const st = cycleTime - 5.0;
           const enter = Math.min(1, st / 0.35);
-          const exit = Math.min(1, (3.6 - st) / 0.35);
+          const exit = Math.min(1, (3.4 - st) / 0.35);
           const a = sFade * enter * exit;
-          const locked = st >= 1.6;
+          const locked = st >= 1.5;
 
           GLOBAL_PEERS.forEach((peer) => {
             const pPt = getGeo(peer.lon, peer.lat);
@@ -1229,7 +1254,7 @@ export function GlobeToMentorshipMorph({
             if (!locked) {
               drawReadingDots(ctx, pPt.x, pPt.y - 28 * uiScale, timeSec, peerAlpha);
             } else if (isHeroMatch) {
-              const replyPop = easeOutBack(Math.min(1, (st - 1.6) / 0.38));
+              const replyPop = easeOutBack(Math.min(1, (st - 1.5) / 0.38));
               drawSpeechBubble(ctx, pPt.x, pPt.y - 24 * uiScale, "I can help! Join live?", {
                 tailSide: "bottom",
                 bg: "#134371",
@@ -1248,11 +1273,11 @@ export function GlobeToMentorshipMorph({
           drawStandalonePerson(ctx, indiaPt.x, indiaPt.y, isDesktop ? 40 : 26, "#134371", a);
         }
 
-        // ---- STAGE 3 (8.8 -> 13.4s): Short Live Conversation Between Two Large People (Map HIDDEN) ----
-        if (cycleTime >= 8.8 && cycleTime < 13.4) {
-          const st = cycleTime - 8.8;
+        // ---- STAGE 3 (8.4 -> 13.2s): Short Live Conversation Between Two Large People (Map HIDDEN) ----
+        if (cycleTime >= 8.4 && cycleTime < 13.2) {
+          const st = cycleTime - 8.4;
           const enter = easeOutCubic(Math.min(1, st / 0.5));
-          const exit = Math.min(1, (4.6 - st) / 0.42);
+          const exit = Math.min(1, (4.8 - st) / 0.42);
           const a = sFade * enter * exit;
 
           const spread = isDesktop
@@ -1394,11 +1419,11 @@ export function GlobeToMentorshipMorph({
           }
         }
 
-        // ---- STAGE 4 (13.4 -> 16.8s): Multiple Global Connections on Flat Map ----
-        if (cycleTime >= 13.7 && cycleTime < 16.8) {
-          const st = cycleTime - 13.7;
+        // ---- STAGE 4 (13.45 -> 16.2s): Multiple Global Connections on Flat Map ----
+        if (cycleTime >= 13.45 && cycleTime < 16.2) {
+          const st = cycleTime - 13.45;
           const enter = Math.min(1, st / 0.35);
-          const exit = Math.min(1, (3.1 - st) / 0.35);
+          const exit = Math.min(1, (2.75 - st) / 0.35);
           const a = sFade * enter * exit;
 
           MULTI_WAVE_LINKS.forEach((lk, idx) => {
@@ -1448,105 +1473,103 @@ export function GlobeToMentorshipMorph({
           });
         }
 
-        // ---- STAGE 5 (16.8 -> 19.6s): Open-Icon Knowledge Graph (Map HIDDEN) ----
-        if (cycleTime >= 16.8 && cycleTime < 19.6) {
-          const st = cycleTime - 16.8;
-          const enter = easeOutCubic(Math.min(1, st / 0.55));
-          const exit = Math.min(1, (2.8 - st) / 0.42);
+        // ---- STAGE 5 (16.2 -> 22.0s): Interconnected People-with-Different-Skills Matching Web (Map HIDDEN) ----
+        if (cycleTime >= 16.2 && cycleTime < 22.0) {
+          const st = cycleTime - 16.2;
+          const enter = easeOutCubic(Math.min(1, st / 0.6));
+          const exit = Math.min(1, (5.8 - st) / 0.45);
           const a = sFade * enter * exit;
 
-          const gW = stageW * 0.46;
-          const gH = stageH * 0.42;
+          const gW = stageW * 0.48;
+          const gH = stageH * 0.46;
 
-          const hubCoords = KG_HUBS.map((h) => ({
-            x: stageCx + h.nx * gW * (0.25 + 0.75 * enter),
-            y: stageCy + h.ny * gH * (0.25 + 0.75 * enter),
-            field: h.field,
-          }));
-          const leafCoords = KG_LEAVES.map((l) => ({
-            x: stageCx + l.nx * gW * (0.15 + 0.85 * enter),
-            y: stageCy + l.ny * gH * (0.15 + 0.85 * enter),
-            hubIdx: l.hubIdx,
-            isExpert: l.isExpert,
-          }));
+          const peopleCoords = WEB_PEOPLE.map((p, idx) => {
+            const driftX = reducedMotion ? 0 : Math.sin(timeSec * 1.1 + idx * 1.3) * 2.5;
+            const driftY = reducedMotion ? 0 : Math.cos(timeSec * 0.95 + idx * 1.7) * 2.5;
+            return {
+              x: stageCx + p.nx * gW * (0.22 + 0.78 * enter) + driftX,
+              y: stageCy + p.ny * gH * (0.22 + 0.78 * enter) + driftY,
+              field: p.field,
+              isExpert: p.isExpert,
+              isCore: Boolean(p.isCore),
+            };
+          });
 
-          // Cross-hub backbone links
-          const hubLinks = [
-            [0, 1],
-            [0, 2],
-            [1, 2],
-            [3, 2],
-            [4, 2],
-            [0, 3],
-            [1, 4],
-            [3, 4],
-          ];
+          // Draw cross-connecting web links directly between people
+          WEB_LINKS.forEach(([u, v], idx) => {
+            const p1 = peopleCoords[u];
+            const p2 = peopleCoords[v];
+            const isSameSkill = p1.field === p2.field;
 
-          hubLinks.forEach(([u, v], idx) => {
-            const p1 = hubCoords[u];
-            const p2 = hubCoords[v];
             ctx.save();
-            ctx.globalAlpha = a * 0.56;
+            ctx.globalAlpha = a * (isSameSkill ? 0.68 : 0.34);
             ctx.beginPath();
             ctx.moveTo(p1.x, p1.y);
             ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = idx % 2 === 0 ? "#DB0D75" : "#134371";
-            ctx.lineWidth = idx < 5 ? 2.1 : 1.4;
+            ctx.strokeStyle = isSameSkill ? "#DB0D75" : "#134371";
+            ctx.lineWidth = isSameSkill ? 2.0 : 1.4;
             ctx.stroke();
 
             if (!reducedMotion) {
-              const pt = (st * 0.55 + idx * 0.19) % 1;
+              const pt = (st * 0.55 + idx * 0.17) % 1;
+              const px = p1.x + (p2.x - p1.x) * pt;
+              const py = p1.y + (p2.y - p1.y) * pt;
+              ctx.globalAlpha = a * (isSameSkill ? 0.95 : 0.72);
               ctx.beginPath();
-              ctx.arc(p1.x + (p2.x - p1.x) * pt, p1.y + (p2.y - p1.y) * pt, 3.4, 0, Math.PI * 2);
-              ctx.fillStyle = idx % 2 === 0 ? "#DB0D75" : "#134371";
+              ctx.arc(px, py, isSameSkill ? 4.2 : 3.0, 0, Math.PI * 2);
+              ctx.fillStyle = isSameSkill ? "#DB0D75" : "#134371";
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(px, py, isSameSkill ? 1.8 : 1.2, 0, Math.PI * 2);
+              ctx.fillStyle = "#FFFFFF";
               ctx.fill();
             }
             ctx.restore();
           });
 
-          // Hub -> Leaf edges
-          leafCoords.forEach((lf, idx) => {
-            const h = hubCoords[lf.hubIdx];
-            ctx.save();
-            ctx.globalAlpha = a * 0.48;
-            ctx.beginPath();
-            ctx.moveTo(h.x, h.y);
-            ctx.lineTo(lf.x, lf.y);
-            ctx.strokeStyle = lf.isExpert ? "#134371" : "#546E8A";
-            ctx.lineWidth = 1.4;
-            ctx.stroke();
-
-            if (!reducedMotion) {
-              const pt = (st * 0.72 + idx * 0.14) % 1;
+          // Subtle pulsing match rings behind active matched core people
+          if (!reducedMotion) {
+            for (let idx = 0; idx < 5; idx++) {
+              const pc = peopleCoords[idx];
+              const rp = (timeSec * 0.45 + idx * 0.22) % 1;
+              ctx.save();
               ctx.beginPath();
-              ctx.arc(h.x + (lf.x - h.x) * pt, h.y + (lf.y - h.y) * pt, 2.8, 0, Math.PI * 2);
-              ctx.fillStyle = lf.isExpert ? "#DB0D75" : "#134371";
-              ctx.fill();
+              ctx.arc(pc.x, pc.y, (16 + rp * 22) * uiScale, 0, Math.PI * 2);
+              ctx.strokeStyle = `rgba(${pc.isExpert ? "219, 13, 117" : "19, 67, 113"}, ${(1 - rp) * 0.26 * a})`;
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+              ctx.restore();
             }
-            ctx.restore();
-          });
+          }
 
-          // 8 standalone orbiting Person icons (NO circles!)
-          leafCoords.forEach((lf) => {
+          // Render all 12 standalone People icons + their standalone skill icons beside their shoulder
+          peopleCoords.forEach((p) => {
+            const personSz = p.isCore
+              ? isDesktop
+                ? 34
+                : 23
+              : isDesktop
+              ? 28
+              : 19;
+            const iconSz = (p.isCore ? 17 : 14.5) * uiScale;
+            const offsetX = (p.isCore ? 21 : 17.5) * uiScale;
+            const offsetY = (p.isCore ? 12 : 10) * uiScale;
+
             drawStandalonePerson(
               ctx,
-              lf.x,
-              lf.y,
-              isDesktop ? 28 : 20,
-              lf.isExpert ? "#DB0D75" : "#134371",
+              p.x,
+              p.y,
+              personSz,
+              p.isExpert ? "#DB0D75" : "#134371",
               a
             );
-          });
-
-          // 5 large standalone Field icons (NO circles!)
-          hubCoords.forEach((h) => {
             drawStandaloneFieldIcon(
               ctx,
-              h.field,
-              h.x,
-              h.y,
-              isDesktop ? 40 : 26,
-              h.field === "blockchain" || h.field === "meet" ? "#DB0D75" : "#134371",
+              p.field,
+              p.x + offsetX,
+              p.y - offsetY,
+              iconSz,
+              p.isExpert ? "#134371" : "#DB0D75",
               a
             );
           });

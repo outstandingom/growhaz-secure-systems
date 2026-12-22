@@ -94,41 +94,52 @@ function getSceneStyle(
       case "security":
         return {
           opacity: 0.84,
+          visibility: "visible",
           transform: `${tx} scale(0.92)`,
-          transition: "transform 550ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms ease",
+          transition:
+            "transform 550ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms ease, visibility 0ms linear 0ms",
         };
       case "blockchain":
       case "automation":
         return {
           opacity: 0,
-          transform: `${tx} scale(0.18)`,
-          transition: "transform 480ms cubic-bezier(0.4, 0, 0.2, 1), opacity 240ms ease 220ms",
+          visibility: "hidden",
+          transform: `${tx} scale(0.05)`,
+          transition:
+            "transform 420ms cubic-bezier(0.4, 0, 0.2, 1), opacity 220ms ease 120ms, visibility 0ms linear 360ms",
         };
       case "mentorship":
         if (mentorshipMapMode === "flat") {
           return {
             opacity: 0.95,
+            visibility: "visible",
             transform: `${tx} scale(1.02)`,
-            transition: "transform 580ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms ease",
+            transition:
+              "transform 580ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms ease, visibility 0ms linear 0ms",
           };
         }
         if (mentorshipMapMode === "hidden") {
           return {
             opacity: 0,
+            visibility: "hidden",
             transform: `${tx} scale(0.84)`,
-            transition: "transform 420ms ease-in-out, opacity 320ms ease",
+            transition:
+              "transform 360ms ease-in-out, opacity 260ms ease, visibility 0ms linear 280ms",
           };
         }
         return {
           opacity: 0.84,
+          visibility: "visible",
           transform: `${tx} scale(0.92)`,
-          transition: "transform 580ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms ease",
+          transition:
+            "transform 580ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms ease, visibility 0ms linear 0ms",
         };
       default:
         return {
           opacity: 0.24,
+          visibility: "visible",
           transform: `${tx} scale(0.9)`,
-          transition: "transform 480ms ease-out, opacity 380ms ease",
+          transition: "transform 480ms ease-out, opacity 380ms ease, visibility 0ms linear 0ms",
         };
     }
   }
@@ -137,58 +148,68 @@ function getSceneStyle(
     case "home":
       return {
         opacity: 0.78,
+        visibility: "visible",
         transform: "translateY(-50%) scale(1)",
-        transition: "transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 450ms ease",
+        transition:
+          "transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 450ms ease, visibility 0ms linear 0ms",
       };
     case "security":
       return {
         opacity: 0.42,
+        visibility: "visible",
         transform: "translateY(-50%) translateX(24px) scale(0.95)",
-        transition: "transform 550ms ease-out, opacity 450ms ease",
+        transition: "transform 550ms ease-out, opacity 450ms ease, visibility 0ms linear 0ms",
       };
     case "blockchain":
       // Stage 1: Smoothly shrink the 3D World Globe down into the right-half Genesis Block origin
       return {
         opacity: 0,
-        transform: "translateY(-50%) translateX(-18px) scale(0.13)",
+        visibility: "hidden",
+        transform: "translateY(-50%) translateX(-18px) scale(0.05)",
         transition:
-          "transform 520ms cubic-bezier(0.4, 0, 0.2, 1), opacity 260ms ease 260ms",
+          "transform 420ms cubic-bezier(0.4, 0, 0.2, 1), opacity 220ms ease 120ms, visibility 0ms linear 360ms",
       };
     case "automation":
       // Stage 1: Smoothly shrink the 3D World Globe down into the right-half Neural Block origin
       return {
         opacity: 0,
-        transform: "translateY(-50%) translateX(-18px) scale(0.13)",
+        visibility: "hidden",
+        transform: "translateY(-50%) translateX(-18px) scale(0.05)",
         transition:
-          "transform 520ms cubic-bezier(0.4, 0, 0.2, 1), opacity 260ms ease 260ms",
+          "transform 420ms cubic-bezier(0.4, 0, 0.2, 1), opacity 220ms ease 120ms, visibility 0ms linear 360ms",
       };
     case "mentorship":
       if (mentorshipMapMode === "flat") {
         return {
           opacity: 0.95,
+          visibility: "visible",
           transform: "translateY(-50%) translateX(-56px) scale(0.96)",
           transition:
-            "transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease",
+            "transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease, visibility 0ms linear 0ms",
         };
       }
       if (mentorshipMapMode === "hidden") {
         return {
           opacity: 0,
+          visibility: "hidden",
           transform: "translateY(-50%) translateX(-24px) scale(0.74)",
-          transition: "transform 480ms ease-in-out, opacity 380ms ease",
+          transition:
+            "transform 380ms ease-in-out, opacity 260ms ease, visibility 0ms linear 280ms",
         };
       }
       return {
         opacity: 0.78,
+        visibility: "visible",
         transform: "translateY(-50%) scale(1)",
         transition:
-          "transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease",
+          "transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease, visibility 0ms linear 0ms",
       };
     default:
       return {
         opacity: 0.36,
+        visibility: "visible",
         transform: "translateY(-50%) translateX(32px) scale(0.92)",
-        transition: "transform 550ms ease-out, opacity 450ms ease",
+        transition: "transform 550ms ease-out, opacity 450ms ease, visibility 0ms linear 0ms",
       };
   }
 }
@@ -238,31 +259,29 @@ export function NeuralBackground() {
 
   const globeStyle = getSceneStyle(scene, mentorshipMapMode, isDesktop);
 
+  const globeWrapRef = useRef<HTMLDivElement | null>(null);
   const globeRef = useRef<HTMLDivElement | null>(null);
-  const baseOpacityRef = useRef<number>(Number(globeStyle.opacity ?? 0.78));
-  useEffect(() => {
-    baseOpacityRef.current = Number(globeStyle.opacity ?? 0.78);
-  }, [globeStyle.opacity]);
 
-  // Smoothly align the real amCharts globe/flat map into [data-mobile-hero-slot] on <1024px (zero React scroll churn)
+  // Smoothly align the outer globe wrapper into [data-mobile-hero-slot] on <1024px
+  // without ever touching the inner globeRef's React-controlled opacity/visibility.
   useEffect(() => {
     const syncMobilePosition = () => {
-      const el = globeRef.current;
-      if (!el) return;
+      const wrap = globeWrapRef.current;
+      if (!wrap) return;
       invalidateMobileHeroSlotCache();
       if (isDesktop) {
-        el.style.top = "";
-        el.style.opacity = "";
+        wrap.style.top = "";
+        wrap.style.opacity = "";
         return;
       }
       const slot = readMobileHeroSlot(window.innerWidth, window.innerHeight);
       if (slot) {
-        el.style.top = `${slot.cy}px`;
+        wrap.style.top = `${slot.cy}px`;
         const mult = 0.2 + slot.visibleRatio * 0.8;
-        el.style.opacity = String(baseOpacityRef.current * mult);
+        wrap.style.opacity = String(mult);
       } else {
-        el.style.top = "52%";
-        el.style.opacity = String(baseOpacityRef.current * 0.32);
+        wrap.style.top = "52%";
+        wrap.style.opacity = "0.32";
       }
     };
 
@@ -318,6 +337,16 @@ export function NeuralBackground() {
       scene === "automation" ||
       scene === "blockchain" ||
       (scene === "mentorship" && mentorshipMapMode === "hidden");
+
+    if (isGlobeHidden) {
+      // Pause idle spin when hidden and never flip projection back to 3D globe during fade-out
+      if (rotationAnimRef.current && typeof rotationAnimRef.current.stop === "function") {
+        rotationAnimRef.current.stop();
+        rotationAnimRef.current = null;
+      }
+      return;
+    }
+
     const desiredProj: "globe" | "flat" =
       scene === "mentorship" && mentorshipMapMode === "flat" ? "flat" : "globe";
 
@@ -358,13 +387,7 @@ export function NeuralBackground() {
         sankeySeriesRef.current?.set("visible", true);
         currentProjRef.current = "globe";
       }
-      if (isGlobeHidden) {
-        // Pause idle spin when hidden to save CPU/battery on mobile & desktop
-        if (rotationAnimRef.current && typeof rotationAnimRef.current.stop === "function") {
-          rotationAnimRef.current.stop();
-          rotationAnimRef.current = null;
-        }
-      } else if (!reducedMotion && (needsReset || !rotationAnimRef.current)) {
+      if (!reducedMotion && (needsReset || !rotationAnimRef.current)) {
         startContinuousSpin(chart, am5);
       }
     }
@@ -576,10 +599,11 @@ export function NeuralBackground() {
 
       {/* Persistent amCharts 5 3D World Globe — same core element resized cleanly for mobile & desktop */}
       <div
-        ref={globeRef}
+        ref={globeWrapRef}
         className="absolute top-[52%] left-1/2 lg:left-auto lg:top-1/2 lg:-right-10 w-[260px] h-[260px] sm:w-[340px] sm:h-[340px] lg:w-[820px] lg:h-[820px]"
-        style={globeStyle}
-      />
+      >
+        <div ref={globeRef} className="w-full h-full" style={globeStyle} />
+      </div>
 
       {/* Globe Shrink -> AI Neural Block -> Replicating Business Task Neural Network on /automation */}
       <GlobeToNeuralMorph active={scene === "automation"} />
