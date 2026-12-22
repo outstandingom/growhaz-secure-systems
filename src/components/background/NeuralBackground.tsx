@@ -5,6 +5,7 @@ import { useLocation } from "react-router-dom";
 import { GlobeToNeuralMorph } from "./GlobeToNeuralMorph";
 import { GlobeToBlockchainMorph } from "./GlobeToBlockchainMorph";
 import { GlobeToMentorshipMorph, type MentorshipMapMode } from "./GlobeToMentorshipMorph";
+import { GlobeToSecurityMorph } from "./GlobeToSecurityMorph";
 import { readMobileHeroSlot, invalidateMobileHeroSlotCache } from "@/lib/mobileHeroSlot";
 
 declare global {
@@ -91,11 +92,18 @@ function getSceneStyle(
     const tx = "translateX(-50%) translateY(-50%)";
     switch (scene) {
       case "home":
-      case "security":
         return {
           opacity: 0.84,
           visibility: "visible",
           transform: `${tx} scale(0.92)`,
+          transition:
+            "transform 550ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms ease, visibility 0ms linear 0ms",
+        };
+      case "security":
+        return {
+          opacity: 0.9,
+          visibility: "visible",
+          transform: `${tx} scale(0.80)`,
           transition:
             "transform 550ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms ease, visibility 0ms linear 0ms",
         };
@@ -155,10 +163,11 @@ function getSceneStyle(
       };
     case "security":
       return {
-        opacity: 0.42,
+        opacity: 0.9,
         visibility: "visible",
-        transform: "translateY(-50%) translateX(24px) scale(0.95)",
-        transition: "transform 550ms ease-out, opacity 450ms ease, visibility 0ms linear 0ms",
+        transform: "translateY(-50%) translateX(-46px) scale(0.80)",
+        transition:
+          "transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 450ms ease, visibility 0ms linear 0ms",
       };
     case "blockchain":
       // Stage 1: Smoothly shrink the 3D World Globe down into the right-half Genesis Block origin
@@ -607,6 +616,9 @@ export function NeuralBackground() {
 
       {/* Globe Shrink -> AI Neural Block -> Replicating Business Task Neural Network on /automation */}
       <GlobeToNeuralMorph active={scene === "automation"} />
+
+      {/* Reduced Earth -> Damage Patches -> Magnifying Glass Scan -> Fixed Shield Dome on /security-tools */}
+      <GlobeToSecurityMorph active={scene === "security"} globeContainerRef={globeRef} />
 
       {/* Globe Shrink -> 3D Isometric Genesis Block -> Replicating Blockchain on /blockchain, /blockchain-enterprise, /verify */}
       <GlobeToBlockchainMorph active={scene === "blockchain"} />

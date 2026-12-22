@@ -7,6 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import { useToast } from "@/hooks/use-toast";
@@ -23,6 +30,7 @@ import {
   Info,
   LogIn,
   User as UserIcon,
+  UserPlus,
   Phone,
   Coins,
   Clock,
@@ -112,10 +120,19 @@ export default function SecurityTools() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [enableJs, setEnableJs] = useState(false);
+  const [authPromptOpen, setAuthPromptOpen] = useState(false);
+  const [authPromptAction, setAuthPromptAction] = useState("use this security tool");
   const { toast } = useToast();
   const { spendCoins, balance } = useSpendCoins();
 
   const selectedTier = scanTiers.find((t) => t.id === selectedTierId) ?? scanTiers[0];
+
+  const requireAuth = (actionLabel: string): boolean => {
+    if (user) return true;
+    setAuthPromptAction(actionLabel);
+    setAuthPromptOpen(true);
+    return false;
+  };
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
@@ -295,245 +312,358 @@ export default function SecurityTools() {
         description={"Run automated website security scans with GrowHaz AlphaG5. 21 detectors, confidence scoring, CVSS v3.1, OWASP mapping — get structured vulnerability reports with severity, evidence and remediation steps."}
         path="/security-tools"
       />
-      {/* Hero */}
-      <section className="section-container">
-        <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 mb-6">
-            <Shield className="w-4 h-4 text-primary" />
-            <span className="text-sm font-medium text-primary">Security Tools</span>
+      {/* Hero — split layout on desktop so the slightly reduced Earth + Magnifying Glass Scanner has a clean stage */}
+      <section className="section-container px-4 sm:px-6">
+        <div className="max-w-2xl lg:max-w-[46%] mx-auto lg:mx-0 text-center lg:text-left">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#134371] border border-[#DB0D75]/70 text-white mb-4 sm:mb-6">
+            <span className="w-2 h-2 rounded-full bg-[#DB0D75]" />
+            <Shield className="w-3.5 h-3.5 text-white" />
+            <span className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-white">
+              AlphaG5 Security Engine
+            </span>
           </div>
-          
-          <h1 className="section-title mb-6">
+
+          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black uppercase tracking-tight text-[#134371] mb-4 sm:mb-6 leading-tight">
             Smart Website{" "}
-            <span className="gradient-text">Security Testing</span> Tools
+            <span className="text-[#DB0D75]">Security Testing</span> Tools
           </h1>
-          
-          <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto mb-6 lg:mb-12">
-            GROWHAZ provides real, usable website security testing tools that help businesses 
-            identify vulnerabilities before attackers do.
+
+          <p className="text-sm sm:text-base font-medium text-[#2B4563] max-w-xl mx-auto lg:mx-0 mb-5">
+            GROWHAZ scans live websites like a magnifying glass over your infrastructure—detecting
+            SQLi, XSS, IDOR, auth bypass, and TLS weaknesses before attackers exploit them.
           </p>
 
-          {/* Shared Mobile Visual Slot — real amCharts 3D Globe resizes here on <1024px */}
+          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 mb-6">
+            {["21+ DAST Detectors", "OWASP Top 10 & CVSS v3.1", "Evidence-Driven Reports"].map(
+              (chip) => (
+                <span
+                  key={chip}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 border border-[#134371]/20 text-xs font-semibold text-[#134371]"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#DB0D75]" />
+                  {chip}
+                </span>
+              )
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3">
+            <a href="#scanner-tiers" className="gh-btn-primary">
+              Choose Security Scan
+              <ArrowRight className="w-4 h-4" />
+            </a>
+            {!loading && !user && (
+              <Link to="/auth?redirect=/security-tools" className="gh-btn-secondary">
+                <LogIn className="w-4 h-4" />
+                Sign In / Register
+              </Link>
+            )}
+          </div>
+
+          {/* Shared Mobile Visual Slot — reduced amCharts Earth + Magnifying Glass Scanner renders here on <1024px */}
           <div
             data-mobile-hero-slot
-            className="lg:hidden h-[235px] sm:h-[280px] w-full mb-3 pointer-events-none"
+            className="lg:hidden h-[250px] sm:h-[290px] w-full mt-4 pointer-events-none"
             aria-hidden="true"
           />
-
-          {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            </div>
-          ) : !user ? (
-            <div className="max-w-xl mx-auto">
-              <div className="tech-corner-card border border-border p-8 text-center">
-                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
-                  <Lock className="w-8 h-8 text-primary" />
-                </div>
-                <h3 className="text-xl font-semibold mb-3">Login Required</h3>
-                <p className="text-muted-foreground mb-6">
-                  To use our security testing tools, please sign in or create an account first.
-                </p>
-                <Link to="/auth">
-                  <Button variant="hero" size="lg">
-                    <LogIn className="w-4 h-4 mr-2" />
-                    Sign In / Register
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <div className="max-w-5xl mx-auto space-y-8">
-              {/* Step 1: Select Scan Tier */}
-              <div className="space-y-4">
-                <div className="text-center">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                    Step 1 — Select Your Security Test
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
-                  {scanTiers.map((tier) => {
-                    const isSelected = tier.id === selectedTier.id;
-                    return (
-                      <button
-                        key={tier.id}
-                        type="button"
-                        disabled={tier.comingSoon}
-                        onClick={() => !tier.comingSoon && setSelectedTierId(tier.id)}
-                        aria-pressed={isSelected}
-                        className={`relative flex flex-col justify-between p-5 rounded-2xl border bg-card text-left transition-all ${
-                          tier.comingSoon
-                            ? "opacity-60 cursor-not-allowed border-border"
-                            : isSelected
-                              ? "border-2 border-primary ring-2 ring-primary/20 shadow-lg"
-                              : "border-border hover:border-primary/50"
-                        }`}
-                      >
-                        <div>
-                          <div className="flex items-start justify-between gap-2 mb-3">
-                            <div>
-                              <h3 className="text-lg font-bold">{tier.name}</h3>
-                              <p className="text-xs text-muted-foreground">{tier.description}</p>
-                            </div>
-                            {tier.comingSoon ? (
-                              <Badge variant="secondary" className="shrink-0">
-                                <Clock className="w-3 h-3 mr-1" />
-                                Coming Soon
-                              </Badge>
-                            ) : isSelected ? (
-                              <Badge className="shrink-0">Selected</Badge>
-                            ) : null}
-                          </div>
-
-                          <div className="flex items-baseline gap-1.5 mb-4 pb-3 border-b border-border">
-                            <Coins className="w-4 h-4 text-primary self-center" />
-                            <span className="text-2xl font-bold text-primary">
-                              {tier.price.toLocaleString()}
-                            </span>
-                            <span className="text-xs text-muted-foreground">coins</span>
-                          </div>
-
-                          <ul className="space-y-2">
-                            {tier.tests.map((test) => {
-                              const isBaseSummary = test.startsWith("Everything in ");
-                              return (
-                                <li
-                                  key={test}
-                                  className={`flex items-start gap-2 text-xs ${
-                                    isBaseSummary
-                                      ? "text-foreground font-medium"
-                                      : "text-muted-foreground"
-                                  }`}
-                                >
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />
-                                  <span>{test}</span>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Step 2: Enter Website & Run Scan */}
-              <div className="tech-corner-card max-w-2xl mx-auto border border-border p-5 sm:p-6 space-y-5 text-left">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
-                  <div className="text-sm font-semibold">
-                    Step 2 — Enter Website &amp; Details{" "}
-                    <span className="text-primary">({selectedTier.name})</span>
-                  </div>
-                  {balance && (
-                    <p className="text-xs sm:text-sm text-muted-foreground">
-                      Balance: <span className="font-semibold text-foreground">{balance.balance} coins</span>
-                      {!selectedTier.comingSoon && balance.balance < selectedTier.price && (
-                        <span className="text-destructive ml-2">
-                          (Need {selectedTier.price - balance.balance} more —{" "}
-                          <Link to="/wallet" className="underline">Buy Coins</Link>)
-                        </span>
-                      )}
-                    </p>
-                  )}
-                </div>
-
-                {/* Website URL Input */}
-                <div className="space-y-2">
-                  <Label htmlFor="websiteUrl" className="flex items-center gap-2 text-sm">
-                    <Globe className="w-4 h-4 text-muted-foreground" />
-                    Website URL <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    id="websiteUrl"
-                    type="url"
-                    placeholder="https://example.com"
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                    className="bg-background border-border"
-                  />
-                </div>
-
-                {/* Name and Phone Fields */}
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="scannerName" className="flex items-center gap-2 text-sm">
-                      <UserIcon className="w-4 h-4 text-muted-foreground" />
-                      Your Name <span className="text-destructive">*</span>
-                    </Label>
-                    <Input
-                      id="scannerName"
-                      type="text"
-                      placeholder="Your Name"
-                      value={scannerName}
-                      onChange={(e) => setScannerName(e.target.value)}
-                      className="bg-background border-border"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="scannerPhone" className="flex items-center gap-2 text-sm">
-                      <Phone className="w-4 h-4 text-muted-foreground" />
-                      Phone Number
-                    </Label>
-                    <Input
-                      id="scannerPhone"
-                      type="tel"
-                      placeholder="+91 9123456789"
-                      value={scannerPhone}
-                      onChange={(e) => setScannerPhone(e.target.value)}
-                      className="bg-background border-border"
-                    />
-                  </div>
-                </div>
-
-                {/* AlphaG5 JS Option */}
-                {selectedTier.id === "alpha-g5" && !selectedTier.comingSoon && (
-                  <Label className="flex items-center gap-2 p-3 rounded-lg bg-[#F4F7FA] border border-border cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={enableJs}
-                      onChange={(e) => setEnableJs(e.target.checked)}
-                      className="rounded border-border text-primary focus:ring-primary"
-                    />
-                    <span className="text-sm font-medium">Enable JavaScript Crawling</span>
-                    <Zap className="w-4 h-4 text-primary ml-1" />
-                  </Label>
-                )}
-
-                <Button
-                  variant="hero"
-                  size="lg"
-                  onClick={handleScan}
-                  disabled={
-                    isScanning || !url || !scannerName.trim() || selectedTier.comingSoon ||
-                    (balance ? balance.balance < selectedTier.price : true)
-                  }
-                  className="w-full"
-                >
-                  {isScanning ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Scanning...
-                    </>
-                  ) : selectedTier.comingSoon ? (
-                    <>
-                      <Clock className="w-4 h-4" />
-                      Coming Soon
-                    </>
-                  ) : (
-                    <>
-                      <Coins className="w-4 h-4" />
-                      Run {selectedTier.name} — {selectedTier.price.toLocaleString()} Coins
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </Button>
-              </div>
-            </div>
-          )}
         </div>
       </section>
+
+      {/* Publicly Visible Scanner Tiers & Form — everyone can view; login/register required to choose or run */}
+      <section id="scanner-tiers" className="section-container px-4 sm:px-6 pt-4">
+        <div className="max-w-5xl mx-auto space-y-8">
+          {/* Step 1: Select Scan Tier */}
+          <div className="space-y-4">
+            <div className="text-center space-y-1.5">
+              <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+                Step 1 — Select Your Security Test
+              </span>
+              {!loading && !user && (
+                <p className="text-xs sm:text-sm text-[#546E8A]">
+                  Browse all security scanners below.{" "}
+                  <Link
+                    to="/auth?redirect=/security-tools"
+                    className="font-semibold text-[#DB0D75] hover:underline"
+                  >
+                    Sign in or register
+                  </Link>{" "}
+                  to select a plan and run a scan.
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
+              {scanTiers.map((tier) => {
+                const isSelected = Boolean(user && tier.id === selectedTier.id);
+                return (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    disabled={tier.comingSoon}
+                    onClick={() => {
+                      if (tier.comingSoon) return;
+                      if (!requireAuth(`choose ${tier.name}`)) return;
+                      setSelectedTierId(tier.id);
+                    }}
+                    aria-pressed={isSelected}
+                    className={`relative flex flex-col justify-between p-5 rounded-2xl border bg-card text-left transition-all ${
+                      tier.comingSoon
+                        ? "opacity-60 cursor-not-allowed border-border"
+                        : isSelected
+                          ? "border-2 border-primary ring-2 ring-primary/20 shadow-lg"
+                          : "border-border hover:border-primary/50"
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2 mb-3">
+                        <div>
+                          <h3 className="text-lg font-bold text-[#134371]">{tier.name}</h3>
+                          <p className="text-xs text-muted-foreground">{tier.description}</p>
+                        </div>
+                        {tier.comingSoon ? (
+                          <Badge variant="secondary" className="shrink-0">
+                            <Clock className="w-3 h-3 mr-1" />
+                            Coming Soon
+                          </Badge>
+                        ) : !user ? (
+                          <Badge
+                            variant="outline"
+                            className="shrink-0 border-[#134371]/25 text-[#134371] bg-[#F4F7FA]"
+                          >
+                            <Lock className="w-3 h-3 mr-1 text-[#DB0D75]" />
+                            Sign in
+                          </Badge>
+                        ) : isSelected ? (
+                          <Badge className="shrink-0">Selected</Badge>
+                        ) : null}
+                      </div>
+
+                      <div className="flex items-baseline gap-1.5 mb-4 pb-3 border-b border-border">
+                        <Coins className="w-4 h-4 text-primary self-center" />
+                        <span className="text-2xl font-bold text-primary">
+                          {tier.price.toLocaleString()}
+                        </span>
+                        <span className="text-xs text-muted-foreground">coins</span>
+                      </div>
+
+                      <ul className="space-y-2">
+                        {tier.tests.map((test) => {
+                          const isBaseSummary = test.startsWith("Everything in ");
+                          return (
+                            <li
+                              key={test}
+                              className={`flex items-start gap-2 text-xs ${
+                                isBaseSummary
+                                  ? "text-foreground font-medium"
+                                  : "text-muted-foreground"
+                              }`}
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />
+                              <span>{test}</span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Step 2: Enter Website & Run Scan */}
+          <div className="tech-corner-card max-w-2xl mx-auto border border-border p-5 sm:p-6 space-y-5 text-left">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
+              <div className="text-sm font-semibold text-[#134371]">
+                Step 2 — Enter Website &amp; Details{" "}
+                <span className="text-primary">({selectedTier.name})</span>
+              </div>
+              {loading ? (
+                <Loader2 className="w-4 h-4 animate-spin text-primary" />
+              ) : !user ? (
+                <Link
+                  to="/auth?redirect=/security-tools"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#134371]/5 border border-[#134371]/15 text-xs font-semibold text-[#DB0D75] hover:bg-[#134371]/10 transition-colors"
+                >
+                  <Lock className="w-3 h-3" />
+                  Login or register required to run a scan
+                </Link>
+              ) : (
+                balance && (
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    Balance:{" "}
+                    <span className="font-semibold text-foreground">{balance.balance} coins</span>
+                    {!selectedTier.comingSoon && balance.balance < selectedTier.price && (
+                      <span className="text-destructive ml-2">
+                        (Need {selectedTier.price - balance.balance} more —{" "}
+                        <Link to="/wallet" className="underline">
+                          Buy Coins
+                        </Link>
+                        )
+                      </span>
+                    )}
+                  </p>
+                )
+              )}
+            </div>
+
+            {/* Website URL Input */}
+            <div className="space-y-2">
+              <Label htmlFor="websiteUrl" className="flex items-center gap-2 text-sm">
+                <Globe className="w-4 h-4 text-muted-foreground" />
+                Website URL <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="websiteUrl"
+                type="url"
+                placeholder="https://example.com"
+                value={url}
+                readOnly={!user}
+                onClick={() => !user && requireAuth("configure and run a security scan")}
+                onFocus={() => !user && requireAuth("configure and run a security scan")}
+                onChange={(e) => user && setUrl(e.target.value)}
+                className="bg-background border-border"
+              />
+            </div>
+
+            {/* Name and Phone Fields */}
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="scannerName" className="flex items-center gap-2 text-sm">
+                  <UserIcon className="w-4 h-4 text-muted-foreground" />
+                  Your Name <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="scannerName"
+                  type="text"
+                  placeholder="Your Name"
+                  value={scannerName}
+                  readOnly={!user}
+                  onClick={() => !user && requireAuth("configure and run a security scan")}
+                  onFocus={() => !user && requireAuth("configure and run a security scan")}
+                  onChange={(e) => user && setScannerName(e.target.value)}
+                  className="bg-background border-border"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="scannerPhone" className="flex items-center gap-2 text-sm">
+                  <Phone className="w-4 h-4 text-muted-foreground" />
+                  Phone Number
+                </Label>
+                <Input
+                  id="scannerPhone"
+                  type="tel"
+                  placeholder="+91 9123456789"
+                  value={scannerPhone}
+                  readOnly={!user}
+                  onClick={() => !user && requireAuth("configure and run a security scan")}
+                  onFocus={() => !user && requireAuth("configure and run a security scan")}
+                  onChange={(e) => user && setScannerPhone(e.target.value)}
+                  className="bg-background border-border"
+                />
+              </div>
+            </div>
+
+            {/* AlphaG5 JS Option */}
+            {selectedTier.id === "alpha-g5" && !selectedTier.comingSoon && (
+              <Label className="flex items-center gap-2 p-3 rounded-lg bg-[#F4F7FA] border border-border cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={enableJs}
+                  onChange={(e) => {
+                    if (!requireAuth("configure scan options")) return;
+                    setEnableJs(e.target.checked);
+                  }}
+                  className="rounded border-border text-primary focus:ring-primary"
+                />
+                <span className="text-sm font-medium">Enable JavaScript Crawling</span>
+                <Zap className="w-4 h-4 text-primary ml-1" />
+              </Label>
+            )}
+
+            {!user ? (
+              <Button
+                variant="hero"
+                size="lg"
+                type="button"
+                onClick={() => requireAuth(`run ${selectedTier.name}`)}
+                className="w-full"
+              >
+                <LogIn className="w-4 h-4" />
+                Sign In / Register to Run Security Scan
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+            ) : (
+              <Button
+                variant="hero"
+                size="lg"
+                onClick={handleScan}
+                disabled={
+                  isScanning ||
+                  !url ||
+                  !scannerName.trim() ||
+                  selectedTier.comingSoon ||
+                  (balance ? balance.balance < selectedTier.price : true)
+                }
+                className="w-full"
+              >
+                {isScanning ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Scanning...
+                  </>
+                ) : selectedTier.comingSoon ? (
+                  <>
+                    <Clock className="w-4 h-4" />
+                    Coming Soon
+                  </>
+                ) : (
+                  <>
+                    <Coins className="w-4 h-4" />
+                    Run {selectedTier.name} — {selectedTier.price.toLocaleString()} Coins
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Sign In / Register Required Dialog */}
+      <Dialog open={authPromptOpen} onOpenChange={setAuthPromptOpen}>
+        <DialogContent className="sm:max-w-md bg-white border border-[#134371]/15">
+          <DialogHeader className="text-center sm:text-center">
+            <div className="w-14 h-14 rounded-full bg-[#134371]/10 flex items-center justify-center mx-auto mb-3">
+              <Lock className="w-7 h-7 text-[#134371]" />
+            </div>
+            <DialogTitle className="text-xl font-bold text-[#134371]">
+              Sign In or Register Required
+            </DialogTitle>
+            <DialogDescription className="text-[#546E8A] pt-1">
+              Please sign in or create a free GrowHaz account to {authPromptAction}. You&apos;ll
+              be brought right back to Security Tools after signing in.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2.5 pt-2">
+            <Link to="/auth?redirect=/security-tools" className="w-full">
+              <Button variant="hero" size="lg" className="w-full">
+                <UserPlus className="w-4 h-4" />
+                Sign In / Register
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+            </Link>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setAuthPromptOpen(false)}
+              className="w-full border-[#134371]/25 text-[#134371] hover:bg-[#F4F7FA]"
+            >
+              Continue Browsing
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Result Display */}
       {showResult && (
