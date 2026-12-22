@@ -71,7 +71,7 @@ export function HeroSection() {
           {/* Shared Mobile Visual Slot — real amCharts 3D Globe resizes here on <1024px */}
           <div
             data-mobile-hero-slot
-            className="lg:hidden h-[290px] sm:h-[340px] w-full pointer-events-none"
+            className="lg:hidden h-[235px] sm:h-[280px] w-full pointer-events-none"
             aria-hidden="true"
           />
 

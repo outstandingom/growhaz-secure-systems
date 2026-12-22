@@ -85,6 +85,7 @@ const SPHERE_NODE_COUNT = 110;
 const SPHERE_PULSE_COUNT = 36;
 const SPHERE_TILT_X = 0.31;
 const DEG = Math.PI / 180;
+let allowMentorshipShadows = true;
 
 // India anchor
 const INDIA_GEO = { id: "in", lon: 78.96, lat: 20.59 };
@@ -384,10 +385,12 @@ function drawStandalonePerson(
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
 
-  // Soft elevation shadow
-  ctx.shadowColor = "rgba(19, 67, 113, 0.24)";
-  ctx.shadowBlur = Math.max(8, size * 0.28);
-  ctx.shadowOffsetY = Math.max(2, size * 0.08);
+  // Soft elevation shadow (desktop only to keep mobile buttery smooth)
+  if (allowMentorshipShadows) {
+    ctx.shadowColor = "rgba(19, 67, 113, 0.24)";
+    ctx.shadowBlur = Math.max(8, size * 0.28);
+    ctx.shadowOffsetY = Math.max(2, size * 0.08);
+  }
 
   // Clean white halo outline (keeps icon crisp over maps & pink ribbons)
   traceSilhouette();
@@ -596,9 +599,11 @@ function drawSpeechBubble(
   ctx.scale(scale, scale);
   ctx.translate(-anchorX, -anchorY);
 
-  ctx.shadowColor = "rgba(19, 67, 113, 0.16)";
-  ctx.shadowBlur = 14;
-  ctx.shadowOffsetY = 4;
+  if (allowMentorshipShadows) {
+    ctx.shadowColor = "rgba(19, 67, 113, 0.16)";
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 4;
+  }
 
   // Bubble body
   ctx.fillStyle = opts.bg;
@@ -669,9 +674,11 @@ function drawEnvelopeIcon(
   const h = 12.5 * scale;
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.shadowColor = "rgba(19, 67, 113, 0.18)";
-  ctx.shadowBlur = 8;
-  ctx.shadowOffsetY = 2;
+  if (allowMentorshipShadows) {
+    ctx.shadowColor = "rgba(19, 67, 113, 0.18)";
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 2;
+  }
   ctx.fillStyle = accent ? "#DB0D75" : "#FFFFFF";
   ctx.strokeStyle = accent ? "#FFFFFF" : "#134371";
   ctx.lineWidth = 1.5;
@@ -705,9 +712,11 @@ function drawReadingDots(
   ctx.globalAlpha = alpha;
   const w = 34;
   const h = 17;
-  ctx.shadowColor = "rgba(19, 67, 113, 0.14)";
-  ctx.shadowBlur = 10;
-  ctx.shadowOffsetY = 3;
+  if (allowMentorshipShadows) {
+    ctx.shadowColor = "rgba(19, 67, 113, 0.14)";
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 3;
+  }
   ctx.fillStyle = "#FFFFFF";
   ctx.strokeStyle = "#134371";
   ctx.lineWidth = 1.35;
@@ -849,6 +858,7 @@ export function GlobeToMentorshipMorph({
   const scrollMorphRef = useRef(0);
   const lastModeRef = useRef<MentorshipMapMode | null>(null);
   const storyClockRef = useRef(0);
+  const wakeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     modeCallbackRef.current = onMapModeChange;
@@ -871,6 +881,7 @@ export function GlobeToMentorshipMorph({
         targetScrollRef.current = 0;
         scrollMorphRef.current = 0;
       }
+      wakeRef.current?.();
     } else {
       lastModeRef.current = null;
     }
@@ -886,7 +897,8 @@ export function GlobeToMentorshipMorph({
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    allowMentorshipShadows = width >= 1024;
+    let dpr = Math.min(window.devicePixelRatio || 1, width >= 1024 ? 2 : 1.25);
 
     let globeMetrics = getMatchingGlobeMetrics(width, height);
     const kgSphere = buildFibonacciKgSphere(SPHERE_NODE_COUNT);
@@ -899,7 +911,8 @@ export function GlobeToMentorshipMorph({
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      allowMentorshipShadows = width >= 1024;
+      dpr = Math.min(window.devicePixelRatio || 1, width >= 1024 ? 2 : 1.25);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
@@ -925,6 +938,10 @@ export function GlobeToMentorshipMorph({
     };
 
     const tick = (now: number) => {
+      if (width < 1024 && now - lastTime < 30 && activeRef.current) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
@@ -949,7 +966,7 @@ export function GlobeToMentorshipMorph({
 
       const masterFade = fadeRef.current;
       if (masterFade <= 0.01 && !activeRef.current) {
-        rafId = requestAnimationFrame(tick);
+        rafId = 0;
         return;
       }
 
@@ -983,9 +1000,9 @@ export function GlobeToMentorshipMorph({
       reportMapMode(desiredMode);
 
       const isFlatMap = desiredMode === "flat";
-      const stageCx = isDesktop ? width * 0.74 : slot ? slot.cx : width * 0.5;
+      const stageCx = isDesktop ? width * 0.71 : slot ? slot.cx : width * 0.5;
       const stageCy = isDesktop ? height * 0.50 : slot ? slot.cy : height * 0.55;
-      const stageW = isDesktop ? Math.min(width * 0.44, 560) : Math.min(width * 0.92, 400);
+      const stageW = isDesktop ? Math.min(width * 0.48, 600) : Math.min(width * 0.92, 400);
       const stageH = isDesktop
         ? Math.min(height * 0.66, 480)
         : slot
@@ -1083,7 +1100,7 @@ export function GlobeToMentorshipMorph({
               ctx,
               pPt.x,
               pPt.y,
-              isDesktop ? 26 : 18,
+              isDesktop ? 30 : 20,
               peer.isCandidate ? "#134371" : "#2B4563",
               a
             );
@@ -1106,7 +1123,7 @@ export function GlobeToMentorshipMorph({
           });
 
           // Large standalone India Learner Person icon
-          drawStandalonePerson(ctx, indiaPt.x, indiaPt.y, isDesktop ? 36 : 23, "#134371", a);
+          drawStandalonePerson(ctx, indiaPt.x, indiaPt.y, isDesktop ? 40 : 26, "#134371", a);
 
           const bScale = easeOutBack(Math.min(1, st / 0.42));
           drawSpeechBubble(ctx, indiaPt.x, indiaPt.y - 24 * uiScale, "Need Security Audit", {
@@ -1194,7 +1211,7 @@ export function GlobeToMentorshipMorph({
               ctx,
               pPt.x,
               pPt.y,
-              isHeroMatch ? (isDesktop ? 38 : 25) : (isDesktop ? 30 : 20),
+              isHeroMatch ? (isDesktop ? 44 : 28) : (isDesktop ? 32 : 21),
               isHeroMatch ? "#DB0D75" : "#134371",
               peerAlpha
             );
@@ -1228,7 +1245,7 @@ export function GlobeToMentorshipMorph({
             }
           });
 
-          drawStandalonePerson(ctx, indiaPt.x, indiaPt.y, isDesktop ? 36 : 23, "#134371", a);
+          drawStandalonePerson(ctx, indiaPt.x, indiaPt.y, isDesktop ? 40 : 26, "#134371", a);
         }
 
         // ---- STAGE 3 (8.8 -> 13.4s): Short Live Conversation Between Two Large People (Map HIDDEN) ----
@@ -1410,8 +1427,8 @@ export function GlobeToMentorshipMorph({
               ctx.restore();
             }
 
-            drawStandalonePerson(ctx, p1.x, p1.y, isDesktop ? 26 : 18, isPink ? "#DB0D75" : "#134371", a);
-            drawStandalonePerson(ctx, p2.x, p2.y, isDesktop ? 26 : 18, isPink ? "#134371" : "#DB0D75", a);
+            drawStandalonePerson(ctx, p1.x, p1.y, isDesktop ? 30 : 20, isPink ? "#DB0D75" : "#134371", a);
+            drawStandalonePerson(ctx, p2.x, p2.y, isDesktop ? 30 : 20, isPink ? "#134371" : "#DB0D75", a);
 
             if (lk.microLabel && easeP > 0.78) {
               const pop = easeOutBack(Math.min(1, (st - lk.delay - 0.62) / 0.34));
@@ -1528,7 +1545,7 @@ export function GlobeToMentorshipMorph({
               h.field,
               h.x,
               h.y,
-              isDesktop ? 36 : 24,
+              isDesktop ? 40 : 26,
               h.field === "blockchain" || h.field === "meet" ? "#DB0D75" : "#134371",
               a
             );
@@ -1679,10 +1696,20 @@ export function GlobeToMentorshipMorph({
       rafId = requestAnimationFrame(tick);
     };
 
-    rafId = requestAnimationFrame(tick);
+    wakeRef.current = () => {
+      if (!rafId) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    if (activeRef.current) {
+      rafId = requestAnimationFrame(tick);
+    }
 
     return () => {
-      cancelAnimationFrame(rafId);
+      wakeRef.current = null;
+      if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", updateScrollTarget);
     };

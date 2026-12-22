@@ -233,38 +233,40 @@ export default function Blockchain() {
         path="/blockchain"
       />
       {/* Hero */}
-      <section className="section-container">
-        <div className="max-w-2xl lg:max-w-[48%] mx-auto lg:mx-0 text-center lg:text-left">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-primary/10 border border-primary/20 mb-4 sm:mb-6">
-            <Sparkles className="w-4 h-4 text-primary" />
-            <span className="text-xs sm:text-sm font-medium text-primary">AI + Blockchain</span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-4 sm:mb-6">
-            Intelligent <span className="gradient-text">Document Verification</span>
-          </h1>
-          <p className="text-sm sm:text-base md:text-lg text-muted-foreground max-w-2xl mx-auto lg:mx-0 mb-6 sm:mb-8 px-2 lg:px-0">
-            Decentralized authentication that combines blockchain trust, AI reasoning, and a knowledge
-            graph to verify the meaning — not just the bytes — of any credential.
-          </p>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-2 gap-3 sm:gap-4 mb-4 lg:mb-8">
-            {features.map((item, idx) => (
-              <div
-                key={idx}
-                className="flex flex-col items-center gap-2 p-3 sm:p-4 rounded-xl bg-white/95 border border-border"
-              >
-                <item.icon className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
-                <span className="text-xs sm:text-sm font-medium text-center">{item.label}</span>
-              </div>
-            ))}
+      <section className="section-container py-6 sm:py-10 lg:py-16">
+        <div className="flex flex-col max-w-2xl lg:max-w-[48%] mx-auto lg:mx-0 text-center lg:text-left">
+          <div className="order-1">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-primary/10 border border-primary/20 mb-3 lg:mb-6">
+              <Sparkles className="w-4 h-4 text-primary" />
+              <span className="text-xs sm:text-sm font-medium text-primary">AI + Blockchain</span>
+            </div>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-3 lg:mb-6">
+              Intelligent <span className="gradient-text">Document Verification</span>
+            </h1>
+            <p className="text-sm sm:text-base md:text-lg text-muted-foreground max-w-2xl mx-auto lg:mx-0 mb-3 lg:mb-8 px-2 lg:px-0">
+              Decentralized authentication that combines blockchain trust, AI reasoning, and a knowledge
+              graph to verify the meaning — not just the bytes — of any credential.
+            </p>
           </div>
 
           {/* Shared Mobile Visual Slot — real 3D Isometric Blockchain resizes here on <1024px */}
           <div
             data-mobile-hero-slot
-            className="lg:hidden h-[290px] sm:h-[340px] w-full pointer-events-none"
+            className="order-2 lg:hidden h-[235px] sm:h-[280px] w-full pointer-events-none"
             aria-hidden="true"
           />
+
+          <div className="order-3 lg:order-2 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-2 gap-2.5 sm:gap-3 lg:gap-4 mt-2 lg:mt-0 mb-4 lg:mb-8">
+            {features.map((item, idx) => (
+              <div
+                key={idx}
+                className="flex flex-col items-center gap-1.5 lg:gap-2 p-2.5 sm:p-3 lg:p-4 rounded-xl bg-white/95 border border-border"
+              >
+                <item.icon className="w-5 h-5 lg:w-6 lg:h-6 text-primary" />
+                <span className="text-xs sm:text-sm font-medium text-center leading-tight">{item.label}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 

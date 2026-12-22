@@ -267,35 +267,37 @@ export default function Mentorship() {
         path="/mentorship"
       />
       {/* Hero Section */}
-      <section className="section-container">
-        <div className="max-w-2xl lg:max-w-[48%] mx-auto lg:mx-0 text-center lg:text-left">
-          <Badge variant="outline" className="mb-4 px-4 py-1.5 text-xs font-medium uppercase tracking-wider">
-            Learn &amp; Mentorship
-          </Badge>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6">
-            Learn Real Skills from <span className="text-gradient">Real People</span>
-          </h1>
-          <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto lg:mx-0 mb-8">
-            Book 1-on-1 sessions with verified professionals or post what you want to learn 
-            and get matched with skilled mentors and students in our community.
-          </p>
+      <section className="section-container py-6 sm:py-10 lg:py-16">
+        <div className="flex flex-col max-w-2xl lg:max-w-[48%] mx-auto lg:mx-0 text-center lg:text-left">
+          <div className="order-1">
+            <Badge variant="outline" className="mb-3 lg:mb-4 px-4 py-1.5 text-xs font-medium uppercase tracking-wider">
+              Learn &amp; Mentorship
+            </Badge>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-3 lg:mb-6">
+              Learn Real Skills from <span className="text-gradient">Real People</span>
+            </h1>
+            <p className="text-sm sm:text-base md:text-lg lg:text-xl text-muted-foreground max-w-3xl mx-auto lg:mx-0 mb-5 lg:mb-8">
+              Book 1-on-1 sessions with verified professionals or post what you want to learn 
+              and get matched with skilled mentors and students in our community.
+            </p>
+          </div>
           
-          {/* Value Props */}
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-2 gap-4 mb-8">
+          {/* Value Props — moved below quick actions & animation on mobile */}
+          <div className="order-4 lg:order-2 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-2 gap-2.5 sm:gap-3 lg:gap-4 mt-2 lg:mt-0 mb-0 lg:mb-8">
             {[
               { icon: Video, label: "Live 1-on-1 Sessions" },
               { icon: Award, label: "Verified Professionals" },
               { icon: HelpCircle, label: "Post Learning Requests" },
               { icon: Users, label: "Community Mentors" }
             ].map((item, idx) => (
-              <div key={idx} className="flex flex-col items-center gap-2 p-4 rounded-xl bg-white/95 border border-border">
-                <item.icon className="w-6 h-6 text-primary" />
-                <span className="text-sm font-medium">{item.label}</span>
+              <div key={idx} className="flex flex-col items-center gap-1.5 lg:gap-2 p-2.5 sm:p-3 lg:p-4 rounded-xl bg-white/95 border border-border">
+                <item.icon className="w-5 h-5 lg:w-6 lg:h-6 text-primary" />
+                <span className="text-xs sm:text-sm font-medium leading-tight">{item.label}</span>
               </div>
             ))}
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+          <div className="order-2 lg:order-3 flex flex-col sm:flex-row gap-3 lg:gap-4 mb-2 lg:mb-0 justify-center lg:justify-start">
             <LearningRequestForm onSuccess={() => setRefreshKey((k) => k + 1)} />
             <Button variant="outline" size="lg" onClick={() => {
               document.getElementById('mentors-section')?.scrollIntoView({ behavior: 'smooth' });
@@ -308,7 +310,7 @@ export default function Mentorship() {
           {/* Shared Mobile Visual Slot — real Flat World Map & Meet flow resizes here on <1024px */}
           <div
             data-mobile-hero-slot
-            className="lg:hidden h-[290px] sm:h-[340px] w-full pointer-events-none"
+            className="order-3 lg:hidden h-[235px] sm:h-[280px] w-full pointer-events-none"
             aria-hidden="true"
           />
         </div>

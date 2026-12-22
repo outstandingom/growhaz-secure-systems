@@ -452,6 +452,7 @@ function drawChamferedBlock(
 export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const activeRef = useRef(active);
+  const wakeRef = useRef<(() => void) | null>(null);
   const timelineRef = useRef(active ? 1 : 0);
   const targetScrollRef = useRef(0);
   const scrollMorphRef = useRef(0);
@@ -461,6 +462,9 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
     if (active && typeof window !== "undefined" && window.scrollY < 40) {
       targetScrollRef.current = 0;
       scrollMorphRef.current = 0;
+    }
+    if (active) {
+      wakeRef.current?.();
     }
   }, [active]);
 
@@ -474,7 +478,7 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = Math.min(window.devicePixelRatio || 1, width >= 1024 ? 2 : 1.25);
 
     let lastSlotCy = -9999;
     let net = buildBusinessNetwork(width, height, readMobileHeroSlot(width, height));
@@ -490,7 +494,7 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, width >= 1024 ? 2 : 1.25);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
@@ -526,6 +530,10 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
     };
 
     const tick = (now: number) => {
+      if (width < 1024 && now - lastTime < 30 && activeRef.current) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
@@ -554,7 +562,7 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
       ctx.clearRect(0, 0, width, height);
 
       if (p <= 0.01 && !activeRef.current) {
-        rafId = requestAnimationFrame(tick);
+        rafId = 0;
         return;
       }
 
@@ -928,7 +936,7 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
           const cut = 9 * pos.scale * shrinkCard;
 
           ctx.save();
-          if (n.activation > 0.35 || n.isOriginCore) {
+          if (isDesktop && (n.activation > 0.35 || n.isOriginCore)) {
             const glowStrength = n.isOriginCore
               ? (0.14 + pulseWave * 0.12) * alpha
               : (n.activation - 0.25) * 0.24 * alpha;
@@ -1025,10 +1033,20 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
       rafId = requestAnimationFrame(tick);
     };
 
-    rafId = requestAnimationFrame(tick);
+    wakeRef.current = () => {
+      if (!rafId) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    if (activeRef.current) {
+      rafId = requestAnimationFrame(tick);
+    }
 
     return () => {
-      cancelAnimationFrame(rafId);
+      wakeRef.current = null;
+      if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", updateScrollTarget);
     };

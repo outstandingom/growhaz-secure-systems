@@ -5,7 +5,7 @@ import { useLocation } from "react-router-dom";
 import { GlobeToNeuralMorph } from "./GlobeToNeuralMorph";
 import { GlobeToBlockchainMorph } from "./GlobeToBlockchainMorph";
 import { GlobeToMentorshipMorph, type MentorshipMapMode } from "./GlobeToMentorshipMorph";
-import { readMobileHeroSlot } from "@/lib/mobileHeroSlot";
+import { readMobileHeroSlot, invalidateMobileHeroSlotCache } from "@/lib/mobileHeroSlot";
 
 declare global {
   interface Window {
@@ -94,7 +94,7 @@ function getSceneStyle(
       case "security":
         return {
           opacity: 0.84,
-          transform: `${tx} scale(1)`,
+          transform: `${tx} scale(0.92)`,
           transition: "transform 550ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms ease",
         };
       case "blockchain":
@@ -108,7 +108,7 @@ function getSceneStyle(
         if (mentorshipMapMode === "flat") {
           return {
             opacity: 0.95,
-            transform: `${tx} scale(0.96)`,
+            transform: `${tx} scale(1.02)`,
             transition: "transform 580ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms ease",
           };
         }
@@ -121,7 +121,7 @@ function getSceneStyle(
         }
         return {
           opacity: 0.84,
-          transform: `${tx} scale(1)`,
+          transform: `${tx} scale(0.92)`,
           transition: "transform 580ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms ease",
         };
       default:
@@ -166,7 +166,7 @@ function getSceneStyle(
       if (mentorshipMapMode === "flat") {
         return {
           opacity: 0.95,
-          transform: "translateY(-50%) translateX(-18px) scale(0.84)",
+          transform: "translateY(-50%) translateX(-56px) scale(0.96)",
           transition:
             "transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease",
         };
@@ -249,6 +249,7 @@ export function NeuralBackground() {
     const syncMobilePosition = () => {
       const el = globeRef.current;
       if (!el) return;
+      invalidateMobileHeroSlotCache();
       if (isDesktop) {
         el.style.top = "";
         el.style.opacity = "";
@@ -313,6 +314,10 @@ export function NeuralBackground() {
     if (!chart || !am5 || !am5map) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isGlobeHidden =
+      scene === "automation" ||
+      scene === "blockchain" ||
+      (scene === "mentorship" && mentorshipMapMode === "hidden");
     const desiredProj: "globe" | "flat" =
       scene === "mentorship" && mentorshipMapMode === "flat" ? "flat" : "globe";
 
@@ -329,7 +334,7 @@ export function NeuralBackground() {
         chart.set("projection", flatProj);
         chart.set("rotationX", 0);
         chart.set("rotationY", 0);
-        chart.set("zoomLevel", 0.88);
+        chart.set("zoomLevel", 0.98);
       } catch (err) {
         console.warn("Flat map projection switch warning:", err);
       }
@@ -353,7 +358,13 @@ export function NeuralBackground() {
         sankeySeriesRef.current?.set("visible", true);
         currentProjRef.current = "globe";
       }
-      if (!reducedMotion && (needsReset || !rotationAnimRef.current)) {
+      if (isGlobeHidden) {
+        // Pause idle spin when hidden to save CPU/battery on mobile & desktop
+        if (rotationAnimRef.current && typeof rotationAnimRef.current.stop === "function") {
+          rotationAnimRef.current.stop();
+          rotationAnimRef.current = null;
+        }
+      } else if (!reducedMotion && (needsReset || !rotationAnimRef.current)) {
         startContinuousSpin(chart, am5);
       }
     }
@@ -566,7 +577,7 @@ export function NeuralBackground() {
       {/* Persistent amCharts 5 3D World Globe — same core element resized cleanly for mobile & desktop */}
       <div
         ref={globeRef}
-        className="absolute top-[52%] left-1/2 lg:left-auto lg:top-1/2 lg:-right-10 w-[320px] h-[320px] sm:w-[400px] sm:h-[400px] lg:w-[820px] lg:h-[820px]"
+        className="absolute top-[52%] left-1/2 lg:left-auto lg:top-1/2 lg:-right-10 w-[260px] h-[260px] sm:w-[340px] sm:h-[340px] lg:w-[820px] lg:h-[820px]"
         style={globeStyle}
       />
 

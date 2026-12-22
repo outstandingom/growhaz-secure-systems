@@ -107,6 +107,7 @@ const NAVY_PALETTE: IsoPalette = {
 
 const SPHERE_BLOCK_COUNT = 72;
 const SPHERE_TILT_X = 0.31;
+let allowBlockchainShadows = true;
 
 function getMatchingGlobeMetrics(w: number, h: number) {
   const isLg = w >= 1024;
@@ -266,7 +267,7 @@ function drawIsoCube(
   ctx.fillStyle = "rgba(19, 67, 113, 0.11)";
   ctx.fill();
 
-  if (activation > 0.35 && alpha > 0.42) {
+  if (allowBlockchainShadows && activation > 0.35 && alpha > 0.42) {
     ctx.shadowColor = `${palette.glow}${Math.min(0.6, activation * 0.55)})`;
     ctx.shadowBlur = 14 + activation * 12;
   }
@@ -771,6 +772,7 @@ function buildBlockchainLayout(w: number, h: number, slot: MobileHeroSlot | null
 export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const activeRef = useRef(active);
+  const wakeRef = useRef<(() => void) | null>(null);
   const timelineRef = useRef(active ? 1 : 0);
   const targetScrollRef = useRef(0);
   const scrollMorphRef = useRef(0);
@@ -780,6 +782,9 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
     if (active && typeof window !== "undefined" && window.scrollY < 40) {
       targetScrollRef.current = 0;
       scrollMorphRef.current = 0;
+    }
+    if (active) {
+      wakeRef.current?.();
     }
   }, [active]);
 
@@ -793,7 +798,8 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    allowBlockchainShadows = width >= 1024;
+    let dpr = Math.min(window.devicePixelRatio || 1, width >= 1024 ? 2 : 1.25);
 
     let lastSlotCy = -9999;
     let layout = buildBlockchainLayout(width, height, readMobileHeroSlot(width, height));
@@ -809,7 +815,8 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      allowBlockchainShadows = width >= 1024;
+      dpr = Math.min(window.devicePixelRatio || 1, width >= 1024 ? 2 : 1.25);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
@@ -846,6 +853,10 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
     };
 
     const tick = (now: number) => {
+      if (width < 1024 && now - lastTime < 30 && activeRef.current) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
@@ -873,7 +884,7 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
       ctx.clearRect(0, 0, width, height);
 
       if (p <= 0.01 && !activeRef.current) {
-        rafId = requestAnimationFrame(tick);
+        rafId = 0;
         return;
       }
 
@@ -1381,10 +1392,20 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
       rafId = requestAnimationFrame(tick);
     };
 
-    rafId = requestAnimationFrame(tick);
+    wakeRef.current = () => {
+      if (!rafId) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    if (activeRef.current) {
+      rafId = requestAnimationFrame(tick);
+    }
 
     return () => {
-      cancelAnimationFrame(rafId);
+      wakeRef.current = null;
+      if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", updateScrollTarget);
     };
