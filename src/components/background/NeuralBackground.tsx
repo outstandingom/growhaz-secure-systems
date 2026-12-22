@@ -617,8 +617,12 @@ export function NeuralBackground() {
       {/* Globe Shrink -> AI Neural Block -> Replicating Business Task Neural Network on /automation */}
       <GlobeToNeuralMorph active={scene === "automation"} />
 
-      {/* Reduced Earth -> Damage Patches -> Magnifying Glass Scan -> Fixed Shield Dome on /security-tools */}
-      <GlobeToSecurityMorph active={scene === "security"} globeContainerRef={globeRef} />
+      {/* Reduced Earth -> On-Globe Bomb Blasts -> Full Scan -> Full-Earth Shield Dome on /security-tools */}
+      <GlobeToSecurityMorph
+        active={scene === "security"}
+        globeContainerRef={globeRef}
+        globeChartRef={chartRef as MutableRefObject<any>}
+      />
 
       {/* Globe Shrink -> 3D Isometric Genesis Block -> Replicating Blockchain on /blockchain, /blockchain-enterprise, /verify */}
       <GlobeToBlockchainMorph active={scene === "blockchain"} />

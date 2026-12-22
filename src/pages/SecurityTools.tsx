@@ -329,12 +329,15 @@ export default function SecurityTools() {
           </h1>
 
           <p className="text-sm sm:text-base font-medium text-[#2B4563] max-w-xl mx-auto lg:mx-0 mb-5">
-            GROWHAZ scans live websites like a magnifying glass over your infrastructure—detecting
-            SQLi, XSS, IDOR, auth bypass, and TLS weaknesses before attackers exploit them.
+            AlphaG5 automatically crawls your live website and APIs, maps every exposed endpoint,
+            and runs 26 evidence-driven security detectors to pinpoint critical vulnerabilities
+            before attackers turn them into breaches. Each confirmed finding is scored with CVSS
+            v3.1 and OWASP Top 10 mapping along with step-by-step fixes—turning exposed attack
+            surfaces into fully shielded production systems.
           </p>
 
           <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 mb-6">
-            {["21+ DAST Detectors", "OWASP Top 10 & CVSS v3.1", "Evidence-Driven Reports"].map(
+            {["26 Active DAST Detectors", "OWASP Top 10 & CVSS v3.1", "Evidence-Driven Reports"].map(
               (chip) => (
                 <span
                   key={chip}
