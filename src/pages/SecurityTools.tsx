@@ -11,7 +11,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import { useToast } from "@/hooks/use-toast";
 import { useSpendCoins } from "@/hooks/useSpendCoins";
-import { MobileHeroVisual } from "@/components/mobile/MobileHeroVisual";
 import { 
   Shield, 
   CheckCircle2, 
@@ -314,10 +313,12 @@ export default function SecurityTools() {
             identify vulnerabilities before attackers do.
           </p>
 
-          {/* Dedicated Mobile AlphaG5 Live Radar Visual */}
-          <div className="mb-8 lg:mb-0">
-            <MobileHeroVisual variant="security" />
-          </div>
+          {/* Shared Mobile Visual Slot — real amCharts 3D Globe resizes here on <1024px */}
+          <div
+            data-mobile-hero-slot
+            className="lg:hidden h-[290px] sm:h-[340px] w-full mb-4 pointer-events-none"
+            aria-hidden="true"
+          />
 
           {loading ? (
             <div className="flex items-center justify-center py-12">

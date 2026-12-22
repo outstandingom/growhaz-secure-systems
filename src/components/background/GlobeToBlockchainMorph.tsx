@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { readMobileHeroSlot, type MobileHeroSlot } from "@/lib/mobileHeroSlot";
 
 interface GlobeToBlockchainMorphProps {
   active: boolean;
@@ -109,9 +110,11 @@ const SPHERE_TILT_X = 0.31;
 
 function getMatchingGlobeMetrics(w: number, h: number) {
   const isLg = w >= 1024;
-  const isSm = w >= 640;
-  const size = isLg ? 820 : isSm ? 680 : 520;
-  const rightOffset = isLg ? -40 : isSm ? -80 : -96;
+  if (!isLg) {
+    return { cx: w * 0.5, cy: h * 0.52, radius: Math.min(w * 0.36, 150) };
+  }
+  const size = 820;
+  const rightOffset = -40;
   const cx = w - rightOffset - size / 2;
   const cy = h * 0.5;
   const radius = size * 0.37;
@@ -529,15 +532,18 @@ function drawLabelPill(
   label: string,
   sublabel: string | undefined,
   accent: boolean,
-  alpha: number
+  alpha: number,
+  uiScale = 1
 ) {
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.font = "800 9.5px Inter, system-ui, sans-serif";
+  const fs = Math.max(7.2, 9.5 * uiScale);
+  ctx.font = `800 ${fs}px Inter, system-ui, sans-serif`;
   const textW = ctx.measureText(label).width;
-  const subW = sublabel ? Math.max(ctx.measureText(sublabel).width * 0.85, 0) : 0;
-  const pillW = Math.max(textW, subW) + 14;
-  const pillH = sublabel ? 25 : 16;
+  const subW = sublabel && uiScale > 0.72 ? Math.max(ctx.measureText(sublabel).width * 0.85, 0) : 0;
+  const pillW = Math.max(textW, subW) + 12 * uiScale;
+  const showSub = Boolean(sublabel && uiScale > 0.72);
+  const pillH = showSub ? 25 * uiScale : 15 * Math.max(0.82, uiScale);
 
   const rx = x - pillW / 2;
   const ry = y - pillH / 2;
@@ -552,17 +558,17 @@ function drawLabelPill(
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = accent ? "#FFFFFF" : "#134371";
-  ctx.fillText(label, x, sublabel ? y - 4 : y + 0.5);
+  ctx.fillText(label, x, showSub ? y - 4 * uiScale : y + 0.5);
 
-  if (sublabel) {
-    ctx.font = "600 7.5px Inter, system-ui, sans-serif";
+  if (showSub && sublabel) {
+    ctx.font = `600 ${7.5 * uiScale}px Inter, system-ui, sans-serif`;
     ctx.fillStyle = accent ? "#FFD6EA" : "#546E8A";
-    ctx.fillText(sublabel, x, y + 6.5);
+    ctx.fillText(sublabel, x, y + 6.5 * uiScale);
   }
   ctx.restore();
 }
 
-function buildBlockchainLayout(w: number, h: number): {
+function buildBlockchainLayout(w: number, h: number, slot: MobileHeroSlot | null = null): {
   blocks: ChainBlock[];
   links: ChainLink[];
   originX: number;
@@ -570,14 +576,16 @@ function buildBlockchainLayout(w: number, h: number): {
   particles: RisingParticle[];
 } {
   const isDesktop = w >= 1024;
-  // Right half-screen center matching the Home page 3D Globe position
-  const originX = isDesktop ? w * 0.74 : w * 0.58;
-  const originY = h * 0.51;
+  // Right half-screen center on desktop; centered inside mobile hero slot on <1024px
+  const originX = isDesktop ? w * 0.74 : slot ? slot.cx : w * 0.5;
+  const originY = isDesktop ? h * 0.51 : slot ? slot.cy : h * 0.52;
 
-  // Responsive scale factor tuned to keep the full isometric chain inside x: 54%–96%, y: 14%–86%
-  const availW = isDesktop ? w * 0.41 : w * 0.76;
-  const availH = h * 0.70;
-  const scale = Math.max(0.54, Math.min(1.02, Math.min(availW / 565, availH / 540)));
+  // Responsive scale factor keeps the full isometric chain cleanly inside its viewport slot
+  const availW = isDesktop ? w * 0.41 : Math.max(240, w - 28);
+  const availH = isDesktop ? h * 0.70 : slot ? slot.height : 290;
+  const scale = isDesktop
+    ? Math.max(0.54, Math.min(1.02, Math.min(availW / 565, availH / 540)))
+    : Math.max(0.35, Math.min(0.56, Math.min(availW / 565, availH / 440)));
 
   // Diagonal isometric spine vector (bottom-left -> top-right, angle ~ -30°)
   const stepX = 82 * scale;
@@ -787,13 +795,15 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
     let height = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    let layout = buildBlockchainLayout(width, height);
+    let lastSlotCy = -9999;
+    let layout = buildBlockchainLayout(width, height, readMobileHeroSlot(width, height));
     let globeMetrics = getMatchingGlobeMetrics(width, height);
     const sphere = buildFibonacciBlockSphere(SPHERE_BLOCK_COUNT);
     const pulses: ChainPulse[] = [];
 
     const updateScrollTarget = () => {
-      targetScrollRef.current = Math.max(0, Math.min(1, (window.scrollY - 60) / 300));
+      const startY = width >= 1024 ? 60 : 260;
+      targetScrollRef.current = Math.max(0, Math.min(1, (window.scrollY - startY) / 300));
     };
 
     const resize = () => {
@@ -805,7 +815,9 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      layout = buildBlockchainLayout(width, height);
+      const slot = readMobileHeroSlot(width, height);
+      lastSlotCy = slot ? slot.cy : -9999;
+      layout = buildBlockchainLayout(width, height, slot);
       globeMetrics = getMatchingGlobeMetrics(width, height);
       updateScrollTarget();
     };
@@ -870,7 +882,12 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
       const flatLinkFade = Math.max(0, 1 - sm * 1.4);
 
       const isDesktop = width >= 1024;
-      const globalFade = isDesktop ? 1 : 0.22;
+      const slot = isDesktop ? null : readMobileHeroSlot(width, height);
+      if (!isDesktop && slot && Math.abs(slot.cy - lastSlotCy) > 1.5) {
+        lastSlotCy = slot.cy;
+        layout = buildBlockchainLayout(width, height, slot);
+      }
+      const globalFade = isDesktop ? 1 : slot ? 0.22 + slot.visibleRatio * 0.78 : 0.24;
       const timeSec = now * 0.001;
       const { blocks, links, originX, originY, particles } = layout;
 
@@ -1337,16 +1354,17 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
         }
       }
 
-      // Desktop-only compact label pills underneath main blocks & platforms (fade out on scroll)
-      if (isDesktop && liveAlpha > 0.08 && flatOnlyAlpha > 0.02) {
+      // Compact label pills underneath main blocks & platforms (desktop full, mobile resized cleanly)
+      if (liveAlpha > 0.08 && flatOnlyAlpha > 0.02) {
+        const labelScale = isDesktop ? 1 : 0.72;
         for (let i = 0; i < blocks.length; i++) {
           const b = blocks[i];
           if (!b.label) continue;
           const pose = poses[i];
           const pillY =
             b.kind === "platform"
-              ? pose.y + b.ry * 1.65 + 16
-              : pose.y + b.h * 0.5 + b.ry + 14;
+              ? pose.y + b.ry * 1.65 + 14 * labelScale
+              : pose.y + b.h * 0.5 + b.ry + 12 * labelScale;
           drawLabelPill(
             ctx,
             pose.x,
@@ -1354,7 +1372,8 @@ export function GlobeToBlockchainMorph({ active }: GlobeToBlockchainMorphProps) 
             b.label,
             b.sublabel,
             Boolean(b.isGenesis),
-            liveAlpha * pose.alpha * flatOnlyAlpha
+            liveAlpha * pose.alpha * globalFade * flatOnlyAlpha,
+            labelScale
           );
         }
       }

@@ -1,5 +1,6 @@
 import type React from "react";
 import { useEffect, useRef } from "react";
+import { readMobileHeroSlot } from "@/lib/mobileHeroSlot";
 
 export type MentorshipMapMode = "globe" | "flat" | "hidden";
 
@@ -136,9 +137,11 @@ const KG_LEAVES: KgLeaf[] = [
 
 function getMatchingGlobeMetrics(w: number, h: number) {
   const isLg = w >= 1024;
-  const isSm = w >= 640;
-  const size = isLg ? 820 : isSm ? 680 : 520;
-  const rightOffset = isLg ? -40 : isSm ? -80 : -96;
+  if (!isLg) {
+    return { cx: w * 0.5, cy: h * 0.52, radius: Math.min(w * 0.36, 150) };
+  }
+  const size = 820;
+  const rightOffset = -40;
   const cx = w - rightOffset - size / 2;
   const cy = h * 0.5;
   const radius = size * 0.37;
@@ -889,7 +892,8 @@ export function GlobeToMentorshipMorph({
     const kgSphere = buildFibonacciKgSphere(SPHERE_NODE_COUNT);
 
     const updateScrollTarget = () => {
-      targetScrollRef.current = Math.max(0, Math.min(1, (window.scrollY - 60) / 300));
+      const startY = width >= 1024 ? 60 : 260;
+      targetScrollRef.current = Math.max(0, Math.min(1, (window.scrollY - startY) / 300));
     };
 
     const resize = () => {
@@ -957,7 +961,9 @@ export function GlobeToMentorshipMorph({
       const flatAlpha = Math.max(0, 1 - sm * 2.4) * masterFade;
 
       const isDesktop = width >= 1024;
-      const stageAlpha = isDesktop ? 1 : 0.22;
+      const slot = isDesktop ? null : readMobileHeroSlot(width, height);
+      const uiScale = isDesktop ? 1 : Math.max(0.60, Math.min(0.76, width / 520));
+      const stageAlpha = isDesktop ? 1 : slot ? 0.2 + slot.visibleRatio * 0.8 : 0.22;
       const timeSec = now * 0.001;
 
       // Sync amCharts background mode: Globe -> Flat Map Process -> Hidden -> Normal Globe
@@ -977,10 +983,14 @@ export function GlobeToMentorshipMorph({
       reportMapMode(desiredMode);
 
       const isFlatMap = desiredMode === "flat";
-      const stageCx = isDesktop ? width * 0.74 : globeMetrics.cx;
-      const stageCy = height * 0.50;
-      const stageW = isDesktop ? Math.min(width * 0.44, 560) : width * 0.76;
-      const stageH = Math.min(height * 0.66, 480);
+      const stageCx = isDesktop ? width * 0.74 : slot ? slot.cx : width * 0.5;
+      const stageCy = isDesktop ? height * 0.50 : slot ? slot.cy : height * 0.55;
+      const stageW = isDesktop ? Math.min(width * 0.44, 560) : Math.min(width * 0.92, 400);
+      const stageH = isDesktop
+        ? Math.min(height * 0.66, 480)
+        : slot
+        ? Math.min(slot.height * 0.88, 255)
+        : 255;
 
       const containerEl = containerPropRef.current?.current;
       const chart = chartPropRef.current?.current;
@@ -988,8 +998,8 @@ export function GlobeToMentorshipMorph({
       const getGeo = (lon: number, lat: number) =>
         projectGeoPoint(lon, lat, containerEl, chart, isFlatMap, globeMetrics);
 
-      const minBubbleX = isDesktop ? width * 0.49 : 16;
-      const maxBubbleX = width - 16;
+      const minBubbleX = isDesktop ? width * 0.49 : 10;
+      const maxBubbleX = isDesktop ? width - 16 : width - 10;
 
       // -----------------------------------------------------------
       // HERO STORY STAGES (when not scrolled down into 3D KG Globe)
@@ -1079,42 +1089,38 @@ export function GlobeToMentorshipMorph({
             );
 
             // Standalone Field icon floating beside right shoulder (NO circle!)
-            if (isDesktop) {
-              drawStandaloneFieldIcon(
-                ctx,
-                peer.field,
-                pPt.x + 18,
-                pPt.y - 10,
-                15,
-                peer.isCandidate ? "#DB0D75" : "#134371",
-                a
-              );
-            }
+            drawStandaloneFieldIcon(
+              ctx,
+              peer.field,
+              pPt.x + 18 * uiScale,
+              pPt.y - 10 * uiScale,
+              15 * uiScale,
+              peer.isCandidate ? "#DB0D75" : "#134371",
+              a
+            );
 
-            if (arcT > 0.9 && isDesktop) {
+            if (arcT > 0.9) {
               const pop = easeOutBack(Math.min(1, (st - delay - 0.78) / 0.32));
-              drawEnvelopeIcon(ctx, pPt.x, pPt.y - 24, pop * 1.0, peer.isCandidate, a);
+              drawEnvelopeIcon(ctx, pPt.x, pPt.y - 24 * uiScale, pop * uiScale, peer.isCandidate, a);
             }
           });
 
           // Large standalone India Learner Person icon
           drawStandalonePerson(ctx, indiaPt.x, indiaPt.y, isDesktop ? 36 : 23, "#134371", a);
 
-          if (isDesktop) {
-            const bScale = easeOutBack(Math.min(1, st / 0.42));
-            drawSpeechBubble(ctx, indiaPt.x, indiaPt.y - 24, "Need Security Audit", {
-              tailSide: "bottom",
-              bg: "#FFFFFF",
-              border: "#DB0D75",
-              textColor: "#134371",
-              fontSize: 11.5,
-              fontWeight: 800,
-              alpha: a,
-              scale: bScale,
-              minLeft: minBubbleX,
-              maxRight: maxBubbleX,
-            });
-          }
+          const bScale = easeOutBack(Math.min(1, st / 0.42));
+          drawSpeechBubble(ctx, indiaPt.x, indiaPt.y - 24 * uiScale, "Need Security Audit", {
+            tailSide: "bottom",
+            bg: "#FFFFFF",
+            border: "#DB0D75",
+            textColor: "#134371",
+            fontSize: isDesktop ? 11.5 : 9.2,
+            fontWeight: 800,
+            alpha: a,
+            scale: bScale,
+            minLeft: minBubbleX,
+            maxRight: maxBubbleX,
+          });
         }
 
         // ---- STAGE 2 (5.2 -> 8.8s): Smart Filter & Expert Reply on Flat Map ----
@@ -1193,36 +1199,32 @@ export function GlobeToMentorshipMorph({
               peerAlpha
             );
 
-            if (isDesktop) {
-              drawStandaloneFieldIcon(
-                ctx,
-                peer.field,
-                pPt.x + (isHeroMatch ? 24 : 20),
-                pPt.y - 12,
-                isHeroMatch ? 19 : 16,
-                isHeroMatch ? "#134371" : "#DB0D75",
-                peerAlpha
-              );
-            }
+            drawStandaloneFieldIcon(
+              ctx,
+              peer.field,
+              pPt.x + (isHeroMatch ? 24 : 20) * uiScale,
+              pPt.y - 12 * uiScale,
+              (isHeroMatch ? 19 : 16) * uiScale,
+              isHeroMatch ? "#134371" : "#DB0D75",
+              peerAlpha
+            );
 
-            if (isDesktop) {
-              if (!locked) {
-                drawReadingDots(ctx, pPt.x, pPt.y - 28, timeSec, peerAlpha);
-              } else if (isHeroMatch) {
-                const replyPop = easeOutBack(Math.min(1, (st - 1.6) / 0.38));
-                drawSpeechBubble(ctx, pPt.x, pPt.y - 24, "I can help! Join live?", {
-                  tailSide: "bottom",
-                  bg: "#134371",
-                  border: "#DB0D75",
-                  textColor: "#FFFFFF",
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  alpha: a,
-                  scale: replyPop,
-                  minLeft: minBubbleX,
-                  maxRight: maxBubbleX,
-                });
-              }
+            if (!locked) {
+              drawReadingDots(ctx, pPt.x, pPt.y - 28 * uiScale, timeSec, peerAlpha);
+            } else if (isHeroMatch) {
+              const replyPop = easeOutBack(Math.min(1, (st - 1.6) / 0.38));
+              drawSpeechBubble(ctx, pPt.x, pPt.y - 24 * uiScale, "I can help! Join live?", {
+                tailSide: "bottom",
+                bg: "#134371",
+                border: "#DB0D75",
+                textColor: "#FFFFFF",
+                fontSize: isDesktop ? 11.5 : 9.2,
+                fontWeight: 700,
+                alpha: a,
+                scale: replyPop,
+                minLeft: minBubbleX,
+                maxRight: maxBubbleX,
+              });
             }
           });
 
@@ -1230,52 +1232,56 @@ export function GlobeToMentorshipMorph({
         }
 
         // ---- STAGE 3 (8.8 -> 13.4s): Short Live Conversation Between Two Large People (Map HIDDEN) ----
-        if (cycleTime >= 8.8 && cycleTime < 13.4 && isDesktop) {
+        if (cycleTime >= 8.8 && cycleTime < 13.4) {
           const st = cycleTime - 8.8;
           const enter = easeOutCubic(Math.min(1, st / 0.5));
           const exit = Math.min(1, (4.6 - st) / 0.42);
           const a = sFade * enter * exit;
 
-          const spread = Math.min(stageW * 0.38, 198) * (0.72 + 0.28 * enter);
+          const spread = isDesktop
+            ? Math.min(stageW * 0.38, 198) * (0.72 + 0.28 * enter)
+            : Math.min(stageW * 0.36, 132) * (0.72 + 0.28 * enter);
           const leftX = stageCx - spread;
           const rightX = stageCx + spread;
-          const peopleY = stageCy + 18;
-          const meetY = stageCy - 118;
+          const peopleY = stageCy + (isDesktop ? 18 : 16);
+          const meetY = stageCy - (isDesktop ? 118 : 82);
+          const personSz = isDesktop ? 68 : 44;
+          const labelOffset = isDesktop ? 49 : 34;
 
           for (let i = 0; i < 2; i++) {
             const rp = (timeSec * 0.45 + i * 0.5) % 1;
             ctx.save();
             ctx.beginPath();
-            ctx.arc(stageCx, meetY, 18 + rp * 44, 0, Math.PI * 2);
+            ctx.arc(stageCx, meetY, (18 + rp * 44) * uiScale, 0, Math.PI * 2);
             ctx.strokeStyle = `rgba(219, 13, 117, ${(1 - rp) * 0.24 * a})`;
             ctx.lineWidth = 1.6;
             ctx.stroke();
             ctx.restore();
           }
 
-          const barOffsets = [-68, -56, -44, -32, 32, 44, 56, 68];
+          const barOffsets = [-68, -56, -44, -32, 32, 44, 56, 68].map((d) => d * uiScale);
           ctx.save();
           ctx.globalAlpha = a;
           barOffsets.forEach((dx, idx) => {
             const bx = stageCx + dx;
-            const amp = 4 + Math.abs(Math.sin(timeSec * 7.4 + idx * 0.85)) * 15;
+            const amp = (4 + Math.abs(Math.sin(timeSec * 7.4 + idx * 0.85)) * 15) * uiScale;
             ctx.fillStyle = idx % 2 === 0 ? "#DB0D75" : "#134371";
             ctx.beginPath();
-            ctx.roundRect(bx - 2.2, meetY - amp, 4.4, amp * 2, 2.2);
+            ctx.roundRect(bx - 2.2 * uiScale, meetY - amp, 4.4 * uiScale, amp * 2, 2.2);
             ctx.fill();
           });
           ctx.restore();
 
-          drawStandaloneFieldIcon(ctx, "meet", stageCx, meetY, 30, "#DB0D75", a);
+          drawStandaloneFieldIcon(ctx, "meet", stageCx, meetY, isDesktop ? 30 : 21, "#DB0D75", a);
 
           ctx.save();
           ctx.globalAlpha = a * 0.34;
-          drawQuadraticArc(ctx, leftX + 26, peopleY + 26, rightX - 26, peopleY + 26, -54);
+          drawQuadraticArc(ctx, leftX + 22 * uiScale, peopleY + 22 * uiScale, rightX - 22 * uiScale, peopleY + 22 * uiScale, -54 * uiScale);
           ctx.strokeStyle = "#DB0D75";
           ctx.lineWidth = 2;
           ctx.setLineDash([6, 6]);
           ctx.stroke();
-          drawQuadraticArc(ctx, rightX - 26, peopleY - 12, leftX + 26, peopleY - 12, 92);
+          drawQuadraticArc(ctx, rightX - 22 * uiScale, peopleY - 10 * uiScale, leftX + 22 * uiScale, peopleY - 10 * uiScale, 92 * uiScale);
           ctx.strokeStyle = "#134371";
           ctx.lineWidth = 1.5;
           ctx.setLineDash([4, 6]);
@@ -1284,8 +1290,8 @@ export function GlobeToMentorshipMorph({
 
           const orbT1 = (st * 0.45) % 1;
           const orbT2 = (st * 0.45 + 0.5) % 1;
-          const orbA = evalQuadBezier(leftX + 26, peopleY + 26, stageCx, peopleY + 80, rightX - 26, peopleY + 26, orbT1);
-          const orbB = evalQuadBezier(rightX - 26, peopleY + 26, stageCx, peopleY + 80, leftX + 26, peopleY + 26, orbT2);
+          const orbA = evalQuadBezier(leftX + 22 * uiScale, peopleY + 22 * uiScale, stageCx, peopleY + 72 * uiScale, rightX - 22 * uiScale, peopleY + 22 * uiScale, orbT1);
+          const orbB = evalQuadBezier(rightX - 22 * uiScale, peopleY + 22 * uiScale, stageCx, peopleY + 72 * uiScale, leftX + 22 * uiScale, peopleY + 22 * uiScale, orbT2);
           [
             { pt: orbA, c: "#DB0D75" },
             { pt: orbB, c: "#134371" },
@@ -1293,69 +1299,81 @@ export function GlobeToMentorshipMorph({
             ctx.save();
             ctx.globalAlpha = a;
             ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 7.5, 0, Math.PI * 2);
+            ctx.arc(pt.x, pt.y, 7.5 * uiScale, 0, Math.PI * 2);
             ctx.fillStyle = c === "#DB0D75" ? "rgba(219, 13, 117, 0.24)" : "rgba(19, 67, 113, 0.20)";
             ctx.fill();
             ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 3.8, 0, Math.PI * 2);
+            ctx.arc(pt.x, pt.y, 3.8 * uiScale, 0, Math.PI * 2);
             ctx.fillStyle = c;
             ctx.fill();
             ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 1.5, 0, Math.PI * 2);
+            ctx.arc(pt.x, pt.y, 1.5 * uiScale, 0, Math.PI * 2);
             ctx.fillStyle = "#FFFFFF";
             ctx.fill();
             ctx.restore();
           });
 
-          drawStandalonePerson(ctx, leftX, peopleY, 68, "#134371", a);
+          drawStandalonePerson(ctx, leftX, peopleY, personSz, "#134371", a);
           ctx.save();
           ctx.globalAlpha = a;
-          ctx.font = "800 10.5px Inter, system-ui, sans-serif";
+          ctx.font = `800 ${isDesktop ? 10.5 : 8.5}px Inter, system-ui, sans-serif`;
           ctx.textAlign = "center";
           ctx.fillStyle = "#134371";
-          ctx.fillText("LEARNER", leftX, peopleY + 49);
+          ctx.fillText("LEARNER", leftX, peopleY + labelOffset);
           ctx.restore();
 
-          drawStandalonePerson(ctx, rightX, peopleY, 68, "#DB0D75", a);
-          drawStandaloneFieldIcon(ctx, "security", rightX + 34, peopleY - 22, 22, "#134371", a);
+          drawStandalonePerson(ctx, rightX, peopleY, personSz, "#DB0D75", a);
+          drawStandaloneFieldIcon(ctx, "security", rightX + 34 * uiScale, peopleY - 22 * uiScale, isDesktop ? 22 : 15, "#134371", a);
           ctx.save();
           ctx.globalAlpha = a;
-          ctx.font = "800 10.5px Inter, system-ui, sans-serif";
+          ctx.font = `800 ${isDesktop ? 10.5 : 8.5}px Inter, system-ui, sans-serif`;
           ctx.textAlign = "center";
           ctx.fillStyle = "#DB0D75";
-          ctx.fillText("EXPERT", rightX, peopleY + 49);
+          ctx.fillText("EXPERT", rightX, peopleY + labelOffset);
           ctx.restore();
 
           if (st >= 0.45) {
             const m1Scale = easeOutBack(Math.min(1, (st - 0.45) / 0.36));
-            drawSpeechBubble(ctx, leftX + 36, peopleY - 26, "How do we fix JWT & IDOR flaws?", {
-              tailSide: "left",
-              bg: "#FFFFFF",
-              border: "#134371",
-              textColor: "#134371",
-              fontSize: 12.5,
-              fontWeight: 600,
-              alpha: a,
-              scale: m1Scale,
-              minLeft: minBubbleX,
-              maxRight: maxBubbleX,
-            });
+            drawSpeechBubble(
+              ctx,
+              leftX + (isDesktop ? 36 : 22),
+              peopleY - (isDesktop ? 26 : 18),
+              isDesktop ? "How do we fix JWT & IDOR flaws?" : "Fix JWT & IDOR?",
+              {
+                tailSide: "left",
+                bg: "#FFFFFF",
+                border: "#134371",
+                textColor: "#134371",
+                fontSize: isDesktop ? 12.5 : 9.5,
+                fontWeight: 600,
+                alpha: a,
+                scale: m1Scale,
+                minLeft: minBubbleX,
+                maxRight: maxBubbleX,
+              }
+            );
           }
 
           if (st >= 1.65) {
             const m2Scale = easeOutBack(Math.min(1, (st - 1.65) / 0.36));
-            drawSpeechBubble(ctx, rightX - 36, peopleY + 26, "Joining Meet — let's patch it live!", {
-              tailSide: "right",
-              bg: "#134371",
-              border: "#DB0D75",
-              textColor: "#FFFFFF",
-              fontSize: 12.5,
-              fontWeight: 600,
-              alpha: a,
-              scale: m2Scale,
-              minLeft: minBubbleX,
-              maxRight: maxBubbleX,
-            });
+            drawSpeechBubble(
+              ctx,
+              rightX - (isDesktop ? 36 : 22),
+              peopleY + (isDesktop ? 26 : 18),
+              isDesktop ? "Joining Meet — let's patch it live!" : "Joining Meet live!",
+              {
+                tailSide: "right",
+                bg: "#134371",
+                border: "#DB0D75",
+                textColor: "#FFFFFF",
+                fontSize: isDesktop ? 12.5 : 9.5,
+                fontWeight: 600,
+                alpha: a,
+                scale: m2Scale,
+                minLeft: minBubbleX,
+                maxRight: maxBubbleX,
+              }
+            );
           }
         }
 
@@ -1395,14 +1413,14 @@ export function GlobeToMentorshipMorph({
             drawStandalonePerson(ctx, p1.x, p1.y, isDesktop ? 26 : 18, isPink ? "#DB0D75" : "#134371", a);
             drawStandalonePerson(ctx, p2.x, p2.y, isDesktop ? 26 : 18, isPink ? "#134371" : "#DB0D75", a);
 
-            if (isDesktop && lk.microLabel && easeP > 0.78) {
+            if (lk.microLabel && easeP > 0.78) {
               const pop = easeOutBack(Math.min(1, (st - lk.delay - 0.62) / 0.34));
-              drawSpeechBubble(ctx, p2.x, p2.y - 20, lk.microLabel, {
+              drawSpeechBubble(ctx, p2.x, p2.y - 20 * uiScale, lk.microLabel, {
                 tailSide: "bottom",
                 bg: isPink ? "#134371" : "#FFFFFF",
                 border: isPink ? "#DB0D75" : "#134371",
                 textColor: isPink ? "#FFFFFF" : "#134371",
-                fontSize: 10.5,
+                fontSize: isDesktop ? 10.5 : 8.5,
                 fontWeight: 700,
                 alpha: a,
                 scale: pop,

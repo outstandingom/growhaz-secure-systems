@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { readMobileHeroSlot, type MobileHeroSlot } from "@/lib/mobileHeroSlot";
 
 interface GlobeToNeuralMorphProps {
   active: boolean;
@@ -166,9 +167,11 @@ function drawMini3DNeuralBlock(
 
 function getMatchingGlobeMetrics(w: number, h: number) {
   const isLg = w >= 1024;
-  const isSm = w >= 640;
-  const size = isLg ? 820 : isSm ? 680 : 520;
-  const rightOffset = isLg ? -40 : isSm ? -80 : -96;
+  if (!isLg) {
+    return { cx: w * 0.5, cy: h * 0.52, radius: Math.min(w * 0.36, 150) };
+  }
+  const size = 820;
+  const rightOffset = -40;
   const cx = w - rightOffset - size / 2;
   const cy = h * 0.5;
   const radius = size * 0.37;
@@ -333,21 +336,30 @@ function drawSphereMeridians(
   ctx.restore();
 }
 
-function buildBusinessNetwork(w: number, h: number): {
+function buildBusinessNetwork(w: number, h: number, slot: MobileHeroSlot | null = null): {
   nodes: BusinessNode[];
   edges: SynapticEdge[];
   originX: number;
   originY: number;
 } {
   const isDesktop = w >= 1024;
-  // Strictly on the right half-screen on desktop (55% to 93% width)
-  const startX = isDesktop ? w * 0.55 : w * 0.22;
+  // Strictly on the right half-screen on desktop (55% to 93% width); resized & centered inside mobile hero slot
+  const startX = isDesktop ? w * 0.55 : w * 0.14;
   const endX = isDesktop ? w * 0.93 : w * 0.86;
   const colXs = [startX, (startX + endX) * 0.5, endX];
 
-  const topY = Math.max(h * 0.17, 108);
-  const bottomY = Math.min(h * 0.84, h - 80);
-  const usableH = Math.max(bottomY - topY, 260);
+  let topY: number;
+  let bottomY: number;
+  if (isDesktop) {
+    topY = Math.max(h * 0.17, 108);
+    bottomY = Math.min(h * 0.84, h - 80);
+  } else {
+    const halfH = slot ? Math.min(slot.height * 0.44, 126) : 120;
+    const centerY = slot ? slot.cy : h * 0.52;
+    topY = centerY - halfH;
+    bottomY = centerY + halfH;
+  }
+  const usableH = Math.max(bottomY - topY, isDesktop ? 260 : 190);
 
   const nodes: BusinessNode[] = TASK_BLUEPRINTS.map((bp) => {
     const count = COL_COUNTS[bp.col];
@@ -464,13 +476,15 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
     let height = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    let net = buildBusinessNetwork(width, height);
+    let lastSlotCy = -9999;
+    let net = buildBusinessNetwork(width, height, readMobileHeroSlot(width, height));
     let globeMetrics = getMatchingGlobeMetrics(width, height);
     const sphere = buildFibonacciNeuralSphere(SPHERE_NODE_COUNT);
     const pulses: DataPulse[] = [];
 
     const updateScrollTarget = () => {
-      targetScrollRef.current = Math.max(0, Math.min(1, (window.scrollY - 60) / 300));
+      const startY = width >= 1024 ? 60 : 260;
+      targetScrollRef.current = Math.max(0, Math.min(1, (window.scrollY - startY) / 300));
     };
 
     const resize = () => {
@@ -482,7 +496,9 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      net = buildBusinessNetwork(width, height);
+      const slot = readMobileHeroSlot(width, height);
+      lastSlotCy = slot ? slot.cy : -9999;
+      net = buildBusinessNetwork(width, height, slot);
       globeMetrics = getMatchingGlobeMetrics(width, height);
       updateScrollTarget();
     };
@@ -547,7 +563,13 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
       const flatEdgeFade = Math.max(0, 1 - sm * 1.4);
 
       const isDesktop = width >= 1024;
-      const globalFade = isDesktop ? 1 : 0.24;
+      const slot = isDesktop ? null : readMobileHeroSlot(width, height);
+      if (!isDesktop && slot && Math.abs(slot.cy - lastSlotCy) > 1.5) {
+        lastSlotCy = slot.cy;
+        net = buildBusinessNetwork(width, height, slot);
+      }
+      const uiScale = isDesktop ? 1 : Math.max(0.62, Math.min(0.78, width / 520));
+      const globalFade = isDesktop ? 1 : slot ? 0.22 + slot.visibleRatio * 0.78 : 0.24;
       const { nodes, edges, originX, originY } = net;
       const timeSec = now * 0.001;
 
@@ -809,23 +831,27 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
         }
       }
 
-      // Column headers on desktop once replicated (fade out as flat labels disappear on scroll)
-      if (isDesktop && liveAlpha > 0.05 && flatLabelAlpha > 0.02) {
+      // Column headers (desktop full size, mobile compact) once replicated
+      if (liveAlpha > 0.05 && flatLabelAlpha > 0.02) {
         const headers = [
-          { x: nodes[0].x, text: "BUSINESS INPUTS" },
-          { x: originX, text: "AI NEURAL BLOCKS" },
-          { x: nodes[nodes.length - 1].x, text: "AUTO OUTCOMES" },
+          { x: nodes[0].x, text: isDesktop ? "BUSINESS INPUTS" : "INPUTS" },
+          { x: originX, text: isDesktop ? "AI NEURAL BLOCKS" : "AI CORE" },
+          { x: nodes[nodes.length - 1].x, text: isDesktop ? "AUTO OUTCOMES" : "OUTCOMES" },
         ];
-        const headerY = Math.max(height * 0.145, 92);
+        const headerY = isDesktop
+          ? Math.max(height * 0.145, 92)
+          : (slot ? slot.cy - Math.min(slot.height * 0.44, 126) : height * 0.52 - 120) - 8;
         ctx.save();
-        ctx.font = "700 10px Inter, system-ui, sans-serif";
+        ctx.font = isDesktop
+          ? "700 10px Inter, system-ui, sans-serif"
+          : "800 8px Inter, system-ui, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         headers.forEach((hd, idx) => {
           ctx.fillStyle =
             idx === 1
-              ? `rgba(219, 13, 117, ${0.85 * liveAlpha * flatLabelAlpha})`
-              : `rgba(19, 67, 113, ${0.65 * liveAlpha * flatLabelAlpha})`;
+              ? `rgba(219, 13, 117, ${0.88 * liveAlpha * globalFade * flatLabelAlpha})`
+              : `rgba(19, 67, 113, ${0.68 * liveAlpha * globalFade * flatLabelAlpha})`;
           ctx.fillText(hd.text, hd.x, headerY);
         });
         ctx.restore();
@@ -896,7 +922,7 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
         if (cardMorphKeep > 0.02) {
           const alpha = pos.alpha * globalFade * cardMorphKeep;
           const isCore = n.role === "core";
-          const shrinkCard = 1 - sm * 0.52;
+          const shrinkCard = (1 - sm * 0.52) * uiScale;
           const blockW = (n.isOriginCore ? 112 : isCore ? 104 : 98) * pos.scale * shrinkCard;
           const blockH = (n.isOriginCore ? 48 : 42) * pos.scale * shrinkCard;
           const cut = 9 * pos.scale * shrinkCard;
@@ -937,33 +963,42 @@ export function GlobeToNeuralMorph({ active }: GlobeToNeuralMorphProps) {
             ctx.stroke();
           }
 
-          if (isDesktop && pos.scale > 0.65 && flatLabelAlpha > 0.03) {
+          if (pos.scale > 0.55 && flatLabelAlpha > 0.03) {
             const labelAlpha = alpha * flatLabelAlpha;
-            const dotX = pos.x - blockW / 2 + 12;
-            const dotY = pos.y - 5;
+            const dotX = pos.x - blockW / 2 + 12 * uiScale;
+            const dotY = pos.y - (isDesktop ? 5 : 4 * uiScale);
             ctx.beginPath();
-            ctx.arc(dotX, dotY, 2.7, 0, Math.PI * 2);
+            ctx.arc(dotX, dotY, Math.max(1.8, 2.7 * uiScale), 0, Math.PI * 2);
             ctx.fillStyle =
               n.isOriginCore || n.activation > 0.55
                 ? `rgba(219, 13, 117, ${labelAlpha})`
                 : `rgba(19, 67, 113, ${0.65 * labelAlpha})`;
             ctx.fill();
 
+            const titleSize = isDesktop ? (n.isOriginCore ? 11 : 10.5) : 8.2;
             ctx.font = n.isOriginCore
-              ? "800 11px Inter, system-ui, sans-serif"
-              : "700 10.5px Inter, system-ui, sans-serif";
+              ? `800 ${titleSize}px Inter, system-ui, sans-serif`
+              : `700 ${titleSize}px Inter, system-ui, sans-serif`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillStyle = n.isOriginCore
               ? `rgba(255, 255, 255, ${labelAlpha})`
               : `rgba(19, 67, 113, ${labelAlpha})`;
-            ctx.fillText(n.label, pos.x + 4, pos.y - 5);
+            ctx.fillText(n.label, pos.x + (isDesktop ? 4 : 3), pos.y - (isDesktop ? 5 : 3.5));
 
-            ctx.font = "600 8.5px Inter, system-ui, sans-serif";
-            ctx.fillStyle = n.isOriginCore
-              ? `rgba(216, 226, 235, ${0.9 * labelAlpha})`
-              : `rgba(84, 110, 138, ${0.9 * labelAlpha})`;
-            ctx.fillText(n.sublabel.toUpperCase(), pos.x + 2, pos.y + 9);
+            if (isDesktop) {
+              ctx.font = "600 8.5px Inter, system-ui, sans-serif";
+              ctx.fillStyle = n.isOriginCore
+                ? `rgba(216, 226, 235, ${0.9 * labelAlpha})`
+                : `rgba(84, 110, 138, ${0.9 * labelAlpha})`;
+              ctx.fillText(n.sublabel.toUpperCase(), pos.x + 2, pos.y + 9);
+            } else {
+              ctx.font = "600 6.5px Inter, system-ui, sans-serif";
+              ctx.fillStyle = n.isOriginCore
+                ? `rgba(216, 226, 235, ${0.9 * labelAlpha})`
+                : `rgba(84, 110, 138, ${0.9 * labelAlpha})`;
+              ctx.fillText(n.sublabel.toUpperCase(), pos.x + 2, pos.y + 6.5);
+            }
           }
 
           ctx.restore();

@@ -38,7 +38,6 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Headphones, Sparkles } from "lucide-react";
 import { useSpendCoins } from "@/hooks/useSpendCoins";
 import { useToast } from "@/hooks/use-toast";
-import { MobileHeroVisual } from "@/components/mobile/MobileHeroVisual";
 
 interface MentorshipTopic {
   id: string;
@@ -306,8 +305,12 @@ export default function Mentorship() {
             </Button>
           </div>
 
-          {/* Dedicated Mobile Flat Map & Live Meet Visual */}
-          <MobileHeroVisual variant="mentorship" />
+          {/* Shared Mobile Visual Slot — real Flat World Map & Meet flow resizes here on <1024px */}
+          <div
+            data-mobile-hero-slot
+            className="lg:hidden h-[290px] sm:h-[340px] w-full pointer-events-none"
+            aria-hidden="true"
+          />
         </div>
       </section>
 

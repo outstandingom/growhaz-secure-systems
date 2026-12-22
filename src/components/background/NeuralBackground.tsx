@@ -5,6 +5,7 @@ import { useLocation } from "react-router-dom";
 import { GlobeToNeuralMorph } from "./GlobeToNeuralMorph";
 import { GlobeToBlockchainMorph } from "./GlobeToBlockchainMorph";
 import { GlobeToMentorshipMorph, type MentorshipMapMode } from "./GlobeToMentorshipMorph";
+import { readMobileHeroSlot } from "@/lib/mobileHeroSlot";
 
 declare global {
   interface Window {
@@ -80,7 +81,58 @@ function ensureAmChartsLoaded(): Promise<void> {
 
 type BgScene = "home" | "security" | "blockchain" | "automation" | "mentorship" | "inner";
 
-function getSceneStyle(scene: BgScene, mentorshipMapMode: MentorshipMapMode): CSSProperties {
+function getSceneStyle(
+  scene: BgScene,
+  mentorshipMapMode: MentorshipMapMode,
+  isDesktop: boolean
+): CSSProperties {
+  if (!isDesktop) {
+    // Mobile: same real amCharts Globe / Flat Map resized cleanly & centered in [data-mobile-hero-slot]
+    const tx = "translateX(-50%) translateY(-50%)";
+    switch (scene) {
+      case "home":
+      case "security":
+        return {
+          opacity: 0.84,
+          transform: `${tx} scale(1)`,
+          transition: "transform 550ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms ease",
+        };
+      case "blockchain":
+      case "automation":
+        return {
+          opacity: 0,
+          transform: `${tx} scale(0.18)`,
+          transition: "transform 480ms cubic-bezier(0.4, 0, 0.2, 1), opacity 240ms ease 220ms",
+        };
+      case "mentorship":
+        if (mentorshipMapMode === "flat") {
+          return {
+            opacity: 0.95,
+            transform: `${tx} scale(0.96)`,
+            transition: "transform 580ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms ease",
+          };
+        }
+        if (mentorshipMapMode === "hidden") {
+          return {
+            opacity: 0,
+            transform: `${tx} scale(0.84)`,
+            transition: "transform 420ms ease-in-out, opacity 320ms ease",
+          };
+        }
+        return {
+          opacity: 0.84,
+          transform: `${tx} scale(1)`,
+          transition: "transform 580ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms ease",
+        };
+      default:
+        return {
+          opacity: 0.24,
+          transform: `${tx} scale(0.9)`,
+          transition: "transform 480ms ease-out, opacity 380ms ease",
+        };
+    }
+  }
+
   switch (scene) {
     case "home":
       return {
@@ -184,9 +236,45 @@ export function NeuralBackground() {
     setMentorshipMapMode(mode);
   }, []);
 
-  const globeStyle = getSceneStyle(scene, mentorshipMapMode);
+  const globeStyle = getSceneStyle(scene, mentorshipMapMode, isDesktop);
 
   const globeRef = useRef<HTMLDivElement | null>(null);
+  const baseOpacityRef = useRef<number>(Number(globeStyle.opacity ?? 0.78));
+  useEffect(() => {
+    baseOpacityRef.current = Number(globeStyle.opacity ?? 0.78);
+  }, [globeStyle.opacity]);
+
+  // Smoothly align the real amCharts globe/flat map into [data-mobile-hero-slot] on <1024px (zero React scroll churn)
+  useEffect(() => {
+    const syncMobilePosition = () => {
+      const el = globeRef.current;
+      if (!el) return;
+      if (isDesktop) {
+        el.style.top = "";
+        el.style.opacity = "";
+        return;
+      }
+      const slot = readMobileHeroSlot(window.innerWidth, window.innerHeight);
+      if (slot) {
+        el.style.top = `${slot.cy}px`;
+        const mult = 0.2 + slot.visibleRatio * 0.8;
+        el.style.opacity = String(baseOpacityRef.current * mult);
+      } else {
+        el.style.top = "52%";
+        el.style.opacity = String(baseOpacityRef.current * 0.32);
+      }
+    };
+
+    syncMobilePosition();
+    const tid = window.setTimeout(syncMobilePosition, 120);
+    window.addEventListener("scroll", syncMobilePosition, { passive: true });
+    window.addEventListener("resize", syncMobilePosition);
+    return () => {
+      window.clearTimeout(tid);
+      window.removeEventListener("scroll", syncMobilePosition);
+      window.removeEventListener("resize", syncMobilePosition);
+    };
+  }, [isDesktop, scene, mentorshipMapMode]);
   const chartRef = useRef<any>(null);
   const bgSeriesRef = useRef<any>(null);
   const graticuleSeriesRef = useRef<any>(null);
@@ -272,7 +360,6 @@ export function NeuralBackground() {
   }, [scene, mentorshipMapMode, startContinuousSpin]);
 
   useEffect(() => {
-    if (!isDesktop) return;
     let disposed = false;
     let root: any = null;
     const timers: number[] = [];
@@ -463,7 +550,7 @@ export function NeuralBackground() {
         root = null;
       }
     };
-  }, [isDesktop, startContinuousSpin]);
+  }, [startContinuousSpin]);
 
   return (
     <div
@@ -476,29 +563,26 @@ export function NeuralBackground() {
     >
       <div className="absolute inset-0 grid-pattern opacity-45" />
 
-      {/* Desktop-only right-side amCharts globe + interactive morph canvases (mobile renders dedicated inline visuals) */}
-      <div className="hidden lg:block">
-        {/* Persistent amCharts 5 3D World Globe (shrinks into central AI Core block on /automation) */}
-        <div
-          ref={globeRef}
-          className="absolute top-1/2 -right-24 sm:-right-20 lg:-right-10 w-[520px] h-[520px] sm:w-[680px] sm:h-[680px] lg:w-[820px] lg:h-[820px]"
-          style={globeStyle}
-        />
+      {/* Persistent amCharts 5 3D World Globe — same core element resized cleanly for mobile & desktop */}
+      <div
+        ref={globeRef}
+        className="absolute top-[52%] left-1/2 lg:left-auto lg:top-1/2 lg:-right-10 w-[320px] h-[320px] sm:w-[400px] sm:h-[400px] lg:w-[820px] lg:h-[820px]"
+        style={globeStyle}
+      />
 
-        {/* Globe Shrink -> AI Neural Block -> Replicating Business Task Neural Network on /automation */}
-        <GlobeToNeuralMorph active={isDesktop && scene === "automation"} />
+      {/* Globe Shrink -> AI Neural Block -> Replicating Business Task Neural Network on /automation */}
+      <GlobeToNeuralMorph active={scene === "automation"} />
 
-        {/* Globe Shrink -> 3D Isometric Genesis Block -> Replicating Blockchain on /blockchain, /blockchain-enterprise, /verify */}
-        <GlobeToBlockchainMorph active={isDesktop && scene === "blockchain"} />
+      {/* Globe Shrink -> 3D Isometric Genesis Block -> Replicating Blockchain on /blockchain, /blockchain-enterprise, /verify */}
+      <GlobeToBlockchainMorph active={scene === "blockchain"} />
 
-        {/* Globe -> Flat World Map Process -> Live 1-on-1 Meet -> Knowledge Graph -> Normal Globe on /mentorship */}
-        <GlobeToMentorshipMorph
-          active={isDesktop && scene === "mentorship"}
-          onMapModeChange={handleMentorshipMapMode}
-          globeContainerRef={globeRef}
-          globeChartRef={chartRef as MutableRefObject<any>}
-        />
-      </div>
+      {/* Globe -> Flat World Map Process -> Live 1-on-1 Meet -> Knowledge Graph -> Normal Globe on /mentorship */}
+      <GlobeToMentorshipMorph
+        active={scene === "mentorship"}
+        onMapModeChange={handleMentorshipMapMode}
+        globeContainerRef={globeRef}
+        globeChartRef={chartRef as MutableRefObject<any>}
+      />
     </div>
   );
 }

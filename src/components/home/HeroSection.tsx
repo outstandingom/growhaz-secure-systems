@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { Lock, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { MobileHeroVisual } from "@/components/mobile/MobileHeroVisual";
 
 export function HeroSection() {
   return (
@@ -69,8 +68,12 @@ export function HeroSection() {
             </Link>
           </div>
 
-          {/* Dedicated Mobile Globe Visual — renders below hero text/CTAs on <1024px */}
-          <MobileHeroVisual variant="home" />
+          {/* Shared Mobile Visual Slot — real amCharts 3D Globe resizes here on <1024px */}
+          <div
+            data-mobile-hero-slot
+            className="lg:hidden h-[290px] sm:h-[340px] w-full pointer-events-none"
+            aria-hidden="true"
+          />
 
           {/* Compact Stat Cards — neatly tucked beneath the left Hero CTAs */}
           <div

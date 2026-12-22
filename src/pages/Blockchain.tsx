@@ -34,7 +34,6 @@ import type { VerifyResult } from "@/types/blockchain";
 import { VerificationReport } from "@/components/blockchain/VerificationReport";
 import { ForensicLayer } from "@/components/blockchain/ForensicLayer";
 import { OnChainRegistryHub } from "@/components/chain/OnChainRegistryHub";
-import { MobileHeroVisual } from "@/components/mobile/MobileHeroVisual";
 
 
 const ARBITRUM_EXPLORER = "https://arbiscan.io";
@@ -260,8 +259,12 @@ export default function Blockchain() {
             ))}
           </div>
 
-          {/* Dedicated Mobile 3D Isometric Blockchain Visual */}
-          <MobileHeroVisual variant="blockchain" />
+          {/* Shared Mobile Visual Slot — real 3D Isometric Blockchain resizes here on <1024px */}
+          <div
+            data-mobile-hero-slot
+            className="lg:hidden h-[290px] sm:h-[340px] w-full pointer-events-none"
+            aria-hidden="true"
+          />
         </div>
       </section>
 

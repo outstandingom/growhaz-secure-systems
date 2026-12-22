@@ -20,7 +20,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { ConverterModal } from "@/components/ConverterModal";
 import { ForensicScannerModal } from "@/components/ForensicScannerModal";
 import { TitleMarquee } from "@/components/TitleMarquee";
-import { MobileHeroVisual } from "@/components/mobile/MobileHeroVisual";
 
 type Tool = {
   id: string;
@@ -160,8 +159,12 @@ export default function Automation() {
             />
           </div>
 
-          {/* Dedicated Mobile AI Neural Core Visual */}
-          <MobileHeroVisual variant="automation" />
+          {/* Shared Mobile Visual Slot — real AI Neural Network resizes here on <1024px */}
+          <div
+            data-mobile-hero-slot
+            className="lg:hidden h-[290px] sm:h-[340px] w-full pointer-events-none"
+            aria-hidden="true"
+          />
 
           <TitleMarquee />
         </div>
