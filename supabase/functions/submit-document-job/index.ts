@@ -127,9 +127,12 @@ Deno.serve(async (req) => {
     }
 
     const trackingId = String(form.get("trackingId") || "").trim();
-    let issueCost = Number(Deno.env.get("ANCHOR_PRICE_COINS") || "99");
+    const anchorOnBlockchain = String(form.get("anchorOnBlockchain") || "false").trim().toLowerCase() === "true";
+    const anchorProcessOnBlockchain =
+      String(form.get("anchorProcessOnBlockchain") || "false").trim().toLowerCase() === "true";
+    let issueCost = anchorOnBlockchain ? Number(Deno.env.get("ANCHOR_PRICE_COINS") || "99") : 0;
 
-    if (mode === "issue") {
+    if (mode === "issue" && anchorOnBlockchain) {
       const { data: rpcPrice, error: priceErr } = await admin.rpc("get_document_price_coins", {
         p_user_id: callerUserId,
         p_org_id: callerOrgId,
@@ -139,8 +142,8 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Charge coins server-side before dispatching issue jobs
-    if (mode === "issue" && issueCost > 0) {
+    // Charge coins server-side only when issuing with optional blockchain anchoring
+    if (mode === "issue" && anchorOnBlockchain && issueCost > 0) {
       const { error: payErr } = await admin.rpc("spend_user_coins", {
         p_user_id: callerUserId,
         p_amount: issueCost,
@@ -177,6 +180,8 @@ Deno.serve(async (req) => {
       mime_type: fileEntry.type || "",
       storage_path: storagePath,
       tracking_id: trackingId,
+      anchor_on_blockchain: anchorOnBlockchain,
+      anchor_process_on_blockchain: anchorProcessOnBlockchain,
       pricing_tier: pricingTier,
       coins_charged: chargedCoins,
     });

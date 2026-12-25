@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import csv
 import io
 import os
@@ -66,6 +67,100 @@ def _decode_text_bytes(file_bytes: bytes) -> str:
     return file_bytes.decode("utf-8", errors="replace")
 
 
+def _ocr_via_self_hosted(
+    file_bytes: bytes,
+    file_name: str,
+    mime_type: str,
+    warnings: list[str],
+) -> tuple[str, str] | None:
+    """
+    Send an image (or rendered PDF page) to the user's self-hosted OCR endpoint.
+    Supports both multipart/form-data OCR servers and OpenAI-compatible vision /chat/completions.
+    Returns (extracted_text, model_label) on success, or None to fall back to pytesseract.
+    """
+    url = (os.getenv("SELF_HOSTED_OCR_URL") or "").strip()
+    if not url:
+        return None
+
+    import requests
+
+    api_key = (os.getenv("SELF_HOSTED_OCR_API_KEY") or "").strip()
+    model_name = (os.getenv("SELF_HOSTED_OCR_MODEL") or "ocr-1").strip()
+    fmt = (os.getenv("SELF_HOSTED_OCR_FORMAT") or "auto").strip().lower()
+    use_openai = fmt == "openai" or (fmt == "auto" and url.rstrip("/").endswith("/chat/completions"))
+
+    headers: dict[str, str] = {}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+
+    try:
+        if use_openai:
+            mime = mime_type or "image/png"
+            b64 = base64.b64encode(file_bytes).decode("ascii")
+            payload = {
+                "model": model_name,
+                "temperature": 0,
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Extract ALL readable text verbatim from this document image. Return only the extracted text with original word order.",
+                            },
+                            {
+                                "type": "image_url",
+                                "image_url": {"url": f"data:{mime};base64,{b64}"},
+                            },
+                        ],
+                    }
+                ],
+            }
+            resp = requests.post(url, headers={**headers, "Content-Type": "application/json"}, json=payload, timeout=90)
+            resp.raise_for_status()
+            data = resp.json()
+            text = (
+                ((data.get("choices") or [{}])[0].get("message") or {}).get("content")
+                or data.get("text")
+                or ""
+            )
+            if isinstance(text, list):
+                text = " ".join(str(part.get("text") or "") for part in text if isinstance(part, dict))
+            text = str(text).strip()
+            if text:
+                return text, f"self-hosted:{model_name}"
+        else:
+            resp = requests.post(
+                url,
+                headers=headers,
+                files={"file": (file_name or "document.png", file_bytes, mime_type or "application/octet-stream")},
+                data={"model": model_name},
+                timeout=90,
+            )
+            resp.raise_for_status()
+            ctype = (resp.headers.get("content-type") or "").lower()
+            if "application/json" in ctype:
+                data = resp.json()
+                text = (
+                    data.get("text")
+                    or data.get("markdown")
+                    or data.get("content")
+                    or data.get("result")
+                    or ((data.get("data") or {}).get("text") if isinstance(data.get("data"), dict) else "")
+                    or ""
+                )
+                text = str(text).strip()
+            else:
+                text = resp.text.strip()
+            if text:
+                return text, f"self-hosted:{model_name}"
+    except Exception as exc:
+        warnings.append(f"Self-hosted OCR fallback to pytesseract: {exc}")
+        return None
+
+    return None
+
+
 def _ocr_pil_image(img: Any, warnings: list[str]) -> str:
     try:
         import pytesseract
@@ -108,14 +203,28 @@ def _extract_pdf(file_bytes: bytes, warnings: list[str]) -> tuple[str, str, bool
         return digital_text, "pypdf", False
 
     images = convert_from_bytes(file_bytes, dpi=250)
-    ocr_pages = [_ocr_pil_image(im, warnings) for im in images]
+    ocr_pages: list[str] = []
+    used_self_hosted = ""
+    for idx, im in enumerate(images):
+        buf = io.BytesIO()
+        im.save(buf, format="PNG")
+        sh = _ocr_via_self_hosted(buf.getvalue(), f"page_{idx + 1}.png", "image/png", warnings)
+        if sh:
+            ocr_pages.append(sh[0])
+            used_self_hosted = sh[1]
+        else:
+            ocr_pages.append(_ocr_pil_image(im, warnings))
     ocr_text = "\n".join(ocr_pages).strip()
     if ocr_text:
-        return ocr_text, "pdf2image+pytesseract", True
+        return ocr_text, used_self_hosted or "pdf2image+pytesseract", True
     return digital_text, "pypdf", False
 
 
-def _extract_image(file_bytes: bytes, warnings: list[str]) -> tuple[str, str, bool]:
+def _extract_image(file_bytes: bytes, file_name: str, mime_type: str, warnings: list[str]) -> tuple[str, str, bool]:
+    sh = _ocr_via_self_hosted(file_bytes, file_name, mime_type or "image/png", warnings)
+    if sh:
+        return sh[0], sh[1], True
+
     try:
         from PIL import Image
     except ImportError as exc:
@@ -164,7 +273,7 @@ def extract_text(file_bytes: bytes, file_name: str, mime_type: str = "") -> dict
     if ext == "pdf":
         raw_text, method, ocr_used = _extract_pdf(file_bytes, warnings)
     elif ext in IMAGE_EXTS:
-        raw_text, method, ocr_used = _extract_image(file_bytes, warnings)
+        raw_text, method, ocr_used = _extract_image(file_bytes, file_name, mime_type, warnings)
     elif ext == "docx":
         raw_text, method, ocr_used = _extract_docx(file_bytes)
     elif ext == "csv":

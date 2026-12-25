@@ -103,6 +103,7 @@ class TestV2DocEngine(unittest.TestCase):
             "storage_path": "user-1/degree.pdf",
             "coins_charged": 99,
             "tracking_id": "GHZ-TEST-0001",
+            "anchor_on_blockchain": True,
         }
         fake_chain = {
             "onchain_status": "anchored",
@@ -171,6 +172,99 @@ class TestV2DocEngine(unittest.TestCase):
             with patch.object(worker, "verify_onchain", return_value={"exists": False, "reachable": False, "onchain_status": "rpc_unreachable", "revoked": False, "superseded": False}):
                 res_inc = worker._process_verify(FakeDb(), job, b"same-bytes")
                 self.assertEqual(res_inc["result"]["validation"]["status"], "inconclusive")
+
+    def test_db_first_issue_and_verify_without_blockchain(self) -> None:
+        raw = "GrowHaz University Bachelor of Technology Computer Science 2026 Roll CS101"
+        stored_docs: list[dict] = []
+
+        class FakeDb:
+            def insert(self, table: str, payload):
+                if table == "verified_documents":
+                    row = {**payload, "id": "db-doc-1"}
+                    stored_docs.append(row)
+                    return [row]
+                return []
+
+            def select(self, table: str, params: dict):
+                if table == "verified_documents":
+                    return list(stored_docs)
+                return []
+
+        db = FakeDb()
+        issue_job = {
+            "id": "job-db-1",
+            "user_id": "user-db",
+            "file_name": "marksheet.pdf",
+            "storage_path": "user-db/marksheet.pdf",
+            "coins_charged": 0,
+            "tracking_id": "GHZ-DB-0001",
+            "anchor_on_blockchain": False,
+        }
+        with patch.object(worker, "extract_text", return_value={"raw_text": raw, "method": "self-hosted:ocr-1", "ocr_used": True}), \
+             patch.object(worker, "_pin_to_pinata", return_value={"cid": "", "url": ""}), \
+             patch.object(worker, "anchor_document") as mock_anchor:
+            out = worker._process_issue(db, issue_job, b"orig-file-bytes")
+            mock_anchor.assert_not_called()
+
+        self.assertEqual(stored_docs[0]["status"], "verified")
+        self.assertEqual(stored_docs[0]["anchor_status"], "offchain_db")
+        self.assertFalse(stored_docs[0]["anchor_on_blockchain"])
+        self.assertGreater(len(stored_docs[0]["word_hashes"]), 5)
+        self.assertEqual(out["result"]["verification_mode"], "database_ledger")
+
+        # Now verify slightly re-saved PDF with identical content — must NEVER call verify_onchain
+        verify_job = {
+            "id": "job-db-2",
+            "user_id": "user-db",
+            "file_name": "marksheet-copy.pdf",
+            "tracking_id": "GHZ-DB-0001",
+        }
+        with patch.object(worker, "extract_text", return_value={"raw_text": raw, "method": "self-hosted:ocr-1", "ocr_used": True}), \
+             patch.object(worker, "verify_onchain") as mock_verify_chain:
+            vres = worker._process_verify(db, verify_job, b"recompressed-bytes")
+            mock_verify_chain.assert_not_called()
+
+        self.assertEqual(vres["result"]["validation"]["status"], "authentic")
+        self.assertEqual(vres["result"]["verification_mode"], "database_ledger")
+        self.assertEqual(vres["result"]["score_breakdown"]["word_hash_match_percent"], 100.0)
+        self.assertEqual(
+            vres["result"]["score_breakdown"]["matched_word_count"],
+            vres["result"]["score_breakdown"]["expected_word_count"],
+        )
+
+    def test_word_hash_matching_detects_edits(self) -> None:
+        from backend.doc_engine.scorer import score_document
+        orig_text = "Certificate awarded to Rahul Sharma for completing full stack cybersecurity training in Bhopal"
+        edited_text = "Certificate awarded to Rahul Verma for completing full stack cybersecurity training in Indore"
+        orig_tree = build_merkle_tree(orig_text, file_bytes=b"a")
+        edited_tree = build_merkle_tree(edited_text, file_bytes=b"b")
+        registered = {
+            "id": "doc-edit",
+            "file_hash": orig_tree["file_hash"],
+            "content_hash": orig_tree["content_hash"],
+            "merkle_root": orig_tree["merkle_root"],
+            "normalized_text": orig_tree["normalized_text"],
+            "chunk_hashes": orig_tree["chunk_hashes"],
+            "shingle_hashes": orig_tree["shingle_hashes"],
+            "word_hashes": orig_tree["word_hashes"],
+        }
+        uploaded = {
+            "raw_text": edited_text,
+            "file_hash": edited_tree["file_hash"],
+            "content_hash": edited_tree["content_hash"],
+            "merkle_root": edited_tree["merkle_root"],
+            "normalized_text": edited_tree["normalized_text"],
+            "chunk_hashes": edited_tree["chunk_hashes"],
+            "shingle_hashes": edited_tree["shingle_hashes"],
+            "word_hashes": edited_tree["word_hashes"],
+        }
+        res = score_document(uploaded, registered)
+        bd = res["score_breakdown"]
+        self.assertLess(bd["word_hash_match_percent"], 100.0)
+        self.assertGreater(bd["word_hash_match_percent"], 70.0)
+        self.assertEqual(bd["missing_word_count"], 2)
+        self.assertEqual(bd["added_word_count"], 2)
+        self.assertGreaterEqual(len(res["word_diffs"]), 2)
 
     def test_run_job_idempotency_skips_completed(self) -> None:
         with patch.dict(os.environ, {"SUPABASE_URL": "https://example.supabase.co", "SUPABASE_SERVICE_ROLE_KEY": "test"}):

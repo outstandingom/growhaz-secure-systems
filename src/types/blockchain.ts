@@ -9,6 +9,13 @@ export interface VerificationScoreBreakdown {
   char_similarity?: number;
   ngram_similarity?: number;
   token_f1?: number;
+  word_hash_match_percent?: number;
+  word_hash_sequence_percent?: number;
+  matched_word_count?: number;
+  expected_word_count?: number;
+  uploaded_word_count?: number;
+  missing_word_count?: number;
+  added_word_count?: number;
   file_hash_match: boolean;
   content_hash_match: boolean;
   merkle_root_match: boolean;
@@ -52,6 +59,8 @@ export interface VerifyResult {
   score_breakdown?: VerificationScoreBreakdown;
   word_diffs?: WordDiff[];
   match_tier?: string;
+  verification_mode?: "database_ledger" | "blockchain_and_db";
+  ocr_model?: string;
   chain_tx_hash?: string;
   chain_block_number?: number | null;
   chain_network?: string;

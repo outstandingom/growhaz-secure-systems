@@ -64,6 +64,11 @@ def create_chunks(tokens: list[str], chunk_size: int = 100) -> list[str]:
     ]
 
 
+def compute_word_hashes(tokens: list[str]) -> list[dict[str, Any]]:
+    """Compute ordered per-word SHA-256 digests so word-level match % and tamper diffs are verifiable."""
+    return [{"i": idx, "h": sha256_text(tok)} for idx, tok in enumerate(tokens)]
+
+
 def compute_shingle_hashes(tokens: list[str], k: int = 3) -> list[str]:
     """Sliding k-word shingle hashes so single-word OCR insertions don't break all chunk matches."""
     if not tokens:
@@ -111,6 +116,7 @@ def build_merkle_tree(
 
     shingle_k = 2 if len(tokens) < 10 else 3
     shingle_hashes = compute_shingle_hashes(tokens, k=shingle_k)
+    word_hashes = compute_word_hashes(tokens)
 
     return {
         "file_hash": sha256_bytes(file_bytes) if file_bytes is not None else "",
@@ -121,6 +127,8 @@ def build_merkle_tree(
         "levels": levels_hex,
         "chunk_hashes": chunk_hashes,
         "shingle_hashes": shingle_hashes,
+        "word_hashes": word_hashes,
+        "word_count": len(tokens),
         "total_tokens": len(tokens),
         "total_chunks": len(chunks),
     }

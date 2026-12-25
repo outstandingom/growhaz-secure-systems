@@ -7,7 +7,7 @@ from collections import Counter
 from typing import Any
 
 from .extractor import extract_critical_fields
-from .merkle import compute_shingle_hashes, create_chunks, normalize_for_merkle, sha256_text, tokenize
+from .merkle import compute_shingle_hashes, compute_word_hashes, create_chunks, normalize_for_merkle, sha256_text, tokenize
 
 
 def _eq_hash(a: str | None, b: str | None) -> bool:
@@ -115,8 +115,66 @@ def _compute_word_diffs(reg_tokens: list[str], up_tokens: list[str], limit: int 
     return diffs
 
 
+def _extract_hash_list(raw_hashes: Any, fallback_tokens: list[str] | None = None) -> list[str]:
+    if isinstance(raw_hashes, list) and raw_hashes:
+        out: list[str] = []
+        for item in raw_hashes:
+            if isinstance(item, dict) and item.get("h"):
+                out.append(str(item["h"]).strip().lower())
+            elif isinstance(item, str) and item.strip():
+                out.append(item.strip().lower())
+        if out:
+            return out
+    if fallback_tokens:
+        return [sha256_text(t) for t in fallback_tokens]
+    return []
+
+
+def _score_word_hashes(reg_hashes: list[str], up_hashes: list[str]) -> dict[str, Any]:
+    """Compare per-word SHA-256 digests using both multiset overlap (F1) and ordered sequence ratio."""
+    expected_n = len(reg_hashes)
+    uploaded_n = len(up_hashes)
+    if expected_n == 0 and uploaded_n == 0:
+        return {
+            "word_hash_match_percent": 100.0,
+            "word_hash_sequence_percent": 100.0,
+            "matched_word_count": 0,
+            "expected_word_count": 0,
+            "uploaded_word_count": 0,
+            "missing_word_count": 0,
+            "added_word_count": 0,
+        }
+    if expected_n == 0 or uploaded_n == 0:
+        return {
+            "word_hash_match_percent": 0.0,
+            "word_hash_sequence_percent": 0.0,
+            "matched_word_count": 0,
+            "expected_word_count": expected_n,
+            "uploaded_word_count": uploaded_n,
+            "missing_word_count": expected_n,
+            "added_word_count": uploaded_n,
+        }
+
+    c_reg = Counter(reg_hashes)
+    c_up = Counter(up_hashes)
+    matched_n = sum((c_reg & c_up).values())
+    precision = matched_n / uploaded_n
+    recall = matched_n / expected_n
+    f1 = (2 * precision * recall / (precision + recall) * 100.0) if (precision + recall) > 0 else 0.0
+    seq_ratio = difflib.SequenceMatcher(None, reg_hashes, up_hashes, autojunk=False).ratio() * 100.0
+    return {
+        "word_hash_match_percent": round(f1, 2),
+        "word_hash_sequence_percent": round(seq_ratio, 2),
+        "matched_word_count": matched_n,
+        "expected_word_count": expected_n,
+        "uploaded_word_count": uploaded_n,
+        "missing_word_count": max(0, expected_n - matched_n),
+        "added_word_count": max(0, uploaded_n - matched_n),
+    }
+
+
 def _hydrate_registered(registered: dict[str, Any]) -> dict[str, Any]:
-    """Ensure normalized_text, chunk_hashes, shingle_hashes, and critical_fields exist."""
+    """Ensure normalized_text, chunk_hashes, shingle_hashes, word_hashes, and critical_fields exist."""
     norm = registered.get("normalized_text") or ""
     if not norm:
         # Fallback: construct text from extracted_data if legacy row lacks normalized_text
@@ -132,6 +190,7 @@ def _hydrate_registered(registered: dict[str, Any]) -> dict[str, Any]:
 
     shingle_k = 2 if len(tokens) < 10 else 3
     shingle_hashes = registered.get("shingle_hashes") or compute_shingle_hashes(tokens, k=shingle_k)
+    word_hashes = registered.get("word_hashes") or compute_word_hashes(tokens)
 
     crit = registered.get("critical_fields")
     if not crit or not isinstance(crit, dict) or not any(crit.values()):
@@ -143,6 +202,7 @@ def _hydrate_registered(registered: dict[str, Any]) -> dict[str, Any]:
         "tokens": tokens,
         "chunk_hashes": chunk_hashes,
         "shingle_hashes": shingle_hashes,
+        "word_hashes": word_hashes,
         "critical_fields": crit,
     }
 
@@ -193,6 +253,12 @@ def score_document(
     token_f1 = round(_token_f1(up_tokens, reg_tokens), 2)
     text_score = round(0.40 * char_similarity + 0.35 * ngram_similarity + 0.25 * token_f1, 2)
 
+    # Word-level SHA-256 hash comparison (multiset F1 + ordered sequence match)
+    reg_word_hashes = _extract_hash_list(reg.get("word_hashes"), reg_tokens)
+    up_word_hashes = _extract_hash_list(uploaded.get("word_hashes"), up_tokens)
+    word_hash_stats = _score_word_hashes(reg_word_hashes, up_word_hashes)
+    word_hash_match_percent = word_hash_stats["word_hash_match_percent"]
+
     # Critical field tamper guard
     up_crit = uploaded.get("critical_fields") or extract_critical_fields(uploaded.get("raw_text") or up_norm)
     reg_crit = reg.get("critical_fields") or {}
@@ -222,11 +288,11 @@ def score_document(
             "Raw file bytes differ (safe re-export, compression, or format conversion)."
         )
     else:
-        # On very short texts (< 15 tokens), word-shingle Jaccard is overly coarse for a 1-char OCR typo
+        # Combine text similarity, word-hash match %, and chunk/shingle overlap
         weighted_score = (
-            text_score
-            if len(reg_tokens) < 15
-            else round(0.75 * text_score + 0.25 * chunk_score, 2)
+            round(0.60 * text_score + 0.40 * word_hash_match_percent, 2)
+            if len(reg_tokens) < 10
+            else round(0.50 * text_score + 0.30 * word_hash_match_percent + 0.20 * chunk_score, 2)
         )
         if critical_mismatch:
             overall_score = min(weighted_score, 55.0)
@@ -279,6 +345,7 @@ def score_document(
             "char_similarity": char_similarity,
             "ngram_similarity": ngram_similarity,
             "token_f1": token_f1,
+            **word_hash_stats,
             "file_hash_match": file_hash_match,
             "content_hash_match": content_hash_match,
             "merkle_root_match": merkle_root_match,

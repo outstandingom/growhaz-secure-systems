@@ -58,6 +58,10 @@ jobs:
           CHAIN_EXPLORER_URL: ${{ vars.CHAIN_EXPLORER_URL || 'https://arbiscan.io' }}
           PINATA_JWT: ${{ secrets.PINATA_JWT }}
           KMS_ENCRYPTION_KEY: ${{ secrets.KMS_ENCRYPTION_KEY }}
-          REQUIRE_ONCHAIN: ${{ vars.REQUIRE_ONCHAIN || 'true' }}
+          REQUIRE_ONCHAIN: ${{ vars.REQUIRE_ONCHAIN || 'false' }}
+          SELF_HOSTED_OCR_URL: ${{ secrets.SELF_HOSTED_OCR_URL }}
+          SELF_HOSTED_OCR_API_KEY: ${{ secrets.SELF_HOSTED_OCR_API_KEY }}
+          SELF_HOSTED_OCR_MODEL: ${{ vars.SELF_HOSTED_OCR_MODEL || 'ocr-1' }}
+          SELF_HOSTED_OCR_FORMAT: ${{ vars.SELF_HOSTED_OCR_FORMAT || 'auto' }}
         run: |
           python -m backend.doc_engine.worker --job-id "${{ github.event.inputs.job_id }}"

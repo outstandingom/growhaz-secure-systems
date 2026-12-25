@@ -62,6 +62,18 @@ export function VerificationReport({ result }: VerificationReportProps) {
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-semibold capitalize">{result.validation.status}</span>
             <Badge variant="outline">{result.document_type}</Badge>
+            <Badge
+              variant="outline"
+              className={
+                result.verification_mode === "blockchain_and_db"
+                  ? "border-primary/40 text-primary bg-primary/10"
+                  : "border-[#134371]/30 text-[#134371] bg-[#F4F7FA]"
+              }
+            >
+              {result.verification_mode === "blockchain_and_db"
+                ? "Arbitrum One On-Chain + DB"
+                : "Database Ledger Verified"}
+            </Badge>
             {result.verification_score !== undefined && (
               <Badge
                 className={
@@ -110,7 +122,20 @@ export function VerificationReport({ result }: VerificationReportProps) {
             />
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs">
+            <div className="p-2.5 rounded-lg bg-background/60 border border-border">
+              <span className="text-[10px] uppercase text-muted-foreground block">Word-Hash Match</span>
+              <strong className="text-sm text-[#134371]">
+                {result.score_breakdown.word_hash_match_percent !== undefined
+                  ? `${result.score_breakdown.word_hash_match_percent}%`
+                  : "—"}
+              </strong>
+              {result.score_breakdown.expected_word_count !== undefined && (
+                <span className="text-[10px] text-muted-foreground block">
+                  {result.score_breakdown.matched_word_count ?? 0}/{result.score_breakdown.expected_word_count} words
+                </span>
+              )}
+            </div>
             <div className="p-2.5 rounded-lg bg-background/60 border border-border">
               <span className="text-[10px] uppercase text-muted-foreground block">Text / OCR Match</span>
               <strong className="text-sm">
