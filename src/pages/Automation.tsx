@@ -20,7 +20,11 @@ import {
 import { Link, useNavigate } from "react-router-dom";
 import { ConverterModal } from "@/components/ConverterModal";
 import { ForensicScannerModal } from "@/components/ForensicScannerModal";
-import { MobileArmorDownloadSection, MOBILE_ARMOR_APK_URL } from "@/components/MobileArmorDownloadSection";
+import {
+  MobileArmorDownloadSection,
+  MOBILE_ARMOR_APK_URL,
+  useLatestMobileArmorRelease,
+} from "@/components/MobileArmorDownloadSection";
 import { TitleMarquee } from "@/components/TitleMarquee";
 
 type Tool = {
@@ -112,8 +116,15 @@ export default function Automation() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isConverterOpen, setIsConverterOpen] = useState(false);
   const [isForensicOpen, setIsForensicOpen] = useState(false);
+  const latestArmor = useLatestMobileArmorRelease();
 
-  const filteredTools = tools.filter((tool) =>
+  const resolvedTools = tools.map((tool) =>
+    tool.id === "growhaz-mobile-armor"
+      ? { ...tool, url: latestArmor.apkUrl, price: `Free (${latestArmor.version})` }
+      : tool
+  );
+
+  const filteredTools = resolvedTools.filter((tool) =>
     `${tool.name} ${tool.description}`
       .toLowerCase()
       .includes(searchQuery.toLowerCase())

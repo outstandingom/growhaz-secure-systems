@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   Shield,
   Lock,
@@ -15,6 +16,82 @@ export const MOBILE_ARMOR_APK_URL =
   "https://github.com/outstandingom/growhaz-android-verify/releases/download/v2.0.0/growhaz-verify-armor-v2.0.0.apk";
 export const MOBILE_ARMOR_RELEASE_URL =
   "https://github.com/outstandingom/growhaz-android-verify/releases/tag/v2.0.0";
+const LATEST_RELEASE_API =
+  "https://api.github.com/repos/outstandingom/growhaz-android-verify/releases/latest";
+
+export interface LatestMobileArmorRelease {
+  version: string;
+  apkUrl: string;
+  releaseUrl: string;
+  sizeLabel: string;
+}
+
+const DEFAULT_RELEASE: LatestMobileArmorRelease = {
+  version: "v2.0.0",
+  apkUrl: MOBILE_ARMOR_APK_URL,
+  releaseUrl: MOBILE_ARMOR_RELEASE_URL,
+  sizeLabel: "83.7 MB",
+};
+
+let cachedRelease: LatestMobileArmorRelease | null = null;
+let inflightPromise: Promise<LatestMobileArmorRelease> | null = null;
+
+async function fetchLatestRelease(): Promise<LatestMobileArmorRelease> {
+  if (cachedRelease) return cachedRelease;
+  if (!inflightPromise) {
+    inflightPromise = fetch(LATEST_RELEASE_API, {
+      headers: { Accept: "application/vnd.github+json" },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || !data.tag_name) return DEFAULT_RELEASE;
+        const assets = Array.isArray(data.assets) ? data.assets : [];
+        const apkAsset =
+          assets.find(
+            (a: { name?: string; browser_download_url?: string }) =>
+              typeof a?.name === "string" &&
+              a.name.endsWith(".apk") &&
+              !a.name.endsWith("-latest.apk")
+          ) ||
+          assets.find(
+            (a: { name?: string }) =>
+              typeof a?.name === "string" && a.name.endsWith(".apk")
+          );
+        if (!apkAsset?.browser_download_url) return DEFAULT_RELEASE;
+        const sizeLabel =
+          typeof apkAsset.size === "number" && apkAsset.size > 0
+            ? `${(apkAsset.size / (1024 * 1024)).toFixed(1)} MB`
+            : DEFAULT_RELEASE.sizeLabel;
+        cachedRelease = {
+          version: String(data.tag_name),
+          apkUrl: String(apkAsset.browser_download_url),
+          releaseUrl: String(data.html_url || DEFAULT_RELEASE.releaseUrl),
+          sizeLabel,
+        };
+        return cachedRelease;
+      })
+      .catch(() => DEFAULT_RELEASE);
+  }
+  return inflightPromise;
+}
+
+export function useLatestMobileArmorRelease(): LatestMobileArmorRelease {
+  const [release, setRelease] = useState<LatestMobileArmorRelease>(
+    cachedRelease ?? DEFAULT_RELEASE
+  );
+
+  useEffect(() => {
+    let active = true;
+    fetchLatestRelease().then((latest) => {
+      if (active) setRelease(latest);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return release;
+}
 
 const features = [
   {
@@ -62,6 +139,8 @@ const installSteps = [
 ];
 
 export function MobileArmorDownloadSection() {
+  const latest = useLatestMobileArmorRelease();
+
   return (
     <div
       id="mobile-armor-app"
@@ -81,7 +160,7 @@ export function MobileArmorDownloadSection() {
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#134371] border border-[#DB0D75]/70 text-white">
               <span className="w-2 h-2 rounded-full bg-[#DB0D75]" />
               <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-white">
-                Official Android App · v2.0.0
+                Official Android App · {latest.version}
               </span>
             </div>
             <h2 className="text-xl sm:text-2xl md:text-3xl font-black uppercase tracking-tight text-[#134371]">
@@ -98,7 +177,7 @@ export function MobileArmorDownloadSection() {
 
         <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-3 shrink-0">
           <a
-            href={MOBILE_ARMOR_APK_URL}
+            href={latest.apkUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="w-full sm:w-auto"
@@ -108,11 +187,11 @@ export function MobileArmorDownloadSection() {
               className="w-full sm:w-auto bg-[#DB0D75] hover:bg-[#B80A62] text-white font-semibold rounded-md gap-2"
             >
               <Download className="w-4 h-4" />
-              Download Android APK (v2.0.0)
+              Download Android APK ({latest.version})
             </Button>
           </a>
           <a
-            href={MOBILE_ARMOR_RELEASE_URL}
+            href={latest.releaseUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="w-full sm:w-auto"
@@ -131,8 +210,8 @@ export function MobileArmorDownloadSection() {
 
       {/* Meta Line */}
       <p className="mt-4 text-xs font-medium text-[#546E8A]">
-        Android 8.0+ (API 26–36) · 83.6 MB · Free · No Login Required for Mobile
-        Armor
+        Android 8.0+ (API 26–36) · {latest.sizeLabel} · Free · Always Latest
+        Release · No Login Required for Mobile Armor
       </p>
 
       {/* 6 Feature Cards */}
