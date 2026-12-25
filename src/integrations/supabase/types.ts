@@ -1197,6 +1197,91 @@ export type Database = {
         }
         Relationships: []
       }
+      document_jobs: {
+        Row: {
+          attempt_count: number
+          coins_charged: number
+          created_at: string
+          dead_lettered: boolean
+          document_id: string | null
+          error_message: string | null
+          file_name: string
+          id: string
+          idempotency_key: string | null
+          max_attempts: number
+          mime_type: string | null
+          mode: string
+          org_id: string | null
+          pricing_tier: string
+          result: Json | null
+          status: string
+          storage_path: string
+          tracking_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_count?: number
+          coins_charged?: number
+          created_at?: string
+          dead_lettered?: boolean
+          document_id?: string | null
+          error_message?: string | null
+          file_name: string
+          id?: string
+          idempotency_key?: string | null
+          max_attempts?: number
+          mime_type?: string | null
+          mode: string
+          org_id?: string | null
+          pricing_tier?: string
+          result?: Json | null
+          status?: string
+          storage_path: string
+          tracking_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempt_count?: number
+          coins_charged?: number
+          created_at?: string
+          dead_lettered?: boolean
+          document_id?: string | null
+          error_message?: string | null
+          file_name?: string
+          id?: string
+          idempotency_key?: string | null
+          max_attempts?: number
+          mime_type?: string | null
+          mode?: string
+          org_id?: string | null
+          pricing_tier?: string
+          result?: Json | null
+          status?: string
+          storage_path?: string
+          tracking_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_jobs_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "verified_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_jobs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "trust_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       errors: {
         Row: {
           browser: string | null
@@ -2742,6 +2827,305 @@ export type Database = {
         }
         Relationships: []
       }
+      trust_api_keys: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          expires_at: string | null
+          id: string
+          key_hash: string
+          key_prefix: string
+          org_id: string
+          revoked_at: string | null
+          scopes: string[]
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          key_hash: string
+          key_prefix: string
+          org_id: string
+          revoked_at?: string | null
+          scopes?: string[]
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          key_hash?: string
+          key_prefix?: string
+          org_id?: string
+          revoked_at?: string | null
+          scopes?: string[]
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trust_api_keys_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "trust_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trust_issuer_keys: {
+        Row: {
+          created_at: string
+          ecdsa_address: string
+          encrypted_ecdsa_privkey: string
+          encrypted_ml_dsa_65_privkey: string
+          expires_at: string | null
+          id: string
+          key_id_hash: string
+          key_id_label: string
+          key_version: number
+          ml_dsa_65_public_key_b64: string
+          org_id: string
+          pqc_public_key_hash: string
+          revoked_at: string | null
+          revoked_by: string | null
+          role_mask: number
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ecdsa_address: string
+          encrypted_ecdsa_privkey: string
+          encrypted_ml_dsa_65_privkey: string
+          expires_at?: string | null
+          id?: string
+          key_id_hash: string
+          key_id_label: string
+          key_version?: number
+          ml_dsa_65_public_key_b64: string
+          org_id: string
+          pqc_public_key_hash: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          role_mask?: number
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          ecdsa_address?: string
+          encrypted_ecdsa_privkey?: string
+          encrypted_ml_dsa_65_privkey?: string
+          expires_at?: string | null
+          id?: string
+          key_id_hash?: string
+          key_id_label?: string
+          key_version?: number
+          ml_dsa_65_public_key_b64?: string
+          org_id?: string
+          pqc_public_key_hash?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          role_mask?: number
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trust_issuer_keys_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "trust_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trust_org_members: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          id: string
+          org_id: string
+          role: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          id?: string
+          org_id: string
+          role: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          id?: string
+          org_id?: string
+          role?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trust_org_members_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "trust_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trust_organizations: {
+        Row: {
+          api_key_hash: string
+          api_key_prefix: string
+          approved_at: string | null
+          approved_by: string | null
+          contact_email: string | null
+          created_at: string
+          domain: string | null
+          id: string
+          onchain_explorer_url: string | null
+          onchain_profile_block: number | null
+          onchain_profile_tx: string | null
+          org_name: string
+          org_type: string
+          price_per_document: number
+          pricing_tier: string
+          registration_number: string | null
+          relayer_address: string | null
+          require_approval: boolean
+          status: string
+          suspended_reason: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          api_key_hash: string
+          api_key_prefix: string
+          approved_at?: string | null
+          approved_by?: string | null
+          contact_email?: string | null
+          created_at?: string
+          domain?: string | null
+          id?: string
+          onchain_explorer_url?: string | null
+          onchain_profile_block?: number | null
+          onchain_profile_tx?: string | null
+          org_name: string
+          org_type?: string
+          price_per_document?: number
+          pricing_tier?: string
+          registration_number?: string | null
+          relayer_address?: string | null
+          require_approval?: boolean
+          status?: string
+          suspended_reason?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          api_key_hash?: string
+          api_key_prefix?: string
+          approved_at?: string | null
+          approved_by?: string | null
+          contact_email?: string | null
+          created_at?: string
+          domain?: string | null
+          id?: string
+          onchain_explorer_url?: string | null
+          onchain_profile_block?: number | null
+          onchain_profile_tx?: string | null
+          org_name?: string
+          org_type?: string
+          price_per_document?: number
+          pricing_tier?: string
+          registration_number?: string | null
+          relayer_address?: string | null
+          require_approval?: boolean
+          status?: string
+          suspended_reason?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      trust_verification_steps: {
+        Row: {
+          created_at: string
+          document_id: string
+          id: string
+          notes: string | null
+          org_id: string | null
+          status: string
+          step_name: string
+          step_order: number
+          tx_hash: string | null
+          updated_at: string
+          verified_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          document_id: string
+          id?: string
+          notes?: string | null
+          org_id?: string | null
+          status?: string
+          step_name: string
+          step_order?: number
+          tx_hash?: string | null
+          updated_at?: string
+          verified_by?: string
+        }
+        Update: {
+          created_at?: string
+          document_id?: string
+          id?: string
+          notes?: string | null
+          org_id?: string | null
+          status?: string
+          step_name?: string
+          step_order?: number
+          tx_hash?: string | null
+          updated_at?: string
+          verified_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trust_verification_steps_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "verified_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trust_verification_steps_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "trust_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -2840,8 +3224,10 @@ export type Database = {
           file_hash_match: boolean
           id: string
           matched_document_id: string | null
+          score_breakdown: Json | null
           status: string
           user_id: string
+          verification_score: number | null
         }
         ComputedFields: never
         Insert: {
@@ -2854,8 +3240,10 @@ export type Database = {
           file_hash_match?: boolean
           id?: string
           matched_document_id?: string | null
+          score_breakdown?: Json | null
           status?: string
           user_id: string
+          verification_score?: number | null
         }
         Update: {
           content_hash?: string
@@ -2867,8 +3255,10 @@ export type Database = {
           file_hash_match?: boolean
           id?: string
           matched_document_id?: string | null
+          score_breakdown?: Json | null
           status?: string
           user_id?: string
+          verification_score?: number | null
         }
         Relationships: []
       }
@@ -2879,6 +3269,8 @@ export type Database = {
           anchor_error: string | null
           anchor_status: string
           anchored_at: string | null
+          approver_key_id: string | null
+          approver_user_id: string | null
           blockchain_tx: string | null
           chain_block_hash: string | null
           chain_block_number: number | null
@@ -2887,9 +3279,12 @@ export type Database = {
           chain_issuer_address: string | null
           chain_network: string | null
           chain_tx_hash: string | null
+          chunk_hashes: Json | null
           content_hash: string
           created_at: string
+          critical_fields: Json | null
           document_name: string
+          document_state: string
           document_type: string | null
           extracted_data: Json | null
           file_hash: string
@@ -2897,14 +3292,32 @@ export type Database = {
           ipfs_cid: string | null
           ipfs_url: string | null
           is_public: boolean
+          issuer_ecdsa_address: string | null
+          issuer_key_id: string | null
           issuer_name: string | null
+          issuer_signature: string | null
+          issuer_user_id: string | null
           knowledge_graph: Json | null
+          last_updated: string | null
           merkle_root: string | null
+          normalized_text: string | null
+          org_id: string | null
+          pqc_algorithm: string | null
+          pqc_signature_b64: string | null
+          pqc_signature_hash: string | null
+          previous_document_id: string | null
+          revoke_reason: string | null
+          revoked_at: string | null
+          score_breakdown: Json | null
           status: string
           storage_path: string
+          superseded_by_document_id: string | null
           tracking_id: string | null
           updated_at: string
           user_id: string
+          verification_score: number | null
+          verified_by: string | null
+          version: number
         }
         ComputedFields: never
         Insert: {
@@ -2913,6 +3326,8 @@ export type Database = {
           anchor_error?: string | null
           anchor_status?: string
           anchored_at?: string | null
+          approver_key_id?: string | null
+          approver_user_id?: string | null
           blockchain_tx?: string | null
           chain_block_hash?: string | null
           chain_block_number?: number | null
@@ -2921,9 +3336,12 @@ export type Database = {
           chain_issuer_address?: string | null
           chain_network?: string | null
           chain_tx_hash?: string | null
+          chunk_hashes?: Json | null
           content_hash: string
           created_at?: string
+          critical_fields?: Json | null
           document_name: string
+          document_state?: string
           document_type?: string | null
           extracted_data?: Json | null
           file_hash: string
@@ -2931,14 +3349,32 @@ export type Database = {
           ipfs_cid?: string | null
           ipfs_url?: string | null
           is_public?: boolean
+          issuer_ecdsa_address?: string | null
+          issuer_key_id?: string | null
           issuer_name?: string | null
+          issuer_signature?: string | null
+          issuer_user_id?: string | null
           knowledge_graph?: Json | null
+          last_updated?: string | null
           merkle_root?: string | null
+          normalized_text?: string | null
+          org_id?: string | null
+          pqc_algorithm?: string | null
+          pqc_signature_b64?: string | null
+          pqc_signature_hash?: string | null
+          previous_document_id?: string | null
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          score_breakdown?: Json | null
           status?: string
           storage_path: string
+          superseded_by_document_id?: string | null
           tracking_id?: string | null
           updated_at?: string
           user_id: string
+          verification_score?: number | null
+          verified_by?: string | null
+          version?: number
         }
         Update: {
           ai_validation?: Json | null
@@ -2946,6 +3382,8 @@ export type Database = {
           anchor_error?: string | null
           anchor_status?: string
           anchored_at?: string | null
+          approver_key_id?: string | null
+          approver_user_id?: string | null
           blockchain_tx?: string | null
           chain_block_hash?: string | null
           chain_block_number?: number | null
@@ -2954,9 +3392,12 @@ export type Database = {
           chain_issuer_address?: string | null
           chain_network?: string | null
           chain_tx_hash?: string | null
+          chunk_hashes?: Json | null
           content_hash?: string
           created_at?: string
+          critical_fields?: Json | null
           document_name?: string
+          document_state?: string
           document_type?: string | null
           extracted_data?: Json | null
           file_hash?: string
@@ -2964,16 +3405,56 @@ export type Database = {
           ipfs_cid?: string | null
           ipfs_url?: string | null
           is_public?: boolean
+          issuer_ecdsa_address?: string | null
+          issuer_key_id?: string | null
           issuer_name?: string | null
+          issuer_signature?: string | null
+          issuer_user_id?: string | null
           knowledge_graph?: Json | null
+          last_updated?: string | null
           merkle_root?: string | null
+          normalized_text?: string | null
+          org_id?: string | null
+          pqc_algorithm?: string | null
+          pqc_signature_b64?: string | null
+          pqc_signature_hash?: string | null
+          previous_document_id?: string | null
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          score_breakdown?: Json | null
           status?: string
           storage_path?: string
+          superseded_by_document_id?: string | null
           tracking_id?: string | null
           updated_at?: string
           user_id?: string
+          verification_score?: number | null
+          verified_by?: string | null
+          version?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "verified_documents_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "trust_organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "verified_documents_previous_document_id_fkey"
+            columns: ["previous_document_id"]
+            isOneToOne: false
+            referencedRelation: "verified_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "verified_documents_superseded_by_document_id_fkey"
+            columns: ["superseded_by_document_id"]
+            isOneToOne: false
+            referencedRelation: "verified_documents"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       withdrawal_requests: {
         Row: {
@@ -3100,6 +3581,10 @@ export type Database = {
       }
       get_active_build_count: {
         Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      get_document_price_coins: {
+        Args: { p_org_id?: string; p_user_id: string }
         Returns: number
       }
       get_queue_position: { Args: { p_queue_id: string }; Returns: number }
@@ -3271,6 +3756,19 @@ export type Database = {
       spend_user_coins: {
         Args: { p_amount: number; p_description?: string; p_user_id: string }
         Returns: undefined
+      }
+      submit_organization_registration: {
+        Args: {
+          p_api_key_hash?: string
+          p_api_key_prefix?: string
+          p_contact_email?: string
+          p_domain?: string
+          p_org_name: string
+          p_org_type?: string
+          p_pricing_tier?: string
+          p_registration_number?: string
+        }
+        Returns: string
       }
       text_to_bytea: { Args: { data: string }; Returns: string }
       trigger_security_scan: { Args: { scan_url: string }; Returns: undefined }
