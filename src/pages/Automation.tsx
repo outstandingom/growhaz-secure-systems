@@ -43,7 +43,7 @@ const tools: Tool[] = [
     description:
       "Official Android app with live outgoing DNS & tracker blocker, remote-access & OTP-spy tracer, installed APK data-exposure scanner, phishing link guard, offline OCR document verification, and built-in GrowHaz web portal.",
     icon: ShieldCheck,
-    price: "Free (v1.3.0)",
+    price: "Free (v2.0.0)",
     category: "automation",
     url: MOBILE_ARMOR_APK_URL,
     status: "new",
@@ -137,7 +137,7 @@ export default function Automation() {
     <Layout>
       <Seo
         title={"Automation Tools — Mobile Armor App, APK Converter & AI Tools | GrowHaz"}
-        description={"Download the free GrowHaz Mobile Armor & Verify Android app (v1.3.0), convert any website into an Android APK, run forensic file scans, and use AI automation tools built by GrowHaz."}
+        description={"Download the free GrowHaz Mobile Armor & Verify Android app (v2.0.0), convert any website into an Android APK, run forensic file scans, and use AI automation tools built by GrowHaz."}
         path="/automation"
       />
       {/* Hero Section – left half on desktop so right half-screen Business Neural Network has a clean stage */}

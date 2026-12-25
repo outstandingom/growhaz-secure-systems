@@ -12,9 +12,9 @@ import {
 import { Button } from "@/components/ui/button";
 
 export const MOBILE_ARMOR_APK_URL =
-  "https://github.com/outstandingom/growhaz-android-verify/releases/download/v1.3.0/growhaz-verify-armor-v1.3.0.apk";
+  "https://github.com/outstandingom/growhaz-android-verify/releases/download/v2.0.0/growhaz-verify-armor-v2.0.0.apk";
 export const MOBILE_ARMOR_RELEASE_URL =
-  "https://github.com/outstandingom/growhaz-android-verify/releases/tag/v1.3.0";
+  "https://github.com/outstandingom/growhaz-android-verify/releases/tag/v2.0.0";
 
 const features = [
   {
@@ -39,7 +39,7 @@ const features = [
     icon: Smartphone,
     title: "App Data-Exposure & Tracker SDK Audit",
     description:
-      "Scans installed and sideloaded APKs to show why each app is risky, what data active permissions and 16 embedded tracker SDKs can send, with 1-tap permission fixes and live score updates.",
+      "Fast 3-column app icon grid scans installed and sideloaded APKs to show why each app is risky, what data active permissions and 16 embedded tracker SDKs can send, with 1-tap permission fixes and live score updates.",
   },
   {
     icon: Link2,
@@ -49,9 +49,9 @@ const features = [
   },
   {
     icon: FileCheck,
-    title: "Document Verification + Full GrowHaz Portal",
+    title: "Document Verification + Native Profile & Reports",
     description:
-      "On-device ML Kit OCR (English & Hindi), QR scanning, word-hash tamper detection, plus built-in Home and Profile tabs to inspect all your GrowHaz website reports.",
+      "100% native zero-lag experience with on-device ML Kit OCR (English & Hindi), QR scanning, word-hash tamper detection, plus native Overview, Profile, Security Reports, and Services tabs.",
   },
 ];
 
@@ -81,7 +81,7 @@ export function MobileArmorDownloadSection() {
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#134371] border border-[#DB0D75]/70 text-white">
               <span className="w-2 h-2 rounded-full bg-[#DB0D75]" />
               <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-white">
-                Official Android App · v1.3.0
+                Official Android App · v2.0.0
               </span>
             </div>
             <h2 className="text-xl sm:text-2xl md:text-3xl font-black uppercase tracking-tight text-[#134371]">
@@ -108,7 +108,7 @@ export function MobileArmorDownloadSection() {
               className="w-full sm:w-auto bg-[#DB0D75] hover:bg-[#B80A62] text-white font-semibold rounded-md gap-2"
             >
               <Download className="w-4 h-4" />
-              Download Android APK (v1.3.0)
+              Download Android APK (v2.0.0)
             </Button>
           </a>
           <a
