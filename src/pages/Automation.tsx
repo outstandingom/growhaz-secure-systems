@@ -13,12 +13,14 @@ import {
   ArrowRight,
   Bot,
   Shield,
+  ShieldCheck,
   MessageSquare,
   Download, // <-- added for meeting assistant
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { ConverterModal } from "@/components/ConverterModal";
 import { ForensicScannerModal } from "@/components/ForensicScannerModal";
+import { MobileArmorDownloadSection, MOBILE_ARMOR_APK_URL } from "@/components/MobileArmorDownloadSection";
 import { TitleMarquee } from "@/components/TitleMarquee";
 
 type Tool = {
@@ -31,9 +33,22 @@ type Tool = {
   url?: string;
   internal?: boolean;
   status?: "coming soon" | "new";
+  ctaLabel?: string;
 };
 
 const tools: Tool[] = [
+  {
+    id: "growhaz-mobile-armor",
+    name: "GrowHaz Mobile Armor & Verify App",
+    description:
+      "Official Android app with live outgoing DNS & tracker blocker, remote-access & OTP-spy tracer, installed APK data-exposure scanner, phishing link guard, offline OCR document verification, and built-in GrowHaz web portal.",
+    icon: ShieldCheck,
+    price: "Free (v1.3.0)",
+    category: "automation",
+    url: MOBILE_ARMOR_APK_URL,
+    status: "new",
+    ctaLabel: "Download APK",
+  },
   {
     id: "whatsapp-ai-automation",
     name: "WhatsApp Business AI & DNA CRM",
@@ -121,8 +136,8 @@ export default function Automation() {
   return (
     <Layout>
       <Seo
-        title={"Automation Tools — Website to App Converter & AI Tools | GrowHaz"}
-        description={"Convert any website into an Android APK for free (custom branding from ₹99), run forensic file scans, and use AI automation tools built by GrowHaz."}
+        title={"Automation Tools — Mobile Armor App, APK Converter & AI Tools | GrowHaz"}
+        description={"Download the free GrowHaz Mobile Armor & Verify Android app (v1.3.0), convert any website into an Android APK, run forensic file scans, and use AI automation tools built by GrowHaz."}
         path="/automation"
       />
       {/* Hero Section – left half on desktop so right half-screen Business Neural Network has a clean stage */}
@@ -216,9 +231,13 @@ export default function Automation() {
                       onClick={() => handleToolClick(tool)}
                       disabled={tool.url === "#" && !tool.internal}
                     >
-                      {tool.internal ? "Open Tool" : "Use Tool"}
-                      {!tool.internal && tool.url && tool.url !== "#" && (
-                        <ExternalLink className="w-3.5 h-3.5" />
+                      {tool.ctaLabel ?? (tool.internal ? "Open Tool" : "Use Tool")}
+                      {tool.ctaLabel === "Download APK" ? (
+                        <Download className="w-3.5 h-3.5" />
+                      ) : (
+                        !tool.internal && tool.url && tool.url !== "#" && (
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        )
                       )}
                     </Button>
                   </div>
@@ -227,6 +246,11 @@ export default function Automation() {
             })}
           </div>
         )}
+      </section>
+
+      {/* Official Android App Showcase & Direct APK Download */}
+      <section className="section-container px-4 sm:px-6 pt-0">
+        <MobileArmorDownloadSection />
       </section>
 
       {/* Featured Dedicated Automation Service Banner */}
